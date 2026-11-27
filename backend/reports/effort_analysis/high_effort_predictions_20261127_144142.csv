@@ -1,0 +1,1181 @@
+id,project_group,corpus,normalized_text,actual_hours,predicted_hours,absolute_error_hours,percentage_error,effort_range
+CARBONDATA-2606,CARBONDATA,"Projection push down for struct data type
+Projection push down for struct data type",projection push down for struct data type projection push down for struct data type,45.0,2.299250496909757,42.70074950309024,94.89055445131164,20-100 hours
+CARBONDATA-2585,CARBONDATA,"Support Adding Local Dictionary configuration in Create table statement
+Allow user to pass local dictionary configuration in Create table statement.
+
+*LOCAL_DICTIONARY_ENABLE :*  enable or disable local dictionary generation for a table(default local dictionary generation will be true)
+
+*LOCAL_DICTIONARY_THRESHOLD*{color:#000000}*:* configuring the threshold value for local dictionary generation(default will be 1000){color}
+
+{color:#000000}*LOCAL_DICTIONARY_INCLUDE***: list of columns for which user wants to generate local dictionary (default all the no dictionary string data type columns will be considered for generation) {color}
+
+{color:#000000}*LOCAL_DICTIONARY_EXCLUDE***: list of columns for which user does not want to generate local dictionary (default no string datatype no dictionary columns are excluded unless it is configured) {color}
+
+CREATE TABLE carbontable(
+
+column1 string,
+
+column2 string,
+
+column3 LONG )
+
+STORED BY 'carbondata'
+
+TBLPROPERTIES('*LOCAL_DICTIONARY_ENABLE*'='*true*',*’LOCAL_DICTIONARY_THRESHOLD=1000',*
+
+'*LOCAL_DICTIONARY_INCLUDE*'='*column1*','*LOCAL_DICTIONARY_EXCLUDE*'='*column2*')","support adding local dictionary configuration in create table statement allow user to pass local dictionary configuration in create table statement. *local_dictionary_enable :* enable or disable local dictionary generation for a table(default local dictionary generation will be true) *local_dictionary_threshold*{color:#000000}*:* configuring the threshold value for local dictionary generation(default will be 1000){color} {color:#000000}*local_dictionary_include***: list of columns for which user wants to generate local dictionary (default all the no dictionary string data type columns will be considered for generation) {color} {color:#000000}*local_dictionary_exclude***: list of columns for which user does not want to generate local dictionary (default no string datatype no dictionary columns are excluded unless it is configured) {color} create table carbontable( column1 string, column2 string, column3 long ) stored by 'carbondata' tblproperties('*local_dictionary_enable*'='*true*',*’local_dictionary_threshold=1000',* '*local_dictionary_include*'='*column1*','*local_dictionary_exclude*'='*column2*')",32.833333333333336,2.0864242413172627,30.74690909201607,93.6454084020794,20-100 hours
+CARBONDATA-2532,CARBONDATA,"Carbon to support spark 2.3 version
+1) Column vector and Columnar Batch interface compatibility issue
+
+2) Other compatibility issues related to spark 2.3 version with carbon as few methods parameters types has been changed and classes got renamed.",carbon to support spark 2.3 version 1) column vector and columnar batch interface compatibility issue 2) other compatibility issues related to spark 2.3 version with carbon as few methods parameters types has been changed and classes got renamed.,45.0,1.287256730207667,43.712743269792334,97.13942948842741,20-100 hours
+BEAM-4496,BEAM,Create Jenkins job to push generated HTML to asf-site branch,create jenkins job to push generated html to asf-site branch,22.0,1.6724889306971416,20.327511069302858,92.39777758774026,20-100 hours
+BEAM-4302,BEAM,"Fix to dependency hell
+# For Java, a daily Jenkins test to compare version of all Beam dependencies to the latest version available in Maven Central.
+ # For Python, a daily Jenkins test to compare versions of all Beam dependencies to the latest version available in PyPI.","fix to dependency hell # for java, a daily jenkins test to compare version of all beam dependencies to the latest version available in maven central. # for python, a daily jenkins test to compare versions of all beam dependencies to the latest version available in pypi.",87.66666666666667,1.5226259722592306,86.14404069440744,98.26316429019859,20-100 hours
+CARBONDATA-2323,CARBONDATA,"Distributed search mode using gRPC
+When user gives SQL statement that only includes projection and filter, we can use RPC calls to do distributed scan on the carbon files directly instead of using RDD to do the query. In this mode, RDD overhead like RDD construction and DAG scheduling is avoided.","distributed search mode using grpc when user gives sql statement that only includes projection and filter, we can use rpc calls to do distributed scan on the carbon files directly instead of using rdd to do the query. in this mode, rdd overhead like rdd construction and dag scheduling is avoided.",23.166666666666668,1.1017868775479922,22.064879789118677,95.24408542065615,20-100 hours
+CARBONDATA-2310,CARBONDATA,Refactored code to improve Distributable interface,refactored code to improve distributable interface,22.0,1.8774630002763844,20.122536999723614,91.46607727147097,20-100 hours
+BEAM-4176,BEAM,"Java: Portable batch runner passes all ValidatesRunner tests that non-portable runner passes
+We need this as a sanity check that runner execution is correct.",java: portable batch runner passes all validatesrunner tests that non-portable runner passes we need this as a sanity check that runner execution is correct.,36.666666666666664,1.1300544708592022,35.536612195807464,96.91803326129309,20-100 hours
+BEAM-3983,BEAM,"BigQuery writes from pure SQL
+It would be nice if you could write to BigQuery in SQL without writing any java code. For example:
+{code:java}
+INSERT INTO bigquery SELECT * FROM PCOLLECTION{code}",bigquery writes from pure sql it would be nice if you could write to bigquery in sql without writing any java code. for example: {code:java} insert into bigquery select * from pcollection{code},33.333333333333336,0.9088113239043989,32.424522009428934,97.2735660282868,20-100 hours
+BEAM-3981,BEAM,"Futurize and fix python 2 compatibility for coders package
+Run automatic conversion with futurize tool on coders subpackage and fix python 2 compatibility. This prepares the subpackage for python 3 support.",futurize and fix python 2 compatibility for coders package run automatic conversion with futurize tool on coders subpackage and fix python 2 compatibility. this prepares the subpackage for python 3 support.,20.5,2.0777365472458653,18.422263452754134,89.86469976953236,20-100 hours
+BEAM-3906,BEAM,Get Python Wheel Validation Automated,get python wheel validation automated,35.833333333333336,2.216610646854311,33.61672268647902,93.81410982273215,20-100 hours
+CARBONDATA-2230,CARBONDATA,"Add a path into table path to store lock files and delete useless segment lock files before loading
+After [PR1984|https://github.com/apache/carbondata/pull/1984] merged, it doesn't delete the lock files when unlock, there are many useless lock files in table path, especially segment lock files, they grow after every batch loading.
+
+Solution :
+1. add a child path into table path, called Locks, all lock files will be stored in this path;
+2. Before loading, get all useless segment lock files and delete them, because just segment lock files will grow, other lock files dosen't grow.","add a path into table path to store lock files and delete useless segment lock files before loading after [pr1984|https://github.com/apache/carbondata/pull/1984] merged, it doesn't delete the lock files when unlock, there are many useless lock files in table path, especially segment lock files, they grow after every batch loading. solution : 1. add a child path into table path, called locks, all lock files will be stored in this path; 2. before loading, get all useless segment lock files and delete them, because just segment lock files will grow, other lock files dosen't grow.",24.0,1.3905084740799425,22.609491525920056,94.20621469133357,20-100 hours
+CARBONDATA-2187,CARBONDATA,Restructure the partition folders as per the standard hive folders,restructure the partition folders as per the standard hive folders,21.333333333333332,1.9539975151949416,19.37933581813839,90.84063664752371,20-100 hours
+BEAM-3840,BEAM,Get Python Mobile-Gaming Running on Core Runners,get python mobile-gaming running on core runners,20.5,3.9648460555902227,16.535153944409778,80.65928753370623,20-100 hours
+CARBONDATA-2073,CARBONDATA,"Add test cases for pre aggregate table
+Add test cases for pre aggregate table, include timeseries and so on.","add test cases for pre aggregate table add test cases for pre aggregate table, include timeseries and so on.",45.0,2.014878269113901,42.9851217308861,95.52249273530245,20-100 hours
+CARBONDATA-1899,CARBONDATA,"Add CarbonData concurrency test case
+Add CarbonData concurrency test case",add carbondata concurrency test case add carbondata concurrency test case,28.0,1.8776784256084795,26.12232157439152,93.29400562282686,20-100 hours
+CARBONDATA-1827,CARBONDATA,"Add Support to provide S3 Functionality in Carbondata
+Added Support to provide S3 Functionality in Carbondata.",add support to provide s3 functionality in carbondata added support to provide s3 functionality in carbondata.,29.166666666666668,3.3967041087894136,25.769962557877253,88.35415734129344,20-100 hours
+CARBONDATA-1822,CARBONDATA,"Support DDL to register the CarbonData table from existing carbon table data
+For details please refer to the below link
+http://apache-carbondata-dev-mailing-list-archive.1130556.n5.nabble.com/DDL-for-CarbonData-table-backup-and-recovery-new-feature-td27854.html",support ddl to register the carbondata table from existing carbon table data for details please refer to the below link http://apache-carbondata-dev-mailing-list-archive.1130556.n5.nabble.com/ddl-for-carbondata-table-backup-and-recovery-new-feature-td27854.html,20.833333333333332,2.0644306698266957,18.768902663506637,90.09073278483186,20-100 hours
+CARBONDATA-1592,CARBONDATA,"Add Event Listener interface to Carbondata
+Add Event Listener interface to Carbondata. This will allow extending the current functionality of various commands to perform various other operations.
+Example: After completion of load process, if any aggregate tables are created on that table, then data load operation need to be done for the aggregate table also. In this case we can create a listener such as AggregateLoadListener and register it as an event bus. Then this listener can be called once the load operation is completed which will take care of loading the aggregate table.","add event listener interface to carbondata add event listener interface to carbondata. this will allow extending the current functionality of various commands to perform various other operations. example: after completion of load process, if any aggregate tables are created on that table, then data load operation need to be done for the aggregate table also. in this case we can create a listener such as aggregateloadlistener and register it as an event bus. then this listener can be called once the load operation is completed which will take care of loading the aggregate table.",31.166666666666668,4.500150764893351,26.666515901773316,85.56101358857748,20-100 hours
+BEAM-3327,BEAM,"Add abstractions to manage Environment Instance lifecycles.
+This permits remote stage execution for arbitrary environments",add abstractions to manage environment instance lifecycles. this permits remote stage execution for arbitrary environments,29.166666666666668,1.1789870969475102,27.98767956971916,95.9577585247514,20-100 hours
+ROCKETMQ-174,ROCKETMQ,"Spelling Fix
+Existing code base contains many spelling issues, this is to fix them.","spelling fix existing code base contains many spelling issues, this is to fix them.",168.0,1.269290788683692,166.7307092113163,99.24446976864067,100+ hours
+GRIFFIN-12,GRIFFIN,Community setup&follow up,community setup&follow up,36.0,1.7778710614503694,34.22212893854963,95.06146927374898,20-100 hours
+CARBONDATA-1444,CARBONDATA,"CarbonData unsupport Boolean data type
+  Spark/Hive table support Boolean data type, the internal table also should support Boolean data type.
+
+   Boolean data type Range: TRUE or FALSE. Do not use quotation marks around the TRUE and FALSE literal values. You can write the literal values in uppercase, lowercase, or mixed case. The values queried from a table are always returned in lowercase, true or false.
+    In implementing this function, we employ:
+#       endcoding: RLE
+#       data expression: byte array
+        
+    CarbonData should support boolean data type in following aspects:
+
+#       create table: support Boolean data type
+#       insert into table values: support insert Boolean column 
+#       insert overwrite
+#       insert into table select from another table
+#       select from a table
+#       load data: from a local csv file
+#       filter: including >=, >, =, <=, <, =, !=, in, not in
+#       describle: should show boolean data type
+
+We also add some test cases in booleantype directory of spark2","carbondata unsupport boolean data type spark/hive table support boolean data type, the internal table also should support boolean data type. boolean data type range: true or false. do not use quotation marks around the true and false literal values. you can write the literal values in uppercase, lowercase, or mixed case. the values queried from a table are always returned in lowercase, true or false. in implementing this function, we employ: # endcoding: rle # data expression: byte array carbondata should support boolean data type in following aspects: # create table: support boolean data type # insert into table values: support insert boolean column # insert overwrite # insert into table select from another table # select from a table # load data: from a local csv file # filter: including >=, >, =, <=, <, =, !=, in, not in # describle: should show boolean data type we also add some test cases in booleantype directory of spark2",22.333333333333332,1.5739128831131595,20.759420450220173,92.95262888158287,20-100 hours
+CARBONDATA-1326,CARBONDATA,"Fixed high priority findbug issues
+Currently there are lot if find bug issues in the carbondata code. These need to be priortized and fixed. So through this jira all high priority findbug issues are addressed.",fixed high priority findbug issues currently there are lot if find bug issues in the carbondata code. these need to be priortized and fixed. so through this jira all high priority findbug issues are addressed.,26.666666666666668,1.6495195934112021,25.017147073255465,93.81430152470799,20-100 hours
+CARBONDATA-1181,CARBONDATA,"9. show partitions
+show table partition information",9. show partitions show table partition information,20.0,0.9506779035567705,19.04932209644323,95.24661048221616,20-100 hours
+CARBONDATA-1008,CARBONDATA,"Make Hive table schema compatible with spark sql
+Now we need alter table schema after creating table by spark.
+So can we make it compatible when creating table?",make hive table schema compatible with spark sql now we need alter table schema after creating table by spark. so can we make it compatible when creating table?,36.5,0.9141118159441799,35.58588818405582,97.49558406590634,20-100 hours
+RANGER-1201,RANGER,"Ranger admin support yarn HA, support standby yarn rest url configuration when creating yarn service. 
+In ranger admin, when creating yarn service, there is yarn.rest.url for yarn active resourcemanger, if yarn is in HA mode, add yarn.rest.url.standby for yarn standby resourcemanger, so if yarn active RM is out of service, ranger admin can try yarn standby RM to 
+support autocomplete for resource names when creating policies of yarn service.","ranger admin support yarn ha, support standby yarn rest url configuration when creating yarn service. in ranger admin, when creating yarn service, there is yarn.rest.url for yarn active resourcemanger, if yarn is in ha mode, add yarn.rest.url.standby for yarn standby resourcemanger, so if yarn active rm is out of service, ranger admin can try yarn standby rm to support autocomplete for resource names when creating policies of yarn service.",72.0,1.6913284733166987,70.3086715266833,97.65093267594902,20-100 hours
+GRIFFIN-4,GRIFFIN,Rename Griffin to Apache Griffin in documents,rename griffin to apache griffin in documents,25.0,0.7358068440167351,24.264193155983264,97.05677262393306,20-100 hours
+GRIFFIN-2,GRIFFIN,"Setup griffin website on apache 
+Setup website at apache svn repo.",setup griffin website on apache setup website at apache svn repo.,26.0,1.210811884390861,24.78918811560914,95.3430312138813,20-100 hours
+GRIFFIN-1,GRIFFIN,"Refactor service code to make it more open and extensible.
+This project was embedded some legacy features from previous version.
+We need to make it more open and extensible for service layer.
+
+1 Let users to configure data source service endpoint.
+
+2 Let users to configure underlying database instead of hardcode it as mongo.
+
+3 Replace jersey service with spring mvc.
+
+4 Replace jdbc connection with JPA Spring implemetation.
+
+5 Refactor core modesl like data assert, DQSpec, DQRule to make it more extensible.","refactor service code to make it more open and extensible. this project was embedded some legacy features from previous version. we need to make it more open and extensible for service layer. 1 let users to configure data source service endpoint. 2 let users to configure underlying database instead of hardcode it as mongo. 3 replace jersey service with spring mvc. 4 replace jdbc connection with jpa spring implemetation. 5 refactor core modesl like data assert, dqspec, dqrule to make it more extensible.",42.0,4.256315836325534,37.743684163674466,89.8659146754154,20-100 hours
+EAGLE-925,EAGLE,"Eagle Docker Image for v0.5
+As we do a lot of refactor for v0.5 so we need to create a new Eagle Docker for v0.5, referring to https://github.com/apache/eagle/tree/branch-0.4/eagle-external/eagle-docker which is out of date.","eagle docker image for v0.5 as we do a lot of refactor for v0.5 so we need to create a new eagle docker for v0.5, referring to https://github.com/apache/eagle/tree/branch-0.4/eagle-external/eagle-docker which is out of date.",328.0,1.2578790774741075,326.7421209225259,99.61650028125788,100+ hours
+HBASE-13290,HBASE,"Procedure v2 - client enable/disable table sync
+client side, part of HBASE-12439/HBASE-13211
+it uses the new procedure code to be know when the procedure is completed, and have a proper sync/async behavior on enable/disable table.  
+
+For 1.1, It has to be binary compatible (1.0 client can talk to 1.1 server && 1.1 client can talk to 1.0 server).  Binary compatible is TBD for 2.0.","procedure v2 - client enable/disable table sync client side, part of hbase-12439/hbase-13211 it uses the new procedure code to be know when the procedure is completed, and have a proper sync/async behavior on enable/disable table. for 1.1, it has to be binary compatible (1.0 client can talk to 1.1 server && 1.1 client can talk to 1.0 server). binary compatible is tbd for 2.0.",72.0,1.4931540863532224,70.50684591364677,97.92617488006496,20-100 hours
+HBASE-13212,HBASE,"Procedure V2 - master Create/Modify/Delete namespace
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the create/modify/delete namespace handlers with the procedure version.","procedure v2 - master create/modify/delete namespace master side, part of hbase-12439 starts up the procedure executor on the master and replaces the create/modify/delete namespace handlers with the procedure version.",120.0,2.8894735388981165,117.11052646110188,97.59210538425157,100+ hours
+HBASE-13211,HBASE,"Procedure V2 - master Enable/Disable table
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the enable/disable table handlers with the procedure version.","procedure v2 - master enable/disable table master side, part of hbase-12439 starts up the procedure executor on the master and replaces the enable/disable table handlers with the procedure version.",216.0,1.4067963832130959,214.5932036167869,99.34870537814207,100+ hours
+HBASE-13210,HBASE,"Procedure V2 - master Modify table
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the modify table handlers with the procedure version.","procedure v2 - master modify table master side, part of hbase-12439 starts up the procedure executor on the master and replaces the modify table handlers with the procedure version.",168.0,2.1348270264825184,165.86517297351747,98.72926962709373,100+ hours
+HBASE-13209,HBASE,"Procedure V2 - master Add/Modify/Delete Column Family
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the add/modify/delete handlers with the procedure version.","procedure v2 - master add/modify/delete column family master side, part of hbase-12439 starts up the procedure executor on the master and replaces the add/modify/delete handlers with the procedure version.",384.0,2.1306391509228493,381.86936084907717,99.44514605444718,100+ hours
+EAGLE-101,EAGLE,"cannot compile eagle successfully with jdk1.8
+While using jdk1.8 to compile the project, there are constantly errors thrown as  following:
+[INFO] --- maven-scala-plugin:2.15.0:compile (scala-compile-first) @ eagle-stream-process-base ---
+[INFO] Checking for multiple versions of scala
+[WARNING]  Expected all dependencies to require Scala version: 2.10.0
+[WARNING]  org.apache.kafka:kafka_2.10:0.8.1.2.2.0.0-2041 requires scala version: 2.10.4
+[WARNING] Multiple versions of scala libraries detected!
+[INFO] includes = [**/*.java,**/*.scala,]
+[INFO] excludes = []
+[INFO] /Users/ziwu/test/incubator-eagle/eagle-core/eagle-data-process/eagle-stream-process-base/src/main/java:-1: info: compiling
+[INFO] /Users/ziwu/test/incubator-eagle/eagle-core/eagle-data-process/eagle-stream-process-base/src/main/scala:-1: info: compiling
+[INFO] Compiling 17 source files to /Users/ziwu/test/incubator-eagle/eagle-core/eagle-data-process/eagle-stream-process-base/target/classes at 1451275265312
+[ERROR] error: error while loading CharSequence, class file '/Library/Java/JavaVirtualMachines/jdk1.8.0_51.jdk/Contents/Home/jre/lib/rt.jar(java/lang/CharSequence.class)' is broken
+[INFO] (class java.lang.RuntimeException/bad constant pool tag 18 at byte 10)
+[ERROR] error: error while loading AnnotatedElement, class file '/Library/Java/JavaVirtualMachines/jdk1.8.0_51.jdk/Contents/Home/jre/lib/rt.jar(java/lang/reflect/AnnotatedElement.class)' is broken
+[INFO] (class java.lang.RuntimeException/bad constant pool tag 18 at byte 76)
+[ERROR] error: error while loading ConcurrentMap, class file '/Library/Java/JavaVirtualMachines/jdk1.8.0_51.jdk/Contents/Home/jre/lib/rt.jar(java/util/concurrent/ConcurrentMap.class)' is broken
+[INFO] (class java.lang.RuntimeException/bad constant pool tag 18 at byte 61)
+[ERROR] three errors found
+[INFO] ------------------------------------------------------------------------
+[INFO] Reactor Summary:
+[INFO] 
+[INFO] Apache Eagle Parent ................................ SUCCESS [  0.494 s]
+[INFO] eagle core ......................................... SUCCESS [  0.012 s]
+[INFO] eagle-query-parent ................................. SUCCESS [  0.099 s]
+[INFO] eagle-common ....................................... SUCCESS [  2.992 s]
+[INFO] eagle-data-process-parent .......................... SUCCESS [  0.009 s]
+[INFO] eagle-stream-process-base .......................... FAILURE [  2.843 s]
+[INFO] eagle-embed-parent ................................. SKIPPED
+[INFO] eagle-embed-server ................................. SKIPPED
+[INFO] eagle-embed-hbase .................................. SKIPPED
+[INFO] eagle-antlr ........................................ SKIPPED
+[INFO] eagle-entity-base .................................. SKIPPED
+[INFO] eagle-client-base .................................. SKIPPED
+[INFO] eagle-alert-parent ................................. SKIPPED
+[INFO] eagle-alert-base ................................... SKIPPED
+[INFO] eagle-metric ....................................... SKIPPED
+[INFO] eagle-alert-process ................................ SKIPPED
+[INFO] eagle-stream-process-api ........................... SKIPPED
+[INFO] eagle-job-common ................................... SKIPPED
+[INFO] eagle-storm-jobrunning-spout ....................... SKIPPED
+[INFO] eagle-query-base ................................... SKIPPED
+[INFO] eagle-storage-base ................................. SKIPPED
+[INFO] eagle-storage-hbase ................................ SKIPPED
+[INFO] eagle-service-base ................................. SKIPPED
+[INFO] eagle-alert-service ................................ SKIPPED
+[INFO] eagle-storage-jdbc ................................. SKIPPED
+[INFO] eagle-machinelearning-parent ....................... SKIPPED
+[INFO] eagle-machinelearning-base ......................... SKIPPED
+[INFO] eagle-security-parent .............................. SKIPPED
+[INFO] eagle-security-common .............................. SKIPPED
+[INFO] eagle-security-hbase-web ........................... SKIPPED
+[INFO] eagle-security-hive-web ............................ SKIPPED
+[INFO] eagle-security-hdfs-web ............................ SKIPPED
+[INFO] eagle-security-userprofile-parent .................. SKIPPED
+[INFO] eagle-security-userprofile-common .................. SKIPPED
+[INFO] eagle-webservice ................................... SKIPPED
+[INFO] eagle-security-hdfs-auditlog ....................... SKIPPED
+[INFO] eagle-security-userprofile-detection ............... SKIPPED
+[INFO] eagle-security-userprofile-training ................ SKIPPED
+[INFO] eagle-security-hive ................................ SKIPPED
+[INFO] eagle-security-hdfs-securitylog .................... SKIPPED
+[INFO] eagle-security-hbase-securitylog ................... SKIPPED
+[INFO] eagle-metric-collection ............................ SKIPPED
+[INFO] eagle-external-parent .............................. SKIPPED
+[INFO] eagle-log4jkafka ................................... SKIPPED
+[INFO] eagle-topology-assembly ............................ SKIPPED
+[INFO] eagle-assembly ..................................... SKIPPED
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD FAILURE
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time: 6.890 s
+[INFO] Finished at: 2015-12-28T12:01:07+08:00
+[INFO] Final Memory: 40M/705M
+[INFO] ------------------------------------------------------------------------
+[ERROR] Failed to execute goal org.scala-tools:maven-scala-plugin:2.15.0:compile (scala-compile-first) on project eagle-stream-process-base: wrap: org.apache.commons.exec.ExecuteException: Process exited with an error: 1(Exit value: 1) -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoExecutionException
+[ERROR] 
+[ERROR] After correcting the problems, you can resume the build with the command
+[ERROR]   mvn <goals> -rf :eagle-stream-process-base
+
+After that, by changing jdk version to 1.7.x, the compilation passes.
+
+So, this seems to be a jdk version compatibility bug.","cannot compile eagle successfully with jdk1.8 while using jdk1.8 to compile the project, there are constantly errors thrown as following: [info] --- maven-scala-plugin:2.15.0:compile (scala-compile-first) @ eagle-stream-process-base --- [info] checking for multiple versions of scala [warning] expected all dependencies to require scala version: 2.10.0 [warning] org.apache.kafka:kafka_2.10:0.8.1.2.2.0.0-2041 requires scala version: 2.10.4 [warning] multiple versions of scala libraries detected! [info] includes = [**/*.java,**/*.scala,] [info] excludes = [] [info] /users/ziwu/test/incubator-eagle/eagle-core/eagle-data-process/eagle-stream-process-base/src/main/java:-1: info: compiling [info] /users/ziwu/test/incubator-eagle/eagle-core/eagle-data-process/eagle-stream-process-base/src/main/scala:-1: info: compiling [info] compiling 17 source files to /users/ziwu/test/incubator-eagle/eagle-core/eagle-data-process/eagle-stream-process-base/target/classes at 1451275265312 [error] error: error while loading charsequence, class file '/library/java/javavirtualmachines/jdk1.8.0_51.jdk/contents/home/jre/lib/rt.jar(java/lang/charsequence.class)' is broken [info] (class java.lang.runtimeexception/bad constant pool tag 18 at byte 10) [error] error: error while loading annotatedelement, class file '/library/java/javavirtualmachines/jdk1.8.0_51.jdk/contents/home/jre/lib/rt.jar(java/lang/reflect/annotatedelement.class)' is broken [info] (class java.lang.runtimeexception/bad constant pool tag 18 at byte 76) [error] error: error while loading concurrentmap, class file '/library/java/javavirtualmachines/jdk1.8.0_51.jdk/contents/home/jre/lib/rt.jar(java/util/concurrent/concurrentmap.class)' is broken [info] (class java.lang.runtimeexception/bad constant pool tag 18 at byte 61) [error] three errors found [info] ------------------------------------------------------------------------ [info] reactor summary: [info] [info] apache eagle parent ................................ success [ 0.494 s] [info] eagle core ......................................... success [ 0.012 s] [info] eagle-query-parent ................................. success [ 0.099 s] [info] eagle-common ....................................... success [ 2.992 s] [info] eagle-data-process-parent .......................... success [ 0.009 s] [info] eagle-stream-process-base .......................... failure [ 2.843 s] [info] eagle-embed-parent ................................. skipped [info] eagle-embed-server ................................. skipped [info] eagle-embed-hbase .................................. skipped [info] eagle-antlr ........................................ skipped [info] eagle-entity-base .................................. skipped [info] eagle-client-base .................................. skipped [info] eagle-alert-parent ................................. skipped [info] eagle-alert-base ................................... skipped [info] eagle-metric ....................................... skipped [info] eagle-alert-process ................................ skipped [info] eagle-stream-process-api ........................... skipped [info] eagle-job-common ................................... skipped [info] eagle-storm-jobrunning-spout ....................... skipped [info] eagle-query-base ................................... skipped [info] eagle-storage-base ................................. skipped [info] eagle-storage-hbase ................................ skipped [info] eagle-service-base ................................. skipped [info] eagle-alert-service ................................ skipped [info] eagle-storage-jdbc ................................. skipped [info] eagle-machinelearning-parent ....................... skipped [info] eagle-machinelearning-base ......................... skipped [info] eagle-security-parent .............................. skipped [info] eagle-security-common .............................. skipped [info] eagle-security-hbase-web ........................... skipped [info] eagle-security-hive-web ............................ skipped [info] eagle-security-hdfs-web ............................ skipped [info] eagle-security-userprofile-parent .................. skipped [info] eagle-security-userprofile-common .................. skipped [info] eagle-webservice ................................... skipped [info] eagle-security-hdfs-auditlog ....................... skipped [info] eagle-security-userprofile-detection ............... skipped [info] eagle-security-userprofile-training ................ skipped [info] eagle-security-hive ................................ skipped [info] eagle-security-hdfs-securitylog .................... skipped [info] eagle-security-hbase-securitylog ................... skipped [info] eagle-metric-collection ............................ skipped [info] eagle-external-parent .............................. skipped [info] eagle-log4jkafka ................................... skipped [info] eagle-topology-assembly ............................ skipped [info] eagle-assembly ..................................... skipped [info] ------------------------------------------------------------------------ [info] build failure [info] ------------------------------------------------------------------------ [info] total time: 6.890 s [info] finished at: 2015-12-28t12:01:07+08:00 [info] final memory: 40m/705m [info] ------------------------------------------------------------------------ [error] failed to execute goal org.scala-tools:maven-scala-plugin:2.15.0:compile (scala-compile-first) on project eagle-stream-process-base: wrap: org.apache.commons.exec.executeexception: process exited with an error: 1(exit value: 1) -> [help 1] [error] [error] to see the full stack trace of the errors, re-run maven with the -e switch. [error] re-run maven using the -x switch to enable full debug logging. [error] [error] for more information about the errors and possible solutions, please read the following articles: [error] [help 1] http://cwiki.apache.org/confluence/display/maven/mojoexecutionexception [error] [error] after correcting the problems, you can resume the build with the command [error] mvn <goals> -rf :eagle-stream-process-base after that, by changing jdk version to 1.7.x, the compilation passes. so, this seems to be a jdk version compatibility bug.",48.0,0.8036198877324563,47.19638011226754,98.32579190055738,20-100 hours
+YARN-679,YARN,"add an entry point that can start any Yarn service
+There's no need to write separate .main classes for every Yarn service, given that the startup mechanism should be identical: create, init, start, wait for stopped -with an interrupt handler to trigger a clean shutdown on a control-c interrupt.
+
+Provide one that takes any classname, and a list of config files/options","add an entry point that can start any yarn service there's no need to write separate .main classes for every yarn service, given that the startup mechanism should be identical: create, init, start, wait for stopped -with an interrupt handler to trigger a clean shutdown on a control-c interrupt. provide one that takes any classname, and a list of config files/options",72.0,1.847469483671841,70.15253051632816,97.4340701615669,20-100 hours
+MAPREDUCE-6032,MAPREDUCE,"Unable to check mapreduce job status if submitted using a non-default namenode
+When MRv2 job container runs in a context of non-default file system JobHistoryUtils.java obtains mapreduce.jobhistory.done-dir and
+ mapreduce.jobhistory.intermediate-done-dir as a non-qualified paths (e.g. /mapred/history). This path is considered to belong to the current container's context. As result the application history is being written to another file system and job history server is unable to pick it up, because it expects it to be found on the default file system. Currently providing fully qualified path to those parameters is not supported as well, because of a bug in JobHistoryEventHandler.
+
+After this fix two scenarios will be supported:
+- mapreduce.jobhistory.done-dir and mapreduce.jobhistory.intermediate-done-dir (and the staging directory BTW) will support a fully qualified path
+- If a non-qualified path is configured then it will always be defaulted to the default file system (core-site.xml). That's how consistency of history location will be archived
+
+Implementation notes:
+ - FileSystem#makeQualified throws exception if specified path belongs to another file system. However FileContext#makeQualified work properly in this case, and this is the meaning of the fix in JobHistoryEventHandler. I was not ready to change behavior FileSystem#makeQualified because much more thought is required. I afraid that many users expect such behavior, and fixing it would break their code.
+- The fix in JobHistoryUtils detects non-default namenode configuration only if it comes from some ""real"" configuration: core-default.xml is ignored. This is done primary as a kind of test hook, because otherwise setting fs.defaultFS value during test executions would be always recognized by  JobHistoryUtils  as a non-default namenode against 'file:///' specified in core-default.xml. 
+
+(Remark. Note that makeQualified doesn't behave properly with file:/// filesystem, for example:
+new Path(""file:///dir/subdir"").makeQualified(new URI(""hdfs://server:8020""), new Path(""/dir""))
+Returns: ""file://server:8020/dir/subdir"" which doesn't make sense.
+However I don't believe it worth fixing, since nobody really case about local file system besides tests. My fix just ensures that all tests run smoothly by ignoring core-default.xml file system in the logic.)","unable to check mapreduce job status if submitted using a non-default namenode when mrv2 job container runs in a context of non-default file system jobhistoryutils.java obtains mapreduce.jobhistory.done-dir and mapreduce.jobhistory.intermediate-done-dir as a non-qualified paths (e.g. /mapred/history). this path is considered to belong to the current container's context. as result the application history is being written to another file system and job history server is unable to pick it up, because it expects it to be found on the default file system. currently providing fully qualified path to those parameters is not supported as well, because of a bug in jobhistoryeventhandler. after this fix two scenarios will be supported: - mapreduce.jobhistory.done-dir and mapreduce.jobhistory.intermediate-done-dir (and the staging directory btw) will support a fully qualified path - if a non-qualified path is configured then it will always be defaulted to the default file system (core-site.xml). that's how consistency of history location will be archived implementation notes: - filesystem#makequalified throws exception if specified path belongs to another file system. however filecontext#makequalified work properly in this case, and this is the meaning of the fix in jobhistoryeventhandler. i was not ready to change behavior filesystem#makequalified because much more thought is required. i afraid that many users expect such behavior, and fixing it would break their code. - the fix in jobhistoryutils detects non-default namenode configuration only if it comes from some ""real"" configuration: core-default.xml is ignored. this is done primary as a kind of test hook, because otherwise setting fs.defaultfs value during test executions would be always recognized by jobhistoryutils as a non-default namenode against 'file:///' specified in core-default.xml. (remark. note that makequalified doesn't behave properly with file:/// filesystem, for example: new path(""file:///dir/subdir"").makequalified(new uri(""hdfs://server:8020""), new path(""/dir"")) returns: ""file://server:8020/dir/subdir"" which doesn't make sense. however i don't believe it worth fixing, since nobody really case about local file system besides tests. my fix just ensures that all tests run smoothly by ignoring core-default.xml file system in the logic.)",24.0,1.8724301861622528,22.12756981383775,92.19820755765728,20-100 hours
+MAPREDUCE-5116,MAPREDUCE,"PUMA Benchmark Suite
+A benchmark suite which represents a broad range of ""real-world"" MapReduce applications exhibiting application characteristics with high/low computation and high/low shuffle volumes. These benchmarks have been published as part of MaRCO (http://dx.doi.org/10.1016/j.jpdc.2012.12.012) project in JPDC '12.","puma benchmark suite a benchmark suite which represents a broad range of ""real-world"" mapreduce applications exhibiting application characteristics with high/low computation and high/low shuffle volumes. these benchmarks have been published as part of marco (http://dx.doi.org/10.1016/j.jpdc.2012.12.012) project in jpdc '12.",48.0,2.5829841159683764,45.41701588403162,94.61878309173254,20-100 hours
+MAPREDUCE-2783,MAPREDUCE,"mr279 job history handling after killing application
+The job history/application tracking url handling during kill is not consistent. Currently if you kill a job that was running the tracking url points to job history, but job history server doesn't have the job.","mr279 job history handling after killing application the job history/application tracking url handling during kill is not consistent. currently if you kill a job that was running the tracking url points to job history, but job history server doesn't have the job.",24.0,1.631896448361748,22.368103551638253,93.20043146515938,20-100 hours
+HBASE-12128,HBASE,"Cache configuration and RpcController selection for Table in Connection
+Creating Table instances should be lightweight. Apps that manage their own Connections are expected to create Tables on demand for each interaction. However we look up values from Hadoop Configuration when constructing Table objects for storing to some of its fields. Configuration is a heavyweight registry that does a lot of string operations and regex matching. Method calls into Configuration account for 48.25% of CPU time when creating the HTable object in 0.98. Another ~48% of CPU is spent constructing the desired RpcController object via reflection in 0.98. Together this can account for ~20% of total on-CPU time of the client. See parent issue for more detail.
+
+We are using Connection like a factory for Table. We should cache configuration for Table in Connection. We should also create by reflection once and cache the desired RpcController object, and clone it for new Tables.","cache configuration and rpccontroller selection for table in connection creating table instances should be lightweight. apps that manage their own connections are expected to create tables on demand for each interaction. however we look up values from hadoop configuration when constructing table objects for storing to some of its fields. configuration is a heavyweight registry that does a lot of string operations and regex matching. method calls into configuration account for 48.25% of cpu time when creating the htable object in 0.98. another ~48% of cpu is spent constructing the desired rpccontroller object via reflection in 0.98. together this can account for ~20% of total on-cpu time of the client. see parent issue for more detail. we are using connection like a factory for table. we should cache configuration for table in connection. we should also create by reflection once and cache the desired rpccontroller object, and clone it for new tables.",72.0,1.827181532223959,70.17281846777604,97.46224787191117,20-100 hours
+HAMA-410,HAMA,"Support configurable task slot
+Currently we support only 1 task per GroomServer. The size of task slot should be configurable.",support configurable task slot currently we support only 1 task per groomserver. the size of task slot should be configurable.,24.0,1.501266553087583,22.498733446912418,93.74472269546841,20-100 hours
+FLEX-33949,FLEX,"Manage OS version in @media CSS
+>Use case
+This would give the ability to customize the application to match the native OS   look and feel:
+- iOS6 / iOS7 skins
+- iOS status bar 
+
+>Specifications
+new 'os-version' media css selector  of type number, returns the major and minor version number as a decimal figure, eg. 6.1 or 4.2
+
+Can be used like this for iOS6 and iOS7:
+
+iOS6:  @media (os-platform: ""ios"") and ( max-os-version: 6.5)
+
+iOS7: @media (os-platform: ""ios"") and ( min-os-version: 7.0)
+
+Note that os-version is only accurate when run on the device.
+When run on ADL, os-version will report the host OS version the ADL is running on.","manage os version in @media css >use case this would give the ability to customize the application to match the native os look and feel: - ios6 / ios7 skins - ios status bar >specifications new 'os-version' media css selector of type number, returns the major and minor version number as a decimal figure, eg. 6.1 or 4.2 can be used like this for ios6 and ios7: ios6: @media (os-platform: ""ios"") and ( max-os-version: 6.5) ios7: @media (os-platform: ""ios"") and ( min-os-version: 7.0) note that os-version is only accurate when run on the device. when run on adl, os-version will report the host os version the adl is running on.",48.0,1.984204045796429,46.01579595420357,95.86624157125743,20-100 hours
+FLEX-33777,FLEX,"DataGrid for mobile
+I have developed for my company (SYSTAR) a custom Flex Mobile DataGrid component (MDG for short) , for one of our projects (Business Activity Monitoring framework, running on mobile devices ).
+
+You can see a quick video of the MDG in action here:
+
+ http://www.youtube.com/watch?v=nm9yGfcwwBo
+
+(make sure to select 720p, for best viewing quality).
+
+More details on the component at end of this email.
+
+I would like, on behalf and with  the formal agreement of my company, to donate this component's source code to Apache Flex.
+
+------------------------------------------------
+Mobile DataGrid component details:
+
+The goal was to provide essential datagrid functions adapted to mobile devices, with good performance on mobile.
+
+Features:
+-          Displays information in tabbed columns (like any datagrid)
+-          Sorting columns by clicking on the header
+-          Touch enabled scrolling.
+-          Selection
+-          Default renderers for stylable text and embedded bitmaps.
+-          Custom renderers (preferably in AS) are possible.
+-          Multi DPI aware ( both scaling and no scaling, media css, multi-DPI artwork).
+ 
+*Note on performance*
+
+Good performance was key for this component, so it derives from List, and not from DataGrid.
+To ensure good performance, all the columns for each row are rendered using one single ""TabbedRowItemRenderer"" which inherits from the base mobile list renderer.
+This renderer will delegate the rendering of each column in the row to  lightweight sub-renderers, and will manage the tabbed layout of sub-renderers.
+There are two predefined sub-renderers:
+- The sub-renderer for Text inherits from StylableTextField
+- The sub-renderer for bitmaps inherits from BitmapAsset.
+
+Custom sub-renderers must implement a given interface and be written in AS3.
+ 
+Performance tests:
+Sample Mobile dataGrid displaying: 300 lines by 6 columns:
+. 4 of small text,
+. 1 with icon
+. 1 with  multiline very long text in small font.
+ 
+                             iPad 2    ipad 3 retina (gpu)  iPhone4s
+scrolling (fps)       24            24                            18-24
+sort on short col   instant   instant                       0.3s
+sort on long text   <2s          < 2s                          < 2s","datagrid for mobile i have developed for my company (systar) a custom flex mobile datagrid component (mdg for short) , for one of our projects (business activity monitoring framework, running on mobile devices ). you can see a quick video of the mdg in action here: http://www.youtube.com/watch?v=nm9ygfcwwbo (make sure to select 720p, for best viewing quality). more details on the component at end of this email. i would like, on behalf and with the formal agreement of my company, to donate this component's source code to apache flex. ------------------------------------------------ mobile datagrid component details: the goal was to provide essential datagrid functions adapted to mobile devices, with good performance on mobile. features: - displays information in tabbed columns (like any datagrid) - sorting columns by clicking on the header - touch enabled scrolling. - selection - default renderers for stylable text and embedded bitmaps. - custom renderers (preferably in as) are possible. - multi dpi aware ( both scaling and no scaling, media css, multi-dpi artwork). *note on performance* good performance was key for this component, so it derives from list, and not from datagrid. to ensure good performance, all the columns for each row are rendered using one single ""tabbedrowitemrenderer"" which inherits from the base mobile list renderer. this renderer will delegate the rendering of each column in the row to lightweight sub-renderers, and will manage the tabbed layout of sub-renderers. there are two predefined sub-renderers: - the sub-renderer for text inherits from stylabletextfield - the sub-renderer for bitmaps inherits from bitmapasset. custom sub-renderers must implement a given interface and be written in as3. performance tests: sample mobile datagrid displaying: 300 lines by 6 columns: . 4 of small text, . 1 with icon . 1 with multiline very long text in small font. ipad 2 ipad 3 retina (gpu) iphone4s scrolling (fps) 24 24 18-24 sort on short col instant instant 0.3s sort on long text <2s < 2s < 2s",48.0,9.091392884669004,38.908607115330994,81.05959815693957,20-100 hours
+FLEX-33350,FLEX,"CallOutButton for web apps
+based on the code provided by Maxime Cowez https://github.com/RIAstar/CallOutFx and the original CallOutButton (AIR version), I developed a CallOutButton for Web (desktop).
+
+Attachments:
+- CallOutButton (library project)
+- CallOutButtonTest (example project)
+
+Sorry, I am not a contributor and therefore I have no access to ""whiteboard"" for uploading an example. Maybe, if someone (a contributor) think this would be a nice component for Apache Flex, you can use it and upload it.
+
+Feedback is welcome!
+
+(Warning: there is a lot of commented-out source-code in the Callout.as)","calloutbutton for web apps based on the code provided by maxime cowez https://github.com/riastar/calloutfx and the original calloutbutton (air version), i developed a calloutbutton for web (desktop). attachments: - calloutbutton (library project) - calloutbuttontest (example project) sorry, i am not a contributor and therefore i have no access to ""whiteboard"" for uploading an example. maybe, if someone (a contributor) think this would be a nice component for apache flex, you can use it and upload it. feedback is welcome! (warning: there is a lot of commented-out source-code in the callout.as)",48.0,2.3355598617942417,45.664440138205755,95.13425028792865,20-100 hours
+FLEX-33166,FLEX,"Mobile TextInput with native StageTextInput cannot be included in scrollable forms 
+We should be able to configure a text field which only accepts numerical input to call up the numeric pad. However, the skinclasses for the textfield that can call up the number pad will not scroll--If you try to use the skinclass that can call the softkey number pad in a scrollable container, the textfield scrolls away from its text.","mobile textinput with native stagetextinput cannot be included in scrollable forms we should be able to configure a text field which only accepts numerical input to call up the numeric pad. however, the skinclasses for the textfield that can call up the number pad will not scroll--if you try to use the skinclass that can call the softkey number pad in a scrollable container, the textfield scrolls away from its text.",96.0,2.353296248589292,93.64670375141071,97.54864974105283,20-100 hours
+APEXMALHAR-1339,APEXMALHAR,"Need a dynamic partitioner for File processing operator where the count of the operator instances is controlled by the backlog present
+During project Quandong, an operator was developed which could be partitioned statically. We want to take it out of Quandong repo and make it part of Malhar since it's functionality is very generic.
+
+Also we would like the partitioner for it to be dynamic and create multiple instances based on the backlog.","need a dynamic partitioner for file processing operator where the count of the operator instances is controlled by the backlog present during project quandong, an operator was developed which could be partitioned statically. we want to take it out of quandong repo and make it part of malhar since it's functionality is very generic. also we would like the partitioner for it to be dynamic and create multiple instances based on the backlog.",48.0,2.9030961608387558,45.09690383916124,93.95188299825259,20-100 hours
+APEXMALHAR-652,APEXMALHAR,"Parallel Simple Linear Regression
+I plan to use Apache-Commons-Math3 API and implement parallel version of it with a sample application using Simple Linear Regression.",parallel simple linear regression i plan to use apache-commons-math3 api and implement parallel version of it with a sample application using simple linear regression.,32.0,1.9150245904772292,30.08497540952277,94.01554815475865,20-100 hours
+MJAVADOC-79,MJAVADOC,Review plugin documentation,review plugin documentation,34.0,5.370159301377606,28.629840698622395,84.20541381947764,20-100 hours
+MINSTALL-27,MINSTALL,Review Plugin Documentation,review plugin documentation,21.5,5.370159301377606,16.129840698622395,75.02251487731345,20-100 hours
+HAMA-257,HAMA,"Design BSP program code interface
+Designing BSP program code interface",design bsp program code interface designing bsp program code interface,72.0,3.140268740090998,68.859731259909,95.6385156387625,20-100 hours
+HAMA-255,HAMA,"Move jacobi eigenvalue algorithm to examples package
+Move jacobi eigenvalue algorithm to examples package",move jacobi eigenvalue algorithm to examples package move jacobi eigenvalue algorithm to examples package,24.0,1.7903292702447198,22.20967072975528,92.54029470731368,20-100 hours
+SWITCHYARD-2108,SWITCHYARD,"Add tooling support for Camel CXF component
+Add tooling support for Camel CXF endpoints.",add tooling support for camel cxf component add tooling support for camel cxf endpoints.,24.0,2.404703304718352,21.595296695281647,89.98040289700685,20-100 hours
+JBPAPP-9930,JBPAPP,"PlatformMBeanUnitTestCase fails consistently on IBMJDK7 due to InstanceNotFoundException
+This testcase is failing consistently even when run manually as follows(is it possible that there could be some issues as we are building with ibmjdk 6 and running tests on ibm jdk7 maybe a mismatch in constructor..just a thought):
+
+https://jenkins.mw.lab.eng.bos.redhat.com/hudson/view/EAP5/view/JDK7/job/eap-5.2.x-IBMJDk7-RHEL6-matrix/2/jdk=ibm17,label=RHEL6_x86_64/testReport/org.jboss.test.profileservice.test/PlatformMBeanUnitTestCase/testThreadMXBean/
+
+
+
+
+
+Log:
+2012-09-14 08:56:37,823 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] ==== setUp org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase ====
+2012-09-14 08:56:37,823 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] JBossTestServices.setUp()
+2012-09-14 08:56:37,892 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] initialContext.getEnvironment()={jnp.parsedName=, java.naming.factory.initial=org.jnp.interfaces.NamingContextFactory, java.naming.provider.url=localhost:1099, java.naming.factory.url.pkgs=org.jboss.naming:org.jnp.interfaces}
+2012-09-14 08:56:37,893 INFO  [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] jbosstest.beancount: 5
+2012-09-14 08:56:37,893 INFO  [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] jbosstest.iterationcount: 10
+2012-09-14 08:56:37,893 INFO  [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] jbosstest.threadcount: 5
+2012-09-14 08:56:37,893 INFO  [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] jbosstest.nodeploy: false
+2012-09-14 08:56:37,893 INFO  [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] jbosstest.jndiurl: localhost:1099
+2012-09-14 08:56:37,893 INFO  [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] jbosstest.jndifactory: org.jnp.interfaces.NamingContextFactory
+2012-09-14 08:56:37,893 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] ==== Starting testPlatformMBeanDeployment ====
+2012-09-14 08:56:37,896 DEBUG [org.jnp.interfaces.TimedSocketFactory] createSocket, hostAddr: localhost/127.0.0.1, port: 1099, localAddr: null, localPort: 0, timeout: 0
+2012-09-14 08:56:40,147 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] Root component names: [java.lang:type=Memory, java.lang:type=Runtime, java.lang:type=Threading, java.lang:type=ClassLoading, java.lang:type=OperatingSystem]
+2012-09-14 08:56:40,151 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] ==== Starting testClassLoadingMXBean ====
+2012-09-14 08:56:40,261 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] totalLoadedClassCountSVSimpleMetaType:long:17851
+2012-09-14 08:56:40,261 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] loadedClassCountSVSimpleMetaType:int:16865
+2012-09-14 08:56:40,261 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] unloadedClassCountSVSimpleMetaType:long:986
+2012-09-14 08:56:40,261 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] verboseSVSimpleMetaType:boolean:false
+2012-09-14 08:56:40,263 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] ==== Starting testMemoryMXBean ====
+2012-09-14 08:56:40,349 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] heapMemoryUsageMV; CompositeValueSupport: metaType=[MutableCompositeMetaType{java.lang.management.MemoryUsage items=[name=committed type=long], [name=init type=long], [name=max type=long], [name=used type=long]}] items=[committed=SimpleMetaType:long:490274816,init=SimpleMetaType:long:134217728,max=SimpleMetaType:long:536870912,used=SimpleMetaType:long:276448984]
+2012-09-14 08:56:40,359 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] nonHeapMemoryUsageMV; CompositeValueSupport: metaType=[MutableCompositeMetaType{java.lang.management.MemoryUsage items=[name=committed type=long], [name=init type=long], [name=max type=long], [name=used type=long]}] items=[committed=SimpleMetaType:long:90451040,init=SimpleMetaType:long:0,max=SimpleMetaType:long:-1,used=SimpleMetaType:long:73710472]
+2012-09-14 08:56:40,359 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] objectPendingFinalizationCountMV; SimpleMetaType:int:0
+2012-09-14 08:56:40,359 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] verboseSV; SimpleMetaType:boolean:false
+2012-09-14 08:56:40,392 WARN  [org.jboss.remoting.MicroRemoteClientInvoker] An exception occurred on the server side when making remote invocation.  The exception returned from server does not include a stack trace.  Original server side exception message is Failed to invoke method 'gc' on component 'java.lang:type=Memory' with parameters [].
+java.lang.reflect.UndeclaredThrowableException: Failed to invoke method 'gc' on component 'java.lang:type=Memory' with parameters [].
+Caused by: 
+javax.management.InstanceNotFoundException: java.lang:type=Memory is not registered.
+2012-09-14 08:56:40,402 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] ==== Starting testThreadMXBean ====
+2012-09-14 08:56:40,637 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] [org.jboss.profileservice.management.client.ManagedOperationDelegate@16e21b80, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e1f2c1, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e21b34, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e21eb5, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e21ac5, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e21e09, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e21d3b, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e21fbc, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e21c3d, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e2194f, org.jboss.profileservice.management.client.ManagedOperationDelegate@16e20c3f]
+2012-09-14 08:56:40,640 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] org.jboss.profileservice.management.client.ManagedOperationDelegate@16e21eb5
+2012-09-14 08:56:40,660 WARN  [org.jboss.remoting.MicroRemoteClientInvoker] An exception occurred on the server side when making remote invocation.  The exception returned from server does not include a stack trace.  Original server side exception message is Failed to invoke method 'getThreadInfo' on component 'java.lang:type=Threading' with parameters [SimpleMetaType:long:4].
+java.lang.reflect.UndeclaredThrowableException: Failed to invoke method 'getThreadInfo' on component 'java.lang:type=Threading' with parameters [SimpleMetaType:long:4].
+Caused by: 
+javax.management.InstanceNotFoundException: java.lang:type=Threading is not registered.
+2012-09-14 08:56:40,664 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] ==== Starting testRuntimeMXBean ====
+2012-09-14 08:56:40,869 DEBUG [org.jboss.test.profileservice.test.PlatformMBeanUnitTestCase] {ibm.signalhandling.sigint=true, com.ibm.oti.configuration=scar, jboss.server.base.url=file:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/, jboss.partition.name=DefaultPartition, catalina.ext.dirs=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/lib, PROPERTIES_FILE=tsmx.properties, com.arjuna.ats.jta.lastResourceOptimisationInterface=org.jboss.tm.LastResource, jboss.jgroups.udp_async.mcast_port=45689, jboss.jgroups.diagnostics_addr=224.0.75.75, java.version=1.7.0, jboss.jgroups.udp_async.bind_port=55225, org.apache.catalina.core.StandardHost.autoDeploy=false, jboss.jgroups.jbm_data.fd_sock_port=57900, jboss.jgroups.udp_sync.mcast_addr=229.11.11.11, java.io.tmpdir=/tmp, jboss.server.home.url=file:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/, java.protocol.handler.
+pkgs=org.jboss.net.protocol|org.jboss.virtual.protocol, java.vendor.url=http://www.ibm.com/, jboss.home.url=file:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/, jxe.lowest.romimage.version=17, user.language=en, os.encoding=UTF-8, os.arch=x86, java.specification.version=1.7, user.home=/home/msadhukh, jboss.jgroups.tcp_sync.mping_mcast_port=45701, jbossmx.loader.repository.class=org.jboss.mx.loading.UnifiedLoaderRepository3, jboss.server.base.dir=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server, java.class.path=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/bin/run.jar:/qa/tools/opt/ibm-java-70/lib/tools.jar, org.apache.jasper.runtime.BodyContentImpl.LIMIT_BUFFER=true, com.arjuna.common.util.logging.VisibilityLevel=0xffffffff, jboss.jgroups.udp.mcast_port=45688, hornetq.remoting.netty.port=5445, java.home=/qa/tools/opt/ibm-java-i386-70/jre, java.runtime.name=Java(TM) SE Runtime Environment, jboss.server.log.
+dir=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/log, jboss.jgroups.tcp.fd_sock_port=57600, jgroups.tcp.mping_mcast_port=45700, jboss.server.home.dir=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice, catalina.home=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice, jboss.home.dir=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0, org.apache.catalina.core.StandardHost.deployXML=false, jboss.partition.udpGroup=239.16.88.165, org.apache.catalina.core.StandardHost.deployOnStartup=false, java.vm.specification.version=1.0, bind.address=localhost, java.naming.factory.initial=org.jnp.interfaces.NamingContextFactory, java.awt.fonts=, ibm.signalhandling.rs=false, com.ibm.util.extralibs.properties=, jboss.jgroups.udp_sync.fd_sock_port=54250, org.apache.catalina.connector.Request.SESSION_ID_CHECK=true, org.apache.catalina.STRICT_
+SERVLET_COMPLIANCE=true, awt.toolkit=sun.awt.X11.XToolkit, jboss.jgroups.udp.bind_port=55200, jboss.jgroups.udp.fd_sock_port=54200, sun.jnu.encoding=UTF-8, java.rmi.server.hostname=localhost, jboss.messaging.connector.bisocket.port=4457, os.name=Linux, ibm.signalhandling.sigchain=true, com.ibm.jcl.checkClassPath=, jboss.jgroups.tcp.mping_mcast_addr=239.16.88.165, path.separator=:, hornetq.remoting.netty.batch.port=5455, java.rmi.server.codebase=http://localhost:8083/, jboss.common.base.url=file:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/common/, com.arjuna.ats.tsmx.agentimpl=com.arjuna.ats.internal.jbossatx.agent.LocalJBossAgentImpl, java.vm.specification.name=Java Virtual Machine Specification, user.variant=, sun.java.launcher.pid=11590, com.ibm.cpu.endian=little, jboss.jgroups.tcp_sync.fd_sock_port=57650, sun.io.unicode.encoding=UnicodeLittle, jboss.messaging.datachanneludpport=45710, hornetq.backup1.remoting.netty.port=5465, line.separator=
+, jboss.lib.url=file:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/, jboss.jgroups.udp_async.fd_sock_port=54225, user.country=US, jboss.jgroups.tcp.tcp_port=7600, java.net.preferIPv4Stack=true, jboss.common.lib.url=file:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/common/lib/, jboss.jgroups.udp_async.mcast_addr=228.11.11.11, jboss.server.data.dir=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/data, java.util.logging.manager=org.jboss.logmanager.LogManager, java.ext.dirs=/qa/tools/opt/ibm-java-i386-70/jre/lib/ext, jxe.current.romimage.version=17, sun.cpu.endian=little, jgroups.bind_addr=localhost, java.naming.factory.url.pkgs=org.jboss.naming:org.jnp.interfaces, file.encoding=UTF-8, com.ibm.oti.shared.enabled=false, org.apache.catalina.core.StandardHost.startChildren=false, jboss.messaging.datachanneltcpport=7900, hornetq.backup1.remoting.netty.ssl.port=5466, jboss.server.log.
+threshold=DEBUG, jboss.jgroups.tcp_sync.mping_mcast_addr=239.16.88.165, java.vm.vendor=IBM Corporation, java.vendor=IBM Corporation, jboss.jgroups.udp_sync.bind_port=55250, java.class.version=51.0, java.vm.name=IBM J9 VM, jboss.jgroups.udp.mcast_addr=228.11.11.11, com.ibm.zero.version=2, com.arjuna.common.util.logging.DebugLevel=0x00000000, jboss.jgroups.diagnostics_port=7500, java.fullversion=JRE 1.7.0 IBM J9 2.6 Linux x86-32 20110810_88604 (JIT enabled, AOT enabled)
+J9VM - R26_Java726_GA_20110810_1208_B88592
+JIT  - r11_20110810_20466
+GC   - R26_Java726_GA_20110810_1208_B88592
+J9CL - 20110810_88604, com.ibm.oti.vm.bootstrap.library.path=/qa/tools/opt/ibm-java-i386-70/jre/lib/i386/default:/qa/tools/opt/ibm-java-i386-70/jre/lib/i386, java.vm.specification.vendor=Sun Microsystems Inc., javax.management.builder.initial=org.jboss.mx.server.MBeanServerBuilderImpl, org.apache.catalina.core.StandardHost.configClass=org.jboss.web.tomcat.service.deployers.JBossContextConfig, java.awt.printerjob=sun.print.PSPrinterJob, jgroups.udp.mcast_addr=239.16.88.165, jboss.jgroups.udp_sync.mcast_port=45699, com.ibm.oti.jcl.build=20110810_88604, jboss.remoting.version=22, jboss.server.temp.dir=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/tmp, com.arjuna.common.util.logger=log4j_releveler, jboss.jgroups.tcp_sync.tcp_port=7650, java.util.prefs.PreferencesFactory=java.util.prefs.FileSystemPreferencesFactory, tomcat.util.buf.StringCache.byte.enabled=true, sun.boot.class.path=/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.
+0/lib/endorsed/jbossws-native-factories.jar:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/xalan.jar:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/resolver.jar:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/xercesImpl.jar:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/jaxb-api.jar:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/activation.jar:/qa/home/msadhukh/5.2.0/ER2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/serializer.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/i386/default/jclSC170/vm.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/se-service.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/math.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/jlm.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmorb.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmorbapi.jar:/qa/tools/opt/ibm-
+java-i386-70/jre/lib/ibmcfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmpkcs.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmcertpathfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjgssfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjssefw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmsaslfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjcefw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjgssprovider.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjsseprovider2.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmcertpathprovider.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmxmlcrypto.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/xmldsigfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/xml.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/charsets.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/resources.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/rt.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/RACF.jar, com.arjuna.common.util.logging.FacilityLevel=0xffffffff, jboss.jgroups.jbm_data.mping_mcast_addr=239.16.88.165, ibm.system.
+encoding=UTF-8, org.apache.commons.logging.Log=org.apache.commons.logging.impl.Log4JLogger, java.vm.info=JRE 1.7.0 Linux x86-32 20110810_88604 (JIT enabled, AOT enabled)
+J9VM - R26_Java726_GA_20110810_1208_B88592
+JIT  - r11_20110810_20466
+GC   - R26_Java726_GA_20110810_1208_B88592","platformmbeanunittestcase fails consistently on ibmjdk7 due to instancenotfoundexception this testcase is failing consistently even when run manually as follows(is it possible that there could be some issues as we are building with ibmjdk 6 and running tests on ibm jdk7 maybe a mismatch in constructor..just a thought): https://jenkins.mw.lab.eng.bos.redhat.com/hudson/view/eap5/view/jdk7/job/eap-5.2.x-ibmjdk7-rhel6-matrix/2/jdk=ibm17,label=rhel6_x86_64/testreport/org.jboss.test.profileservice.test/platformmbeanunittestcase/testthreadmxbean/ log: 2012-09-14 08:56:37,823 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] ==== setup org.jboss.test.profileservice.test.platformmbeanunittestcase ==== 2012-09-14 08:56:37,823 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] jbosstestservices.setup() 2012-09-14 08:56:37,892 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] initialcontext.getenvironment()={jnp.parsedname=, java.naming.factory.initial=org.jnp.interfaces.namingcontextfactory, java.naming.provider.url=localhost:1099, java.naming.factory.url.pkgs=org.jboss.naming:org.jnp.interfaces} 2012-09-14 08:56:37,893 info [org.jboss.test.profileservice.test.platformmbeanunittestcase] jbosstest.beancount: 5 2012-09-14 08:56:37,893 info [org.jboss.test.profileservice.test.platformmbeanunittestcase] jbosstest.iterationcount: 10 2012-09-14 08:56:37,893 info [org.jboss.test.profileservice.test.platformmbeanunittestcase] jbosstest.threadcount: 5 2012-09-14 08:56:37,893 info [org.jboss.test.profileservice.test.platformmbeanunittestcase] jbosstest.nodeploy: false 2012-09-14 08:56:37,893 info [org.jboss.test.profileservice.test.platformmbeanunittestcase] jbosstest.jndiurl: localhost:1099 2012-09-14 08:56:37,893 info [org.jboss.test.profileservice.test.platformmbeanunittestcase] jbosstest.jndifactory: org.jnp.interfaces.namingcontextfactory 2012-09-14 08:56:37,893 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] ==== starting testplatformmbeandeployment ==== 2012-09-14 08:56:37,896 debug [org.jnp.interfaces.timedsocketfactory] createsocket, hostaddr: localhost/127.0.0.1, port: 1099, localaddr: null, localport: 0, timeout: 0 2012-09-14 08:56:40,147 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] root component names: [java.lang:type=memory, java.lang:type=runtime, java.lang:type=threading, java.lang:type=classloading, java.lang:type=operatingsystem] 2012-09-14 08:56:40,151 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] ==== starting testclassloadingmxbean ==== 2012-09-14 08:56:40,261 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] totalloadedclasscountsvsimplemetatype:long:17851 2012-09-14 08:56:40,261 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] loadedclasscountsvsimplemetatype:int:16865 2012-09-14 08:56:40,261 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] unloadedclasscountsvsimplemetatype:long:986 2012-09-14 08:56:40,261 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] verbosesvsimplemetatype:boolean:false 2012-09-14 08:56:40,263 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] ==== starting testmemorymxbean ==== 2012-09-14 08:56:40,349 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] heapmemoryusagemv; compositevaluesupport: metatype=[mutablecompositemetatype{java.lang.management.memoryusage items=[name=committed type=long], [name=init type=long], [name=max type=long], [name=used type=long]}] items=[committed=simplemetatype:long:490274816,init=simplemetatype:long:134217728,max=simplemetatype:long:536870912,used=simplemetatype:long:276448984] 2012-09-14 08:56:40,359 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] nonheapmemoryusagemv; compositevaluesupport: metatype=[mutablecompositemetatype{java.lang.management.memoryusage items=[name=committed type=long], [name=init type=long], [name=max type=long], [name=used type=long]}] items=[committed=simplemetatype:long:90451040,init=simplemetatype:long:0,max=simplemetatype:long:-1,used=simplemetatype:long:73710472] 2012-09-14 08:56:40,359 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] objectpendingfinalizationcountmv; simplemetatype:int:0 2012-09-14 08:56:40,359 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] verbosesv; simplemetatype:boolean:false 2012-09-14 08:56:40,392 warn [org.jboss.remoting.microremoteclientinvoker] an exception occurred on the server side when making remote invocation. the exception returned from server does not include a stack trace. original server side exception message is failed to invoke method 'gc' on component 'java.lang:type=memory' with parameters []. java.lang.reflect.undeclaredthrowableexception: failed to invoke method 'gc' on component 'java.lang:type=memory' with parameters []. caused by: javax.management.instancenotfoundexception: java.lang:type=memory is not registered. 2012-09-14 08:56:40,402 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] ==== starting testthreadmxbean ==== 2012-09-14 08:56:40,637 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] [org.jboss.profileservice.management.client.managedoperationdelegate@16e21b80, org.jboss.profileservice.management.client.managedoperationdelegate@16e1f2c1, org.jboss.profileservice.management.client.managedoperationdelegate@16e21b34, org.jboss.profileservice.management.client.managedoperationdelegate@16e21eb5, org.jboss.profileservice.management.client.managedoperationdelegate@16e21ac5, org.jboss.profileservice.management.client.managedoperationdelegate@16e21e09, org.jboss.profileservice.management.client.managedoperationdelegate@16e21d3b, org.jboss.profileservice.management.client.managedoperationdelegate@16e21fbc, org.jboss.profileservice.management.client.managedoperationdelegate@16e21c3d, org.jboss.profileservice.management.client.managedoperationdelegate@16e2194f, org.jboss.profileservice.management.client.managedoperationdelegate@16e20c3f] 2012-09-14 08:56:40,640 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] org.jboss.profileservice.management.client.managedoperationdelegate@16e21eb5 2012-09-14 08:56:40,660 warn [org.jboss.remoting.microremoteclientinvoker] an exception occurred on the server side when making remote invocation. the exception returned from server does not include a stack trace. original server side exception message is failed to invoke method 'getthreadinfo' on component 'java.lang:type=threading' with parameters [simplemetatype:long:4]. java.lang.reflect.undeclaredthrowableexception: failed to invoke method 'getthreadinfo' on component 'java.lang:type=threading' with parameters [simplemetatype:long:4]. caused by: javax.management.instancenotfoundexception: java.lang:type=threading is not registered. 2012-09-14 08:56:40,664 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] ==== starting testruntimemxbean ==== 2012-09-14 08:56:40,869 debug [org.jboss.test.profileservice.test.platformmbeanunittestcase] {ibm.signalhandling.sigint=true, com.ibm.oti.configuration=scar, jboss.server.base.url=file:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/, jboss.partition.name=defaultpartition, catalina.ext.dirs=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/lib, properties_file=tsmx.properties, com.arjuna.ats.jta.lastresourceoptimisationinterface=org.jboss.tm.lastresource, jboss.jgroups.udp_async.mcast_port=45689, jboss.jgroups.diagnostics_addr=224.0.75.75, java.version=1.7.0, jboss.jgroups.udp_async.bind_port=55225, org.apache.catalina.core.standardhost.autodeploy=false, jboss.jgroups.jbm_data.fd_sock_port=57900, jboss.jgroups.udp_sync.mcast_addr=229.11.11.11, java.io.tmpdir=/tmp, jboss.server.home.url=file:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/, java.protocol.handler. pkgs=org.jboss.net.protocol|org.jboss.virtual.protocol, java.vendor.url=http://www.ibm.com/, jboss.home.url=file:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/, jxe.lowest.romimage.version=17, user.language=en, os.encoding=utf-8, os.arch=x86, java.specification.version=1.7, user.home=/home/msadhukh, jboss.jgroups.tcp_sync.mping_mcast_port=45701, jbossmx.loader.repository.class=org.jboss.mx.loading.unifiedloaderrepository3, jboss.server.base.dir=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server, java.class.path=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/bin/run.jar:/qa/tools/opt/ibm-java-70/lib/tools.jar, org.apache.jasper.runtime.bodycontentimpl.limit_buffer=true, com.arjuna.common.util.logging.visibilitylevel=0xffffffff, jboss.jgroups.udp.mcast_port=45688, hornetq.remoting.netty.port=5445, java.home=/qa/tools/opt/ibm-java-i386-70/jre, java.runtime.name=java(tm) se runtime environment, jboss.server.log. dir=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/log, jboss.jgroups.tcp.fd_sock_port=57600, jgroups.tcp.mping_mcast_port=45700, jboss.server.home.dir=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice, catalina.home=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice, jboss.home.dir=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0, org.apache.catalina.core.standardhost.deployxml=false, jboss.partition.udpgroup=239.16.88.165, org.apache.catalina.core.standardhost.deployonstartup=false, java.vm.specification.version=1.0, bind.address=localhost, java.naming.factory.initial=org.jnp.interfaces.namingcontextfactory, java.awt.fonts=, ibm.signalhandling.rs=false, com.ibm.util.extralibs.properties=, jboss.jgroups.udp_sync.fd_sock_port=54250, org.apache.catalina.connector.request.session_id_check=true, org.apache.catalina.strict_ servlet_compliance=true, awt.toolkit=sun.awt.x11.xtoolkit, jboss.jgroups.udp.bind_port=55200, jboss.jgroups.udp.fd_sock_port=54200, sun.jnu.encoding=utf-8, java.rmi.server.hostname=localhost, jboss.messaging.connector.bisocket.port=4457, os.name=linux, ibm.signalhandling.sigchain=true, com.ibm.jcl.checkclasspath=, jboss.jgroups.tcp.mping_mcast_addr=239.16.88.165, path.separator=:, hornetq.remoting.netty.batch.port=5455, java.rmi.server.codebase=http://localhost:8083/, jboss.common.base.url=file:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/common/, com.arjuna.ats.tsmx.agentimpl=com.arjuna.ats.internal.jbossatx.agent.localjbossagentimpl, java.vm.specification.name=java virtual machine specification, user.variant=, sun.java.launcher.pid=11590, com.ibm.cpu.endian=little, jboss.jgroups.tcp_sync.fd_sock_port=57650, sun.io.unicode.encoding=unicodelittle, jboss.messaging.datachanneludpport=45710, hornetq.backup1.remoting.netty.port=5465, line.separator= , jboss.lib.url=file:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/, jboss.jgroups.udp_async.fd_sock_port=54225, user.country=us, jboss.jgroups.tcp.tcp_port=7600, java.net.preferipv4stack=true, jboss.common.lib.url=file:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/common/lib/, jboss.jgroups.udp_async.mcast_addr=228.11.11.11, jboss.server.data.dir=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/data, java.util.logging.manager=org.jboss.logmanager.logmanager, java.ext.dirs=/qa/tools/opt/ibm-java-i386-70/jre/lib/ext, jxe.current.romimage.version=17, sun.cpu.endian=little, jgroups.bind_addr=localhost, java.naming.factory.url.pkgs=org.jboss.naming:org.jnp.interfaces, file.encoding=utf-8, com.ibm.oti.shared.enabled=false, org.apache.catalina.core.standardhost.startchildren=false, jboss.messaging.datachanneltcpport=7900, hornetq.backup1.remoting.netty.ssl.port=5466, jboss.server.log. threshold=debug, jboss.jgroups.tcp_sync.mping_mcast_addr=239.16.88.165, java.vm.vendor=ibm corporation, java.vendor=ibm corporation, jboss.jgroups.udp_sync.bind_port=55250, java.class.version=51.0, java.vm.name=ibm j9 vm, jboss.jgroups.udp.mcast_addr=228.11.11.11, com.ibm.zero.version=2, com.arjuna.common.util.logging.debuglevel=0x00000000, jboss.jgroups.diagnostics_port=7500, java.fullversion=jre 1.7.0 ibm j9 2.6 linux x86-32 20110810_88604 (jit enabled, aot enabled) j9vm - r26_java726_ga_20110810_1208_b88592 jit - r11_20110810_20466 gc - r26_java726_ga_20110810_1208_b88592 j9cl - 20110810_88604, com.ibm.oti.vm.bootstrap.library.path=/qa/tools/opt/ibm-java-i386-70/jre/lib/i386/default:/qa/tools/opt/ibm-java-i386-70/jre/lib/i386, java.vm.specification.vendor=sun microsystems inc., javax.management.builder.initial=org.jboss.mx.server.mbeanserverbuilderimpl, org.apache.catalina.core.standardhost.configclass=org.jboss.web.tomcat.service.deployers.jbosscontextconfig, java.awt.printerjob=sun.print.psprinterjob, jgroups.udp.mcast_addr=239.16.88.165, jboss.jgroups.udp_sync.mcast_port=45699, com.ibm.oti.jcl.build=20110810_88604, jboss.remoting.version=22, jboss.server.temp.dir=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/server/profileservice/tmp, com.arjuna.common.util.logger=log4j_releveler, jboss.jgroups.tcp_sync.tcp_port=7650, java.util.prefs.preferencesfactory=java.util.prefs.filesystempreferencesfactory, tomcat.util.buf.stringcache.byte.enabled=true, sun.boot.class.path=/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2. 0/lib/endorsed/jbossws-native-factories.jar:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/xalan.jar:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/resolver.jar:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/xercesimpl.jar:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/jaxb-api.jar:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/activation.jar:/qa/home/msadhukh/5.2.0/er2/jboss-eap-5.2-src/jboss-as/build/output/jboss-5.2.0/lib/endorsed/serializer.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/i386/default/jclsc170/vm.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/se-service.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/math.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/jlm.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmorb.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmorbapi.jar:/qa/tools/opt/ibm- java-i386-70/jre/lib/ibmcfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmpkcs.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmcertpathfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjgssfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjssefw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmsaslfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjcefw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjgssprovider.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmjsseprovider2.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmcertpathprovider.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/ibmxmlcrypto.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/xmldsigfw.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/xml.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/charsets.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/resources.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/rt.jar:/qa/tools/opt/ibm-java-i386-70/jre/lib/racf.jar, com.arjuna.common.util.logging.facilitylevel=0xffffffff, jboss.jgroups.jbm_data.mping_mcast_addr=239.16.88.165, ibm.system. encoding=utf-8, org.apache.commons.logging.log=org.apache.commons.logging.impl.log4jlogger, java.vm.info=jre 1.7.0 linux x86-32 20110810_88604 (jit enabled, aot enabled) j9vm - r26_java726_ga_20110810_1208_b88592 jit - r11_20110810_20466 gc - r26_java726_ga_20110810_1208_b88592",24.0,2.8513995382278265,21.148600461772173,88.1191685907174,20-100 hours
+JBPAPP-9355,JBPAPP,"Reading back a throwable from IIOP fails in JDK 7
+{noformat}
+java.io.IOException: Invalid indirection to offset 1088
+	at com.sun.corba.se.impl.io.IIOPInputStream$ActiveRecursionManager.getObject(IIOPInputStream.java:2712)
+	at com.sun.corba.se.impl.io.IIOPInputStream.inputClassFields(IIOPInputStream.java:2238)
+	at com.sun.corba.se.impl.io.IIOPInputStream.inputObject(IIOPInputStream.java:1241)
+	at com.sun.corba.se.impl.io.IIOPInputStream.simpleReadObject(IIOPInputStream.java:416)
+	at com.sun.corba.se.impl.io.ValueHandlerImpl.readValueInternal(ValueHandlerImpl.java:333)
+	at com.sun.corba.se.impl.io.ValueHandlerImpl.readValue(ValueHandlerImpl.java:299)
+	at org.jacorb.util.ValueHandler.readValue(Unknown Source)
+	at org.jacorb.orb.CDRInputStream.read_untyped_value(Unknown Source)
+	at org.jacorb.orb.CDRInputStream.read_typed_value(Unknown Source)
+	at org.jacorb.orb.CDRInputStream.read_value(Unknown Source)
+	at com.sun.corba.se.impl.io.IIOPInputStream.inputObjectField(IIOPInputStream.java:2009)
+	at com.sun.corba.se.impl.io.IIOPInputStream.inputClassFields(IIOPInputStream.java:2233)
+	at com.sun.corba.se.impl.io.IIOPInputStream.defaultReadObjectDelegate(IIOPInputStream.java:598)
+	at com.sun.corba.se.impl.io.InputStreamHook.defaultReadObject(InputStreamHook.java:199)
+	at java.lang.Throwable.readObject(Throwable.java:913)
+	at com.sun.corba.se.impl.io.IIOPInputStream.invokeObjectReader(IIOPInputStream.java:1714)
+	at com.sun.corba.se.impl.io.IIOPInputStream.inputObject(IIOPInputStream.java:1232)
+	at com.sun.corba.se.impl.io.IIOPInputStream.simpleReadObject(IIOPInputStream.java:416)
+	at com.sun.corba.se.impl.io.ValueHandlerImpl.readValueInternal(ValueHandlerImpl.java:333)
+	at com.sun.corba.se.impl.io.ValueHandlerImpl.readValue(ValueHandlerImpl.java:299)
+	at org.jacorb.util.ValueHandler.readValue(Unknown Source)
+	at org.jacorb.orb.CDRInputStream.read_untyped_value(Unknown Source)
+	at org.jacorb.orb.CDRInputStream.read_typed_value(Unknown Source)
+	at org.jacorb.orb.CDRInputStream.read_value(Unknown Source)
+	at org.jacorb.orb.Any.read_value(Unknown Source)
+	at org.jacorb.orb.CDRInputStream.read_any(Unknown Source)
+	at com.sun.corba.se.impl.javax.rmi.CORBA.Util.readAny(Util.java:417)
+	at javax.rmi.CORBA.Util.readAny(Util.java:108)
+	at org.jboss.iiop.rmi.marshal.CDRStream$ObjectReader.read(CDRStream.java:616)
+	at org.jboss.iiop.rmi.marshal.strategy.StubStrategy.readRetval(StubStrategy.java:226)
+	at org.jboss.proxy.ejb.DynamicIIOPStub.invoke(DynamicIIOPStub.java:127)
+	at org.jboss.test.iiop.interfaces._StatelessSession_Stub.getException(Unknown Source)
+	at org.jboss.test.iiop.test.ParameterPassingStressTestCase.test_getException(ParameterPassingStressTestCase.java:356)
+	at junit.extensions.TestDecorator.basicRun(TestDecorator.java:24)
+	at junit.extensions.TestSetup$1.protect(TestSetup.java:21)
+	at junit.extensions.TestSetup.run(TestSetup.java:25)
+{noformat}",reading back a throwable from iiop fails in jdk 7 {noformat} java.io.ioexception: invalid indirection to offset 1088 at com.sun.corba.se.impl.io.iiopinputstream$activerecursionmanager.getobject(iiopinputstream.java:2712) at com.sun.corba.se.impl.io.iiopinputstream.inputclassfields(iiopinputstream.java:2238) at com.sun.corba.se.impl.io.iiopinputstream.inputobject(iiopinputstream.java:1241) at com.sun.corba.se.impl.io.iiopinputstream.simplereadobject(iiopinputstream.java:416) at com.sun.corba.se.impl.io.valuehandlerimpl.readvalueinternal(valuehandlerimpl.java:333) at com.sun.corba.se.impl.io.valuehandlerimpl.readvalue(valuehandlerimpl.java:299) at org.jacorb.util.valuehandler.readvalue(unknown source) at org.jacorb.orb.cdrinputstream.read_untyped_value(unknown source) at org.jacorb.orb.cdrinputstream.read_typed_value(unknown source) at org.jacorb.orb.cdrinputstream.read_value(unknown source) at com.sun.corba.se.impl.io.iiopinputstream.inputobjectfield(iiopinputstream.java:2009) at com.sun.corba.se.impl.io.iiopinputstream.inputclassfields(iiopinputstream.java:2233) at com.sun.corba.se.impl.io.iiopinputstream.defaultreadobjectdelegate(iiopinputstream.java:598) at com.sun.corba.se.impl.io.inputstreamhook.defaultreadobject(inputstreamhook.java:199) at java.lang.throwable.readobject(throwable.java:913) at com.sun.corba.se.impl.io.iiopinputstream.invokeobjectreader(iiopinputstream.java:1714) at com.sun.corba.se.impl.io.iiopinputstream.inputobject(iiopinputstream.java:1232) at com.sun.corba.se.impl.io.iiopinputstream.simplereadobject(iiopinputstream.java:416) at com.sun.corba.se.impl.io.valuehandlerimpl.readvalueinternal(valuehandlerimpl.java:333) at com.sun.corba.se.impl.io.valuehandlerimpl.readvalue(valuehandlerimpl.java:299) at org.jacorb.util.valuehandler.readvalue(unknown source) at org.jacorb.orb.cdrinputstream.read_untyped_value(unknown source) at org.jacorb.orb.cdrinputstream.read_typed_value(unknown source) at org.jacorb.orb.cdrinputstream.read_value(unknown source) at org.jacorb.orb.any.read_value(unknown source) at org.jacorb.orb.cdrinputstream.read_any(unknown source) at com.sun.corba.se.impl.javax.rmi.corba.util.readany(util.java:417) at javax.rmi.corba.util.readany(util.java:108) at org.jboss.iiop.rmi.marshal.cdrstream$objectreader.read(cdrstream.java:616) at org.jboss.iiop.rmi.marshal.strategy.stubstrategy.readretval(stubstrategy.java:226) at org.jboss.proxy.ejb.dynamiciiopstub.invoke(dynamiciiopstub.java:127) at org.jboss.test.iiop.interfaces._statelesssession_stub.getexception(unknown source) at org.jboss.test.iiop.test.parameterpassingstresstestcase.test_getexception(parameterpassingstresstestcase.java:356) at junit.extensions.testdecorator.basicrun(testdecorator.java:24) at junit.extensions.testsetup$1.protect(testsetup.java:21) at junit.extensions.testsetup.run(testsetup.java:25) {noformat},22.0,1.7711176037403495,20.22888239625965,91.94946543754386,20-100 hours
+JBPAPP-9316,JBPAPP,"Deprecate usage of PropertyEditorManager
+In JDK 7 the storing of the registry of PropertyEditors has been changed from a global registry to a per ThreadGroup registry. The effect is that previously the custom PEs could always be located, now the PEs can only be located when looked up from the correct ThreadGroup.
+
+Removing the usage of PropertyEditorManager and using the facility provided by jboss-common-beans will fix this problem.","deprecate usage of propertyeditormanager in jdk 7 the storing of the registry of propertyeditors has been changed from a global registry to a per threadgroup registry. the effect is that previously the custom pes could always be located, now the pes can only be located when looked up from the correct threadgroup. removing the usage of propertyeditormanager and using the facility provided by jboss-common-beans will fix this problem.",80.01666666666667,2.623981726541966,77.3926849401247,96.7207060280667,20-100 hours
+JBPAPP-4995,JBPAPP,"TwitterClient needs to be updated to use OAuth
+from http://dev.twitter.com/announcements :
+""August 31, 2010 Basic Auth has been deprecated. All applications must now use OAuth. ""
+this means that the TwitterClient in the api-client example won't work anymore with basic auth","twitterclient needs to be updated to use oauth from http://dev.twitter.com/announcements : ""august 31, 2010 basic auth has been deprecated. all applications must now use oauth. "" this means that the twitterclient in the api-client example won't work anymore with basic auth",80.0,2.6857717295449,77.3142282704551,96.64278533806888,20-100 hours
+FUSEDOC-1200,FUSEDOC,"Document Hawtio's Camel Editor in the Fuse Management Console guide
+Hawtio's Camel editor needs to be documented in the Fuse Management Console Guide.",document hawtio's camel editor in the fuse management console guide hawtio's camel editor needs to be documented in the fuse management console guide.,28.066666666666666,3.4931582722582224,24.573508394408442,87.55406791356928,20-100 hours
+FUSEDOC-927,FUSEDOC,"Merge FSW Development Guides into the Fuse Repo
+As a first step in the merge of the Fuse and FSW docs suites, we need to merge the Development Guides into the Fuse repo.
+
+This involves the following books, and they should be renamed as outlined below: 
+
+Development_Guide_Volume_1_SwitchYard -> SwitchYard Development Guide
+Development_Guide_Volume_2_Smooks -> Smooks Development Guide
+Development_Guide_Volume_3_Governance -> Governance Development Guide
+Development_Guide_Volume_4_BPEL -> BPEL Development Guide
+
+Please rename both the book's directory and the actual name in the book's master file.
+
+The merged books need to be structured in the Sibin format, not the standard Publican format. That means:
+
+- contents of the en-US directory should go right under the book's main directory
+- the <book name>.xml file should follow the same format as other books in the Fuse repo; extra entries need to be taken from the Book_Info.xml and Author_Group.xml files
+
+Entries for the added books also need to be added to the sibin.cfg file in the root of the repo.
+
+This work should be done in the master branch of the Fuse repo.","merge fsw development guides into the fuse repo as a first step in the merge of the fuse and fsw docs suites, we need to merge the development guides into the fuse repo. this involves the following books, and they should be renamed as outlined below: development_guide_volume_1_switchyard -> switchyard development guide development_guide_volume_2_smooks -> smooks development guide development_guide_volume_3_governance -> governance development guide development_guide_volume_4_bpel -> bpel development guide please rename both the book's directory and the actual name in the book's master file. the merged books need to be structured in the sibin format, not the standard publican format. that means: - contents of the en-us directory should go right under the book's main directory - the <book name>.xml file should follow the same format as other books in the fuse repo; extra entries need to be taken from the book_info.xml and author_group.xml files entries for the added books also need to be added to the sibin.cfg file in the root of the repo. this work should be done in the master branch of the fuse repo.",29.0,2.6606535352337874,26.339346464766212,90.82533263712487,20-100 hours
+FORGEPLUGINS-37,FORGEPLUGINS,"Add jdf plugin
+jdf provides various stacks via the JBoss BOMs project. Make it easy to use these in a forge project by providing a jdf plugin that can add and configure BOMs.
+
+You should be able to do:
+
+{code}
+jdf --stack jboss-javaee-web-6.0-with-tools --version 1.0.0.Final
+{code}
+
+Note that you can use multiple stacks, so we need to support
+
+{code}
+jdf --stack jboss-javaee-web-6.0-with-tools --version 1.0.0.Final
+jdf --stack jboss-javaee-web-6.0-with-hibernate --version 1.0.0.Final
+{code}","add jdf plugin jdf provides various stacks via the jboss boms project. make it easy to use these in a forge project by providing a jdf plugin that can add and configure boms. you should be able to do: {code} jdf --stack jboss-javaee-web-6.0-with-tools --version 1.0.0.final {code} note that you can use multiple stacks, so we need to support {code} jdf --stack jboss-javaee-web-6.0-with-tools --version 1.0.0.final jdf --stack jboss-javaee-web-6.0-with-hibernate --version 1.0.0.final {code}",80.0,3.3027355978844986,76.69726440211551,95.87158050264438,20-100 hours
+ENTMQST-116,ENTMQST,"Investigate how to run and debug ducktape tests using IDE
+As a quality engineer, I would like to have ability to execute ducktape tests in debug mode using PyCharm.
+
+_+Acceptance criteria:+_
+1. Provide solutions for executing ducktape tests and chose the better way","investigate how to run and debug ducktape tests using ide as a quality engineer, i would like to have ability to execute ducktape tests in debug mode using pycharm. _+acceptance criteria:+_ 1. provide solutions for executing ducktape tests and chose the better way",24.0,2.9273921050704956,21.072607894929504,87.8025328955396,20-100 hours
+ENTMQCL-829,ENTMQCL,[jms] Offer OpenSSL-based TLS,[jms] offer openssl-based tls,20.0,3.217580795014846,16.782419204985153,83.91209602492576,20-100 hours
+ENTMQBR-2357,ENTMQBR,"Try deploying cluster in PSI
+Try to use tooling from https://github.com/rh-messaging/amq-ci manually and deploy OCP cluster in PSI environment.
+For both versions, 3.10 and 3.11 do following:
+* Deploy cluster, with it's own DNS server and NFS environment.
+* Test the usability manually 
+* Test the usability by running Xpaas test suit
+* Try to fix potential issues","try deploying cluster in psi try to use tooling from https://github.com/rh-messaging/amq-ci manually and deploy ocp cluster in psi environment. for both versions, 3.10 and 3.11 do following: * deploy cluster, with it's own dns server and nfs environment. * test the usability manually * test the usability by running xpaas test suit * try to fix potential issues",80.0,3.0853333968601584,76.91466660313984,96.1433332539248,20-100 hours
+ENTMQBR-2355,ENTMQBR,"Learn IQA test suite
+https://docs.google.com/document/d/1sCynB4DXNqNIG1cjiLFnsQMR1XZGI7w9pyfn-K-hWyk/edit
+
+Fork following repos, work on {{devel}} branches and raise PRs against them
+https://github.com/rh-messaging-qe/iqa_topologies
+https://github.com/rh-messaging-qe/iqa_testsuite
+https://github.com/rh-messaging-qe/messaging_abstract
+https://github.com/rh-messaging-qe/messaging_components
+
+A bit older doc
+https://docs.google.com/document/d/1UEpx41P54i0KG2AqlYo8ULSGtEH1sJ9HRukAhL1KCxk/edit","learn iqa test suite https://docs.google.com/document/d/1scynb4dxnqnig1cjilfnsqmr1xzgi7w9pyfn-k-hwyk/edit fork following repos, work on {{devel}} branches and raise prs against them https://github.com/rh-messaging-qe/iqa_topologies https://github.com/rh-messaging-qe/iqa_testsuite https://github.com/rh-messaging-qe/messaging_abstract https://github.com/rh-messaging-qe/messaging_components a bit older doc https://docs.google.com/document/d/1uepx41p54i0kg2aqlyo8ulsgteh1sj9hrukahl1kcxk/edit",32.0,2.1234721153108116,29.87652788468919,93.36414963965372,20-100 hours
+ENTMQBR-2315,ENTMQBR,stabilise EAP Test Migration,stabilise eap test migration,40.0,1.8388726980369459,38.161127301963056,95.40281825490764,20-100 hours
+ENTMQBR-2308,ENTMQBR,Customer issues for sprint,customer issues for sprint,65.0,1.6683460300614708,63.33165396993853,97.43331379990543,20-100 hours
+ENTMQBR-2296,ENTMQBR,Migrate CI jobs from RHOS CCI to RHOS PSI,migrate ci jobs from rhos cci to rhos psi,32.0,2.1717998283189495,29.82820017168105,93.21312553650328,20-100 hours
+ENTMQBR-2286,ENTMQBR,Customer Bug fixes,customer bug fixes,24.0,2.1183059131674304,21.88169408683257,91.17372536180238,20-100 hours
+ENTMQBR-2283,ENTMQBR,Migrate Native layer to standalone project,migrate native layer to standalone project,23.0,4.958507853685021,18.04149214631498,78.44127020136948,20-100 hours
+ENTMQBR-2229,ENTMQBR,"Support AMQ 7 on RHEL 8 Snapshot 4 LP testing
+Support the AMQ7 broker on RHEL 8
+Next milestone (Snapshot 4) for layered products on RHEL 8 testing will take place on Thursday, January 17 - Wednesday, January 23.
+1] Testing reporting process: https://docs.engineering.redhat.com/display/PIT/RHEL+Layered+Product+Interoperability+Testing+Process+Document#RHELLayeredProductInteroperabilityTestingProcessDocument-qe-tester 
+[2] Layered product readiness BZ tracker: https://bugzilla.redhat.com/show_bug.cgi?id=1661283
+
+https://projects.engineering.redhat.com/browse/LPINTEROP-134","support amq 7 on rhel 8 snapshot 4 lp testing support the amq7 broker on rhel 8 next milestone (snapshot 4) for layered products on rhel 8 testing will take place on thursday, january 17 - wednesday, january 23. 1] testing reporting process: https://docs.engineering.redhat.com/display/pit/rhel+layered+product+interoperability+testing+process+document#rhellayeredproductinteroperabilitytestingprocessdocument-qe-tester [2] layered product readiness bz tracker: https://bugzilla.redhat.com/show_bug.cgi?id=1661283 https://projects.engineering.redhat.com/browse/lpinterop-134",40.0,5.878211088964515,34.12178891103549,85.30447227758872,20-100 hours
+ENTMQBR-2221,ENTMQBR,"Howards Bugs
+https://issues.jboss.org/issues/?filter=12336789",howards bugs https://issues.jboss.org/issues/?filter=12336789,26.0,3.9938033562651354,22.006196643734864,84.63921786051871,20-100 hours
+ENTMQBR-2218,ENTMQBR,"Franz's Bugs
+https://issues.jboss.org/issues/?filter=12336789",franz's bugs https://issues.jboss.org/issues/?filter=12336789,35.0,3.854091973161868,31.145908026838132,88.98830864810895,20-100 hours
+ENTMQBR-2217,ENTMQBR,"Justins Bugs
+https://issues.jboss.org/issues/?filter=12336789",justins bugs https://issues.jboss.org/issues/?filter=12336789,25.133333333333333,3.718936652104782,21.414396681228553,85.20316981921175,20-100 hours
+ENTMQBR-2216,ENTMQBR,"Cleberts bugs
+https://issues.jboss.org/issues/?filter=12336789",cleberts bugs https://issues.jboss.org/issues/?filter=12336789,30.0,3.729996439647568,26.270003560352432,87.5666785345081,20-100 hours
+ENTMQBR-2181,ENTMQBR,"Investigate and resolve test failures AMQ7
+Not all the tests will most likely pass right away. These are heavily dependent on correct setup of a cluster. Because not all possible issues can be foreseen ahead of time, this needs an iterative approach.","investigate and resolve test failures amq7 not all the tests will most likely pass right away. these are heavily dependent on correct setup of a cluster. because not all possible issues can be foreseen ahead of time, this needs an iterative approach.",32.0,2.9294585756576486,29.070541424342352,90.84544195106984,20-100 hours
+ENTMQBR-2180,ENTMQBR,"Setup presistent volumes
+Some tests (and and use cases in real environment to that matter) do require persistent storage to keep data in. OpenShift allows to create and persistent volumes that can be claimed by projects or even a pods. We need to configure our cluster for this and if necessary, set up some shared storage for this purpose.","setup presistent volumes some tests (and and use cases in real environment to that matter) do require persistent storage to keep data in. openshift allows to create and persistent volumes that can be claimed by projects or even a pods. we need to configure our cluster for this and if necessary, set up some shared storage for this purpose.",24.0,4.038426734363105,19.961573265636893,83.17322194015372,20-100 hours
+ENTMQBR-2150,ENTMQBR,"Create profile for Kerberos/GSSAPI for AMQ7/Artemis in amqcfg
+Create new security profile for AMQ7 broker Kerberos/GSSAPI + LDAP.
+
+Next one will be SSL",create profile for kerberos/gssapi for amq7/artemis in amqcfg create new security profile for amq7 broker kerberos/gssapi + ldap. next one will be ssl,52.0,1.9305058900150103,50.06949410998499,96.28748867304805,20-100 hours
+ENTMQBR-2111,ENTMQBR,Customer Bug Task 2,customer bug task 2,172.1,2.883821332012671,169.21617866798732,98.32433391515823,100+ hours
+ENTMQBR-2110,ENTMQBR,Customer Bug Task,customer bug task,37.13333333333333,2.8502729429070355,34.2830603904263,92.32422008193797,20-100 hours
+ENTMQBR-2102,ENTMQBR,Implement Docker images,implement docker images,24.0,3.6055974065290144,20.394402593470986,84.97667747279577,20-100 hours
+ENTMQBR-2066,ENTMQBR,"Create ansible ssl role for generation of signed certificates (keys) - on the fly
+There is a role for generation of SSL 
+https://github.com/jdauphant/ansible-role-ssl-certs
+but it seems like it is not suitable for our needs. I am going to investigate other means as well.
+
+The problem will role above is, that it does not sign certificates, just copy them over.","create ansible ssl role for generation of signed certificates (keys) - on the fly there is a role for generation of ssl https://github.com/jdauphant/ansible-role-ssl-certs but it seems like it is not suitable for our needs. i am going to investigate other means as well. the problem will role above is, that it does not sign certificates, just copy them over.",24.0,3.835290281300913,20.164709718699086,84.01962382791285,20-100 hours
+ENTMQBR-2031,ENTMQBR,"RHEL 7.6 GA layered testing with Broker 7.2
+Details:
+https://vault.engineering.redhat.com/showRequest/2930",rhel 7.6 ga layered testing with broker 7.2 details: https://vault.engineering.redhat.com/showrequest/2930,24.0,3.8228923591946558,20.177107640805346,84.07128183668894,20-100 hours
+ENTMQBR-1948,ENTMQBR,"[QE] Experiment with external broker tool and test it's functionality
+[~mtoth] updated his Externeal Broker tool and integrated new Configurator tool. Learn to use it, test the functionality, possibly write a proper documentation that could be included into Dtests' documentation.","[qe] experiment with external broker tool and test it's functionality [~mtoth] updated his externeal broker tool and integrated new configurator tool. learn to use it, test the functionality, possibly write a proper documentation that could be included into dtests' documentation.",22.0,4.370107488458526,17.629892511541474,80.13587505246124,20-100 hours
+ENTMQBR-1941,ENTMQBR,"LargeMessage Produced by AMQP Protocol Can Not Be Consumed By AMQP Protocol when consumer connected to different node
+When an AMQP consumer connects to a different node in AMQ 7 cluster then a AMQP producer large messages produced by the producer are never consumed.",largemessage produced by amqp protocol can not be consumed by amqp protocol when consumer connected to different node when an amqp consumer connects to a different node in amq 7 cluster then a amqp producer large messages produced by the producer are never consumed.,24.0,1.8848822147809274,22.115117785219073,92.14632410507947,20-100 hours
+ENTMQBR-1884,ENTMQBR,"Configured ExternalBrokers in cluster in one CI job
+Carry on working on
+http://messaging-ci-dev.usersys.redhat.com:8080/view/mtoth/job/wip-dtests-artemis-clients-ha-test",configured externalbrokers in cluster in one ci job carry on working on http://messaging-ci-dev.usersys.redhat.com:8080/view/mtoth/job/wip-dtests-artemis-clients-ha-test,48.0,2.042994804114011,45.95700519588599,95.74376082476248,20-100 hours
+ENTMQBR-1721,ENTMQBR,"DB2 sending larger message (1MB) crashes the whole server
+default broker.xml with JDBC for DB2 (and jdbc connector provided in libs dir)
+{code:xml}
+<store>
+  <database-store>
+    <jdbc-connection-url>jdbc:db2://db2-111.<hostname>.redhat.com:50000/dballo:user=<user>password=<pass>;</jdbc-connection-url>
+    <bindings-table-name>BINDINGS_TABLE</bindings-table-name>
+    <message-table-name>MESSAGE_TABLE</message-table-name>
+    <page-store-table-name>P_TABLE</page-store-table-name>
+    <large-message-table-name>LARGE_MESSAGES_TABLE</large-message-table-name>
+    <jdbc-driver-class-name>com.ibm.db2.jcc.DB2Driver</jdbc-driver-class-name>
+  </database-store>
+</store>
+
+{code}
+
+{noformat}
+$ ll -h /tmp/bigfile1mb
+-rw-r--r--. 1 root root 1.1M Jun 19 17:44 /tmp/bigfile1m
+{noformat}
+
+Core sender
+{noformat}
+$ java  -jar /var/dtests/node_data/clients/acce.jar sender  --log-msgs dict --broker localhost:5672 --conn-username admin --conn-password admin --address ""test_node_large_durable_msg_queue"" --count 1 --msg-content-from-file /tmp/bigfile1mb --msg-durable True
+
+02:59:52,796 ERROR Failed to create session factory
+javax.jms.JMSException: Failed to create session factory
+	at org.apache.activemq.artemis.jms.client.ActiveMQConnectionFactory.createConnectionInternal(ActiveMQConnectionFactory.java:815)
+	at org.apache.activemq.artemis.jms.client.ActiveMQConnectionFactory.createConnection(ActiveMQConnectionFactory.java:277)
+	at com.redhat.mqe.acc.AccConnectionManager.<init>(AccConnectionManager.java:73)
+	at com.redhat.mqe.acc.AccConnectionManagerFactory.make(AccConnectionManagerFactory.java:33)
+	at com.redhat.mqe.acc.AccConnectionManagerFactory.make(AccConnectionManagerFactory.java:27)
+	at com.redhat.mqe.lib.CoreClient.createConnection(CoreClient.java:94)
+	at com.redhat.mqe.acc.AccSenderClient.startClient(AccSenderClient.java:53)
+	at com.redhat.mqe.lib.Main.main(Main.java:46)
+	at com.redhat.mqe.acc.Main.main(Main.java:85)
+	at com.redhat.mqe.acc.Main.main(Main.java:89)
+Caused by: ActiveMQConnectionTimedOutException[errorType=CONNECTION_TIMEDOUT message=AMQ119013: Timed out waiting to receive cluster topology. Group:null]
+	at org.apache.activemq.artemis.core.client.impl.ServerLocatorImpl.createSessionFactory(ServerLocatorImpl.java:814)
+	at org.apache.activemq.artemis.jms.client.ActiveMQConnectionFactory.createConnectionInternal(ActiveMQConnectionFactory.java:813)
+	... 9 more
+Exception in thread ""main"" java.lang.NullPointerException
+	at com.redhat.mqe.lib.CoreClient.createSession(CoreClient.java:121)
+	at com.redhat.mqe.acc.AccSenderClient.startClient(AccSenderClient.java:70)
+	at com.redhat.mqe.lib.Main.main(Main.java:46)
+	at com.redhat.mqe.acc.Main.main(Main.java:85)
+	at com.redhat.mqe.acc.Main.main(Main.java:89)
+{noformat}
+
+AMQP sender
+{noformat}
+$ java  -jar /var/dtests/node_data/clients/aac1.jar sender  --log-msgs dict --broker localhost:5672 --conn-username admin --conn-password admin --address ""test_node_large_durable_msg_queue"" --count 1 --msg-content-from-file /tmp/bigfile1mb --msg-durable True
+
+02:55:31,588 ERROR Error while sending a message!
+javax.jms.JMSException: Received error from remote peer without description [condition = amqp:connection:forced]
+	at org.apache.qpid.jms.provider.amqp.AmqpSupport.convertToException(AmqpSupport.java:164)
+	at org.apache.qpid.jms.provider.amqp.AmqpSupport.convertToException(AmqpSupport.java:117)
+	at org.apache.qpid.jms.provider.amqp.AmqpAbstractResource.processRemoteClose(AmqpAbstractResource.java:262)
+	at org.apache.qpid.jms.provider.amqp.AmqpProvider.processUpdates(AmqpProvider.java:971)
+	at org.apache.qpid.jms.provider.amqp.AmqpProvider.access$1900(AmqpProvider.java:105)
+	at org.apache.qpid.jms.provider.amqp.AmqpProvider$17.run(AmqpProvider.java:854)
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:511)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.access$201(ScheduledThreadPoolExecutor.java:180)
+	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:293)
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1149)
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+	at java.lang.Thread.run(Thread.java:748)
+{noformat}
+
+
+Broker log
+{noformat}
+2018-06-22 02:59:22,766 DEBUG [io.netty.util.Recycler] -Dio.netty.recycler.ratio: 8
+2018-06-22 02:59:22,779 WARN  [io.netty.channel.DefaultChannelPipeline] An exceptionCaught() event was fired, and it reached at the tail of the pipeline. It usually means the last handler in the pipeline did not handle the exception.: io.n
+etty.handler.codec.DecoderException: java.lang.NullPointerException
+        at io.netty.handler.codec.ByteToMessageDecoder.callDecode(ByteToMessageDecoder.java:459) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.handler.codec.ByteToMessageDecoder.channelRead(ByteToMessageDecoder.java:265) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at org.apache.activemq.artemis.core.protocol.ProtocolHandler$ProtocolDecoder.channelRead(ProtocolHandler.java:142) [artemis-server-2.6.1.amq-720004-redhat-1.jar:2.6.1.amq-720004-redhat-1]
+        at io.netty.channel.AbstractChannelHandlerContext.invokeChannelRead(AbstractChannelHandlerContext.java:362) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.channel.AbstractChannelHandlerContext.invokeChannelRead(AbstractChannelHandlerContext.java:348) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.channel.AbstractChannelHandlerContext.fireChannelRead(AbstractChannelHandlerContext.java:340) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.channel.DefaultChannelPipeline$HeadContext.channelRead(DefaultChannelPipeline.java:1359) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.channel.AbstractChannelHandlerContext.invokeChannelRead(AbstractChannelHandlerContext.java:362) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.channel.AbstractChannelHandlerContext.invokeChannelRead(AbstractChannelHandlerContext.java:348) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.channel.DefaultChannelPipeline.fireChannelRead(DefaultChannelPipeline.java:935) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.channel.epoll.AbstractEpollStreamChannel$EpollStreamUnsafe.epollInReady(AbstractEpollStreamChannel.java:800) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.channel.epoll.EpollEventLoop.processReady(EpollEventLoop.java:404) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.channel.epoll.EpollEventLoop.run(EpollEventLoop.java:304) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.util.concurrent.SingleThreadEventExecutor$5.run(SingleThreadEventExecutor.java:886) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at org.apache.activemq.artemis.utils.ActiveMQThreadFactory$1.run(ActiveMQThreadFactory.java:118) [artemis-commons-2.6.1.amq-720004-redhat-1.jar:2.6.1.amq-720004-redhat-1]
+Caused by: java.lang.NullPointerException
+        at org.apache.activemq.artemis.core.protocol.ProtocolHandler$ProtocolDecoder.decode(ProtocolHandler.java:201) [artemis-server-2.6.1.amq-720004-redhat-1.jar:2.6.1.amq-720004-redhat-1]
+        at io.netty.handler.codec.ByteToMessageDecoder.decodeRemovalReentryProtection(ByteToMessageDecoder.java:489) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        at io.netty.handler.codec.ByteToMessageDecoder.callDecode(ByteToMessageDecoder.java:428) [netty-all-4.1.19.Final-redhat-1.jar:4.1.19.Final-redhat-1]
+        ... 14 more
+
+{noformat}","db2 sending larger message (1mb) crashes the whole server default broker.xml with jdbc for db2 (and jdbc connector provided in libs dir) {code:xml} <store> <database-store> <jdbc-connection-url>jdbc:db2://db2-111.<hostname>.redhat.com:50000/dballo:user=<user>password=<pass>;</jdbc-connection-url> <bindings-table-name>bindings_table</bindings-table-name> <message-table-name>message_table</message-table-name> <page-store-table-name>p_table</page-store-table-name> <large-message-table-name>large_messages_table</large-message-table-name> <jdbc-driver-class-name>com.ibm.db2.jcc.db2driver</jdbc-driver-class-name> </database-store> </store> {code} {noformat} $ ll -h /tmp/bigfile1mb -rw-r--r--. 1 root root 1.1m jun 19 17:44 /tmp/bigfile1m {noformat} core sender {noformat} $ java -jar /var/dtests/node_data/clients/acce.jar sender --log-msgs dict --broker localhost:5672 --conn-username admin --conn-password admin --address ""test_node_large_durable_msg_queue"" --count 1 --msg-content-from-file /tmp/bigfile1mb --msg-durable true 02:59:52,796 error failed to create session factory javax.jms.jmsexception: failed to create session factory at org.apache.activemq.artemis.jms.client.activemqconnectionfactory.createconnectioninternal(activemqconnectionfactory.java:815) at org.apache.activemq.artemis.jms.client.activemqconnectionfactory.createconnection(activemqconnectionfactory.java:277) at com.redhat.mqe.acc.accconnectionmanager.<init>(accconnectionmanager.java:73) at com.redhat.mqe.acc.accconnectionmanagerfactory.make(accconnectionmanagerfactory.java:33) at com.redhat.mqe.acc.accconnectionmanagerfactory.make(accconnectionmanagerfactory.java:27) at com.redhat.mqe.lib.coreclient.createconnection(coreclient.java:94) at com.redhat.mqe.acc.accsenderclient.startclient(accsenderclient.java:53) at com.redhat.mqe.lib.main.main(main.java:46) at com.redhat.mqe.acc.main.main(main.java:85) at com.redhat.mqe.acc.main.main(main.java:89) caused by: activemqconnectiontimedoutexception[errortype=connection_timedout message=amq119013: timed out waiting to receive cluster topology. group:null] at org.apache.activemq.artemis.core.client.impl.serverlocatorimpl.createsessionfactory(serverlocatorimpl.java:814) at org.apache.activemq.artemis.jms.client.activemqconnectionfactory.createconnectioninternal(activemqconnectionfactory.java:813) ... 9 more exception in thread ""main"" java.lang.nullpointerexception at com.redhat.mqe.lib.coreclient.createsession(coreclient.java:121) at com.redhat.mqe.acc.accsenderclient.startclient(accsenderclient.java:70) at com.redhat.mqe.lib.main.main(main.java:46) at com.redhat.mqe.acc.main.main(main.java:85) at com.redhat.mqe.acc.main.main(main.java:89) {noformat} amqp sender {noformat} $ java -jar /var/dtests/node_data/clients/aac1.jar sender --log-msgs dict --broker localhost:5672 --conn-username admin --conn-password admin --address ""test_node_large_durable_msg_queue"" --count 1 --msg-content-from-file /tmp/bigfile1mb --msg-durable true 02:55:31,588 error error while sending a message! javax.jms.jmsexception: received error from remote peer without description [condition = amqp:connection:forced] at org.apache.qpid.jms.provider.amqp.amqpsupport.converttoexception(amqpsupport.java:164) at org.apache.qpid.jms.provider.amqp.amqpsupport.converttoexception(amqpsupport.java:117) at org.apache.qpid.jms.provider.amqp.amqpabstractresource.processremoteclose(amqpabstractresource.java:262) at org.apache.qpid.jms.provider.amqp.amqpprovider.processupdates(amqpprovider.java:971) at org.apache.qpid.jms.provider.amqp.amqpprovider.access$1900(amqpprovider.java:105) at org.apache.qpid.jms.provider.amqp.amqpprovider$17.run(amqpprovider.java:854) at java.util.concurrent.executors$runnableadapter.call(executors.java:511) at java.util.concurrent.futuretask.run(futuretask.java:266) at java.util.concurrent.scheduledthreadpoolexecutor$scheduledfuturetask.access$201(scheduledthreadpoolexecutor.java:180) at java.util.concurrent.scheduledthreadpoolexecutor$scheduledfuturetask.run(scheduledthreadpoolexecutor.java:293) at java.util.concurrent.threadpoolexecutor.runworker(threadpoolexecutor.java:1149) at java.util.concurrent.threadpoolexecutor$worker.run(threadpoolexecutor.java:624) at java.lang.thread.run(thread.java:748) {noformat} broker log {noformat} 2018-06-22 02:59:22,766 debug [io.netty.util.recycler] -dio.netty.recycler.ratio: 8 2018-06-22 02:59:22,779 warn [io.netty.channel.defaultchannelpipeline] an exceptioncaught() event was fired, and it reached at the tail of the pipeline. it usually means the last handler in the pipeline did not handle the exception.: io.n etty.handler.codec.decoderexception: java.lang.nullpointerexception at io.netty.handler.codec.bytetomessagedecoder.calldecode(bytetomessagedecoder.java:459) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.handler.codec.bytetomessagedecoder.channelread(bytetomessagedecoder.java:265) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at org.apache.activemq.artemis.core.protocol.protocolhandler$protocoldecoder.channelread(protocolhandler.java:142) [artemis-server-2.6.1.amq-720004-redhat-1.jar:2.6.1.amq-720004-redhat-1] at io.netty.channel.abstractchannelhandlercontext.invokechannelread(abstractchannelhandlercontext.java:362) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.channel.abstractchannelhandlercontext.invokechannelread(abstractchannelhandlercontext.java:348) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.channel.abstractchannelhandlercontext.firechannelread(abstractchannelhandlercontext.java:340) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.channel.defaultchannelpipeline$headcontext.channelread(defaultchannelpipeline.java:1359) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.channel.abstractchannelhandlercontext.invokechannelread(abstractchannelhandlercontext.java:362) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.channel.abstractchannelhandlercontext.invokechannelread(abstractchannelhandlercontext.java:348) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.channel.defaultchannelpipeline.firechannelread(defaultchannelpipeline.java:935) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.channel.epoll.abstractepollstreamchannel$epollstreamunsafe.epollinready(abstractepollstreamchannel.java:800) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.channel.epoll.epolleventloop.processready(epolleventloop.java:404) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.channel.epoll.epolleventloop.run(epolleventloop.java:304) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.util.concurrent.singlethreadeventexecutor$5.run(singlethreadeventexecutor.java:886) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at org.apache.activemq.artemis.utils.activemqthreadfactory$1.run(activemqthreadfactory.java:118) [artemis-commons-2.6.1.amq-720004-redhat-1.jar:2.6.1.amq-720004-redhat-1] caused by: java.lang.nullpointerexception at org.apache.activemq.artemis.core.protocol.protocolhandler$protocoldecoder.decode(protocolhandler.java:201) [artemis-server-2.6.1.amq-720004-redhat-1.jar:2.6.1.amq-720004-redhat-1] at io.netty.handler.codec.bytetomessagedecoder.decoderemovalreentryprotection(bytetomessagedecoder.java:489) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] at io.netty.handler.codec.bytetomessagedecoder.calldecode(bytetomessagedecoder.java:428) [netty-all-4.1.19.final-redhat-1.jar:4.1.19.final-redhat-1] ... 14 more {noformat}",32.0,0.8842083940380101,31.11579160596199,97.23684876863122,20-100 hours
+BLACKTIE-398,BLACKTIE,"Make the default communication with the transaction manager over REST-TX
+Will require updates to scripts/hudson/blacktie.sh|bat to make sure rts is installed",make the default communication with the transaction manager over rest-tx will require updates to scripts/hudson/blacktie.sh|bat to make sure rts is installed,94.0,2.7681377527512954,91.2318622472487,97.05517260345606,20-100 hours
+SWS-711,SWS,"Upgrade to wss4j 1.6
+From support issue - Reference #11620
+
+wss4j 1.6.1 has made much improves to the WS-Security implememtation and key to us (sure others) is the work to ensure cross-implementation compliance with BSP 1.1 http://coheigea.blogspot.com/2011/03/wss4j-16-basic-security-profile-11.html.
+
+This upgrade opens up the possibility for Spring-WS to support SAML authentication (I'll open a separate issue for that).",upgrade to wss4j 1.6 from support issue - reference #11620 wss4j 1.6.1 has made much improves to the ws-security implememtation and key to us (sure others) is the work to ensure cross-implementation compliance with bsp 1.1 http://coheigea.blogspot.com/2011/03/wss4j-16-basic-security-profile-11.html. this upgrade opens up the possibility for spring-ws to support saml authentication (i'll open a separate issue for that).,26.1,6.851706992197871,19.248293007802133,73.74824907203882,20-100 hours
+SWS-640,SWS,"evaluateAsBoolean returns true for node with text content ""false""
+The method Jaxp13XPathTemplate.evaluateAsBoolean returns true if the element selected by the expression exists, regardless of its contents. The text contents can be empty, ""false"", or ""WTF"", and evaluateAsBoolean will return true. 
+
+This does not appear to match its Javadoc, which says: ""Evaluates the given expression as a boolean. Returns the boolean evaluation of the expression, or false if it is invalid."" The very similar method evaluateAsDouble has nearly identical Javadoc: ""Evaluates the given expression as a double. Returns the evaluation of the expression, or Double.NaN if it is invalid."" - but evaluateAsDouble returns the actual contents of the text node. If evaluateAsBoolean is really meant to mean, ""doesExpressionSelectAnything"", it should be renamed.
+
+Below is a unit test that demonstrates the problem. The second assert fails.
+
+The problem also occurs when using a WSDL which defines aFlag as type ""xs:boolean"". And, it also occurs with JaxenXPathTemplate. However, I have not seen it using sources other than DOMSource.
+
+{code}
+package com.yodle.misc;
+
+import static org.junit.Assert.*;
+
+import javax.xml.transform.dom.DOMSource;
+
+import org.junit.Test;
+import org.springframework.ws.server.endpoint.AbstractDomPayloadEndpoint;
+import org.springframework.xml.transform.StringSource;
+import org.springframework.xml.xpath.Jaxp13XPathTemplate;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+
+public class BugDemo {
+
+	final String request =
+		""<someRequest> "" +		
+		""	<aDouble>123</aDouble> "" +
+		""	<aFlag>false</aFlag> "" +
+		""</someRequest> "";
+	
+	private class Endpoint extends AbstractDomPayloadEndpoint {
+
+		@Override
+		protected Element invokeInternal(Element requestElement, Document responseDocument) throws Exception {
+			Jaxp13XPathTemplate xPathTemplate = new Jaxp13XPathTemplate();
+			DOMSource src = new DOMSource(requestElement);
+			
+			double aDouble = xPathTemplate.evaluateAsDouble(""aDouble"", src);
+			assertEquals(123d, aDouble, 0.01);
+			
+			boolean aFlag = xPathTemplate.evaluateAsBoolean(""aFlag"", src);
+			assertFalse(aFlag);
+			
+			return null;
+		}
+		
+	};
+	
+	@Test
+	public void demonstrateEvaluateAsBooleanStrangeBehavior() throws Exception {
+		Endpoint endPoint = new Endpoint();
+		endPoint.invoke(new StringSource(request));
+	}
+	
+}
+{code}","evaluateasboolean returns true for node with text content ""false"" the method jaxp13xpathtemplate.evaluateasboolean returns true if the element selected by the expression exists, regardless of its contents. the text contents can be empty, ""false"", or ""wtf"", and evaluateasboolean will return true. this does not appear to match its javadoc, which says: ""evaluates the given expression as a boolean. returns the boolean evaluation of the expression, or false if it is invalid."" the very similar method evaluateasdouble has nearly identical javadoc: ""evaluates the given expression as a double. returns the evaluation of the expression, or double.nan if it is invalid."" - but evaluateasdouble returns the actual contents of the text node. if evaluateasboolean is really meant to mean, ""doesexpressionselectanything"", it should be renamed. below is a unit test that demonstrates the problem. the second assert fails. the problem also occurs when using a wsdl which defines aflag as type ""xs:boolean"". and, it also occurs with jaxenxpathtemplate. however, i have not seen it using sources other than domsource. {code} package com.yodle.misc; import static org.junit.assert.*; import javax.xml.transform.dom.domsource; import org.junit.test; import org.springframework.ws.server.endpoint.abstractdompayloadendpoint; import org.springframework.xml.transform.stringsource; import org.springframework.xml.xpath.jaxp13xpathtemplate; import org.w3c.dom.document; import org.w3c.dom.element; public class bugdemo { final string request = ""<somerequest> "" + "" <adouble>123</adouble> "" + "" <aflag>false</aflag> "" + ""</somerequest> ""; private class endpoint extends abstractdompayloadendpoint { @override protected element invokeinternal(element requestelement, document responsedocument) throws exception { jaxp13xpathtemplate xpathtemplate = new jaxp13xpathtemplate(); domsource src = new domsource(requestelement); double adouble = xpathtemplate.evaluateasdouble(""adouble"", src); assertequals(123d, adouble, 0.01); boolean aflag = xpathtemplate.evaluateasboolean(""aflag"", src); assertfalse(aflag); return null; } }; @test public void demonstrateevaluateasbooleanstrangebehavior() throws exception { endpoint endpoint = new endpoint(); endpoint.invoke(new stringsource(request)); } } {code}",20.483333333333334,1.119599035081869,19.363734298251465,94.53409746908771,20-100 hours
+SWS-631,SWS,"Create Client-Side testing framework
+Create a framework for testing WebServiceTemplate usage.",create client-side testing framework create a framework for testing webservicetemplate usage.,23.516666666666666,5.401282925862669,18.115383740803995,77.03210662283769,20-100 hours
+ROO-1078,ROO,"Fix classloader issues blocking updating GWT's Jetty to 7.1.6
+http://code.google.com/p/google-web-toolkit/source/detail?r=8311 (the update to Jetty 7.0.2) was causing https://jira.springsource.org/browse/ROO-1060 and https://jira.springsource.org/browse/ROO-1073
+
+See if the update to Jetty 7.1.6 is smoother. If not, figure out what the problems are.","fix classloader issues blocking updating gwt's jetty to 7.1.6 http://code.google.com/p/google-web-toolkit/source/detail?r=8311 (the update to jetty 7.0.2) was causing https://jira.springsource.org/browse/roo-1060 and https://jira.springsource.org/browse/roo-1073 see if the update to jetty 7.1.6 is smoother. if not, figure out what the problems are.",32.0,1.5542016023403784,30.445798397659622,95.14311999268632,20-100 hours
+SOA-1,SOA,"All samples should  run in a test harnass as part of the integration build
+The Quickstarts are the real integration tests. The QSs/test dir has a test framework that was able to run most of the QSs. The current
+build updates seem to have broken that. We should update it and add it to the integration build.",all samples should run in a test harnass as part of the integration build the quickstarts are the real integration tests. the qss/test dir has a test framework that was able to run most of the qss. the current build updates seem to have broken that. we should update it and add it to the integration build.,168.0,3.015279063696796,164.9847209363032,98.20519103351381,100+ hours
+JBPORTAL-1301,JBPORTAL,"release portal 2.6.0 Beta1
+Perform release testing of portal using tag  ""https://svn.jboss.org/repos/portal/tags/JBoss_Portal_2_6_0_BETA1. This release will be without WSRP. So distrib.xml needs to be modified to not incluse wsrp sar as part of distro.","release portal 2.6.0 beta1 perform release testing of portal using tag ""https://svn.jboss.org/repos/portal/tags/jboss_portal_2_6_0_beta1. this release will be without wsrp. so distrib.xml needs to be modified to not incluse wsrp sar as part of distro.",24.0,7.2377271976154915,16.76227280238451,69.84280334326878,20-100 hours
+JBPORTAL-1047,JBPORTAL,"Design ldap implementation for identity modules
+- Identity modules must handle both user/role retreival and creation 
+- User and roles can be mapped in ldap directory tree in several different ways.
+- There should be some flexible implementation desinged to handle different user/roles relations mapping strategies. (roles, group, both static and dynamic)
+- This should also be opened for additional specific features for main LDAP implementations (RH, Sun, MSAD...)","design ldap implementation for identity modules - identity modules must handle both user/role retreival and creation - user and roles can be mapped in ldap directory tree in several different ways. - there should be some flexible implementation desinged to handle different user/roles relations mapping strategies. (roles, group, both static and dynamic) - this should also be opened for additional specific features for main ldap implementations (rh, sun, msad...)",27.0,4.775090301833448,22.224909698166552,82.31448036357982,20-100 hours
+JBPORTAL-1034,JBPORTAL,"prototype ldap in portal
+- define architecture, goals and roadmap for portal - ldap integration
+- prototype ApacheDS and OpenDS to use in portal for testing implementation of ldap integration","prototype ldap in portal - define architecture, goals and roadmap for portal - ldap integration - prototype apacheds and opends to use in portal for testing implementation of ldap integration",47.0,9.101947431972924,37.898052568027076,80.63415440005761,20-100 hours
+JBPORTAL-1004,JBPORTAL,"Jboss Portal to support virtual hosts
+JBoss Portal is today unable to support multiple virtual hosts, i.e. it's not possible to create a portal bound to the address www.foo.com and one that is bound to www.bar.com.
+
+This is a major problem for real world usage of JBoss Portal","jboss portal to support virtual hosts jboss portal is today unable to support multiple virtual hosts, i.e. it's not possible to create a portal bound to the address www.foo.com and one that is bound to www.bar.com. this is a major problem for real world usage of jboss portal",40.0,7.564017655903639,32.43598234409636,81.0899558602409,20-100 hours
+JBPORTAL-970,JBPORTAL,"some management portlet ui encachements
+add pagination and sort by columnt for portlet and instances tables
+alphabetical sorting for combo boxes content
+some other stuff to increase usuability",some management portlet ui encachements add pagination and sort by columnt for portlet and instances tables alphabetical sorting for combo boxes content some other stuff to increase usuability,30.0,3.877497831693905,26.122502168306095,87.07500722768698,20-100 hours
+JBPORTAL-908,JBPORTAL,"do some real tests for portal migration app use
+perform some tests of migration app:
+- with some *real* data
+- for various databases (mysql, postgres)
+- simulate data incostistency maybe?","do some real tests for portal migration app use perform some tests of migration app: - with some *real* data - for various databases (mysql, postgres) - simulate data incostistency maybe?",20.0,8.330393129390885,11.669606870609115,58.34803435304558,20-100 hours
+JBPORTAL-884,JBPORTAL,"User Specific Theme
+It would be nice to associate a Theme to a particular user. 
+
+1. Add a theme selection option for the User Profile.
+2. When the user is created default this to default theme. 
+3. When rendering use the user profile's theme to render the page if he is logged in.
+4. If user is not logged in then use default theme to render.",user specific theme it would be nice to associate a theme to a particular user. 1. add a theme selection option for the user profile. 2. when the user is created default this to default theme. 3. when rendering use the user profile's theme to render the page if he is logged in. 4. if user is not logged in then use default theme to render.,24.0,1.3559515335552619,22.644048466444737,94.35020194351974,20-100 hours
+JBPORTAL-876,JBPORTAL,"Implement initCookie support for Consumer
+initCookie is important for serveral producers (in particular BEA). Compliant consumer must call initCookie on the producer if requiresInitCookie on ServiceDesciption is different than ""none"".","implement initcookie support for consumer initcookie is important for serveral producers (in particular bea). compliant consumer must call initcookie on the producer if requiresinitcookie on servicedesciption is different than ""none"".",26.0,4.086934088499499,21.913065911500503,84.28102273654041,20-100 hours
+JBPORTAL-846,JBPORTAL,"WSRP implementation tests
+Test WSRP implementation for 2.4. 
+- test cases
+- setting up other portals to test consumer/producer use
+and etc.",wsrp implementation tests test wsrp implementation for 2.4. - test cases - setting up other portals to test consumer/producer use and etc.,35.0,6.2593674740949705,28.740632525905028,82.11609293115723,20-100 hours
+JBPORTAL-841,JBPORTAL,"WSRP Consumer implementation
+Implement WSRP Consumer",wsrp consumer implementation implement wsrp consumer,73.0,5.470470513693291,67.52952948630671,92.50620477576263,20-100 hours
+JBPORTAL-837,JBPORTAL,"Migration Application
+Create migration application for 2.2 to 2.4.
+- deployed as web app
+- uses MyFaces
+- will handle migration of database schema changes
+- investigate how to migrate deployed application descriptors (*-instances.xml)
+- secure with a properties loginmodule.",migration application create migration application for 2.2 to 2.4. - deployed as web app - uses myfaces - will handle migration of database schema changes - investigate how to migrate deployed application descriptors (*-instances.xml) - secure with a properties loginmodule.,71.23333333333333,9.598441302067164,61.63489203126617,86.52535147112705,20-100 hours
+JBPORTAL-815,JBPORTAL,Implement test suite for Markup interface,implement test suite for markup interface,80.0,6.6178540314021275,73.38214596859787,91.72768246074735,20-100 hours
+JBPORTAL-811,JBPORTAL,Implement performBlockingInteraction from Markup interface,implement performblockinginteraction from markup interface,57.0,4.917387213718188,52.082612786281814,91.3730048882137,20-100 hours
+JBPORTAL-810,JBPORTAL,"Implement getMarkup from Markup interface
+The Consumer requests the markup for rendering the current state of a Portlet by invoking getMarkup.",implement getmarkup from markup interface the consumer requests the markup for rendering the current state of a portlet by invoking getmarkup.,41.0,5.372332857310429,35.627667142689575,86.89674912851115,20-100 hours
+JBPORTAL-809,JBPORTAL,"Implement Service Description interface
+Service Description is a WSRP required interface that allows Consumers to find out the capabilities of the Producer and about the Portlets it hosts, including the metadata necessary for a Consumer to properly interact with each Portlet.","implement service description interface service description is a wsrp required interface that allows consumers to find out the capabilities of the producer and about the portlets it hosts, including the metadata necessary for a consumer to properly interact with each portlet.",40.0,6.1518122648629,33.8481877351371,84.62046933784275,20-100 hours
+JBPORTAL-766,JBPORTAL,"Test Framework extension for Portlet Container tests
+define, design and implement extendsions in test framework to better test Portlet Container.
+- more flexible define of test actions
+- better readibility and tests flow easier to follow
+- components (portlets, serverts) reuse
+- do not affect current ""test"" module","test framework extension for portlet container tests define, design and implement extendsions in test framework to better test portlet container. - more flexible define of test actions - better readibility and tests flow easier to follow - components (portlets, serverts) reuse - do not affect current ""test"" module",50.0,5.521669515984376,44.47833048401562,88.95666096803124,20-100 hours
+JBPORTAL-707,JBPORTAL,Consumer registration interface,consumer registration interface,29.0,1.8510153850046827,27.148984614995317,93.61718832757006,20-100 hours
+JBPORTAL-635,JBPORTAL,"Portlet Container tests
+Implement full range of tests for portlet container
+- TCK Assertions from Portlet Specification
+- Additional test based on portlet specification to cover any specific behavior of container",portlet container tests implement full range of tests for portlet container - tck assertions from portlet specification - additional test based on portlet specification to cover any specific behavior of container,31.5,6.225747924785794,25.274252075214207,80.2357208736959,20-100 hours
+JBPORTAL-612,JBPORTAL,Migrate current portlet container tests from the old framework to the new framework,migrate current portlet container tests from the old framework to the new framework,20.0,5.358448083433429,14.64155191656657,73.20775958283285,20-100 hours
+JBPORTAL-570,JBPORTAL,"testsuite roadmap for jbp2.4
+work on testsuite roadmap for jboss portal 2.4",testsuite roadmap for jbp2.4 work on testsuite roadmap for jboss portal 2.4,43.25,10.810684035547672,32.43931596445233,75.00419876173949,20-100 hours
+JBPORTAL-468,JBPORTAL,"Migration strategy from 2.0 to 2.2
+portal 2.0 to 2.2 migration strategy for:
+- database data
+- descriptors",migration strategy from 2.0 to 2.2 portal 2.0 to 2.2 migration strategy for: - database data - descriptors,78.93333333333334,5.445725441116497,73.48760789221684,93.10085459318012,20-100 hours
+JBPORTAL-464,JBPORTAL,LDAP implementation of UserModule and RoleModule,ldap implementation of usermodule and rolemodule,40.0,3.960822539906564,36.039177460093434,90.09794365023357,20-100 hours
+JBPORTAL-404,JBPORTAL,"port forums to portal 2.2
+Forums Portlet is developed in jbp2.0 branch only at the moment. It should be ported to 2.2.",port forums to portal 2.2 forums portlet is developed in jbp2.0 branch only at the moment. it should be ported to 2.2.,25.0,4.859950889145707,20.140049110854292,80.56019644341717,20-100 hours
+JBPORTAL-389,JBPORTAL,"Pluggable url mapping
+Added support for pluggable URL mapping",pluggable url mapping added support for pluggable url mapping,80.0,3.611125199155837,76.38887480084416,95.48609350105521,20-100 hours
+JBPORTAL-380,JBPORTAL,"Forum cached field in DB cleanup
+1/ determine anomaly in db schema of forums (cached fields)
+2/ try to have a way to remove it cleanly",forum cached field in db cleanup 1/ determine anomaly in db schema of forums (cached fields) 2/ try to have a way to remove it cleanly,22.0,3.5959807206314185,18.404019279368583,83.654633088039,20-100 hours
+JBPORTAL-375,JBPORTAL,"moderator permissiona and moderator panel in topic page
+Topic Moderator Panel is not ported from nukes bb yet.
+
+- Moderator permission
+- In topic page there should be panel with 4 icons:
+-- remove whole topic
+-- move topic
+-- split topic
+-- lock topic",moderator permissiona and moderator panel in topic page topic moderator panel is not ported from nukes bb yet. - moderator permission - in topic page there should be panel with 4 icons: -- remove whole topic -- move topic -- split topic -- lock topic,32.5,2.1649129622936694,30.33508703770633,93.33872934678871,20-100 hours
+JBPORTAL-358,JBPORTAL,"Advanced inter portlet communication
+Implement advanced inter portlet communication.
+1/ provide a way for the portlet to lookup the current portal object and navigate around them
+2/ implement eventing with the capabiity to modifiy or redirect the event",advanced inter portlet communication implement advanced inter portlet communication. 1/ provide a way for the portlet to lookup the current portal object and navigate around them 2/ implement eventing with the capabiity to modifiy or redirect the event,64.0,5.893224399148032,58.10677560085197,90.7918368763312,20-100 hours
+JBPORTAL-335,JBPORTAL,"ForumsPortlet post deletion failure
+create/reply posts works. But deletion of posts failed.
+
+It is suspected that the foreign key constrains for jbp_forums_topics table and jbp_forums_posts are not defined properly. 
+The foreign key reference is bi-directional. Is this correct? Following is the database schema for postgresql.
+
+bossportal=# \d jbp_forums_posts
+Table ""public.jbp_forums_posts""
+Column | Type | Modifiers
+-----------------+-----------------------------+-----------
+jbp_id | integer | not null
+jbp_topic_id | integer |
+jbp_edit_count | integer |
+jbp_edit_date | timestamp without time zone |
+jbp_create_date | timestamp without time zone |
+jbp_subject | character varying(255) |
+jbp_text | character varying(255) |
+jbp_poster_id | integer |
+Indexes:
+""jbp_forums_posts_pkey"" PRIMARY KEY, btree (jbp_id)
+Foreign-key constraints:
+""fkf2c0436d499bfc7a"" FOREIGN KEY (jbp_poster_id) REFERENCES jbp_forums_posters(jbp_id)
+""fkf2c0436dbfb64ffa"" FOREIGN KEY (jbp_topic_id) REFERENCES jbp_forums_topics(jbp_id)
+
+
+jbossportal=# \d jbp_forums_topics;
+Table ""public.jbp_forums_topics""
+Column | Type | Modifiers
+--------------------+-----------------------------+-----------
+jbp_id | integer | not null
+jbp_forum_id | integer |
+jbp_view_count | integer |
+jbp_replies | integer |
+jbp_first_post_id | integer |
+jbp_last_post_id | integer |
+jbp_last_post_date | timestamp without time zone |
+jbp_poster | integer |
+jbp_type | integer |
+jbp_status | integer |
+jbp_subject | character varying(255) |
+Indexes:
+""jbp_forums_topics_pkey"" PRIMARY KEY, btree (jbp_id)
+Foreign-key constraints:
+""fk6c1a04ca7892a9ba"" FOREIGN KEY (jbp_forum_id) REFERENCES jbp_forums_forums(jbp_id)
+""fk6c1a04ca577068cb"" FOREIGN KEY (jbp_first_post_id) REFERENCES jbp_forums_posts(jbp_id)
+""fk6c1a04ca145469a8"" FOREIGN KEY (jbp_poster) REFERENCES jbp_forums_posters(jbp_id)
+""fk6c1a04cac1b3e31f"" FOREIGN KEY (jbp_last_post_id) REFERENCES jbp_forums_posts(jbp_id)","forumsportlet post deletion failure create/reply posts works. but deletion of posts failed. it is suspected that the foreign key constrains for jbp_forums_topics table and jbp_forums_posts are not defined properly. the foreign key reference is bi-directional. is this correct? following is the database schema for postgresql. bossportal=# \d jbp_forums_posts table ""public.jbp_forums_posts"" column | type | modifiers -----------------+-----------------------------+----------- jbp_id | integer | not null jbp_topic_id | integer | jbp_edit_count | integer | jbp_edit_date | timestamp without time zone | jbp_create_date | timestamp without time zone | jbp_subject | character varying(255) | jbp_text | character varying(255) | jbp_poster_id | integer | indexes: ""jbp_forums_posts_pkey"" primary key, btree (jbp_id) foreign-key constraints: ""fkf2c0436d499bfc7a"" foreign key (jbp_poster_id) references jbp_forums_posters(jbp_id) ""fkf2c0436dbfb64ffa"" foreign key (jbp_topic_id) references jbp_forums_topics(jbp_id) jbossportal=# \d jbp_forums_topics; table ""public.jbp_forums_topics"" column | type | modifiers --------------------+-----------------------------+----------- jbp_id | integer | not null jbp_forum_id | integer | jbp_view_count | integer | jbp_replies | integer | jbp_first_post_id | integer | jbp_last_post_id | integer | jbp_last_post_date | timestamp without time zone | jbp_poster | integer | jbp_type | integer | jbp_status | integer | jbp_subject | character varying(255) | indexes: ""jbp_forums_topics_pkey"" primary key, btree (jbp_id) foreign-key constraints: ""fk6c1a04ca7892a9ba"" foreign key (jbp_forum_id) references jbp_forums_forums(jbp_id) ""fk6c1a04ca577068cb"" foreign key (jbp_first_post_id) references jbp_forums_posts(jbp_id) ""fk6c1a04ca145469a8"" foreign key (jbp_poster) references jbp_forums_posters(jbp_id) ""fk6c1a04cac1b3e31f"" foreign key (jbp_last_post_id) references jbp_forums_posts(jbp_id)",22.0,3.1764102767059095,18.82358972329409,85.5617714695186,20-100 hours
+JBPORTAL-325,JBPORTAL,"Implementation of HA-CMS
+Architecture is similar from HA JMS leveraging the command framework provided by the CMS service",implementation of ha-cms architecture is similar from ha jms leveraging the command framework provided by the cms service,24.0,4.298023950767854,19.701976049232144,82.09156687180061,20-100 hours
+JBPORTAL-296,JBPORTAL,Portlet container refactoring after refactoring for dynamicity,portlet container refactoring after refactoring for dynamicity,40.0,4.1417867810533595,35.85821321894664,89.6455330473666,20-100 hours
+JBPORTAL-295,JBPORTAL,Server refactoring for dynamicity,server refactoring for dynamicity,80.0,2.8980806573209463,77.10191934267905,96.37739917834882,20-100 hours
+JBPORTAL-266,JBPORTAL,"Slide store based on hibernate
+the file based implementation of the Slide store are not good.
+the jdbc one is better but lacks crucial features as it uses JDBC :
+
+- poor design
+- does not integrate well with connection pooling
+- does not integrate well with all DB
+
+I propose to do an impl based on hibernate that would solve the issues.",slide store based on hibernate the file based implementation of the slide store are not good. the jdbc one is better but lacks crucial features as it uses jdbc : - poor design - does not integrate well with connection pooling - does not integrate well with all db i propose to do an impl based on hibernate that would solve the issues.,88.0,8.79642178379098,79.20357821620902,90.00406615478298,20-100 hours
+JBPAPP-3054,JBPAPP,"EAP 5.0 Transactions Web Services Programmers Guide derived from wrong release
+The version of the Transactions Web Services Programmers Guide linked from the EAP product page http://www.redhat.com/docs/en-US/JBoss_Enterprise_Application_Platform/ is based on the openoffice document taken from JBossTS 4.3.0. The version which should have been used is the release from which the the JBossTS XTS code is taken, currently 4.6.1.GA.CP01. This is substantially revised and contains extra, critical sections missing from the older version.
+
+If this guide is included in the downloadable EAP bundle then it would be prudent also to verify that the bundle contains the correct version.","eap 5.0 transactions web services programmers guide derived from wrong release the version of the transactions web services programmers guide linked from the eap product page http://www.redhat.com/docs/en-us/jboss_enterprise_application_platform/ is based on the openoffice document taken from jbossts 4.3.0. the version which should have been used is the release from which the the jbossts xts code is taken, currently 4.6.1.ga.cp01. this is substantially revised and contains extra, critical sections missing from the older version. if this guide is included in the downloadable eap bundle then it would be prudent also to verify that the bundle contains the correct version.",40.0,2.6931737347676723,37.30682626523233,93.26706566308083,20-100 hours
+JBPAPP-229,JBPAPP,"EJBTHREE-994 - Multiple remote bindings is not working
+With a change in EJBTHREE-795 multiple remote bindings on a bean have stopped working.
+
+All remote proxy factories from a single bean are registered into the dispatcher using a single target id.",ejbthree-994 - multiple remote bindings is not working with a change in ejbthree-795 multiple remote bindings on a bean have stopped working. all remote proxy factories from a single bean are registered into the dispatcher using a single target id.,24.0,2.6899074613517615,21.310092538648238,88.79205224436765,20-100 hours
+JBNMAN-270,JBNMAN,"JBoss 4.0.2 Upgrade
+Upgrade the HQ Engine to use JBoss 4.0.2",jboss 4.0.2 upgrade upgrade the hq engine to use jboss 4.0.2,120.0,4.706631578331063,115.29336842166893,96.07780701805744,100+ hours
+JBNMAN-176,JBNMAN,"support monitoring JBoss 3.x and 4.x on same agent platform
+Based on conversations/comments from some internal JBoss consultants, we need to fix the problem that restricts the ability for the agent to be able to monitor/manage JBoss installs of different versions (3.x and 4.x).  Today, you can only have the agent monitor one or the other, you cannot have an agent access different versions of JBoss (and presumably, this could be a problem for any Java app with different class requirements).
+
+The issue is usually the fact that the JMX versions are different between the 3.x and 4.x JBoss installs.
+
+Some of our customers run multiple versions on the same boxes (e.g. a beefy server may host department A's JBoss 3.x application and department B's JBoss 4.x application, as an example).  Or for testing/staging/QA machines, multiple JBoss instances of differing versions may be installed.  These are situations our consultants have already seen in the field.
+
+I don't know what type of effort it would take to fix this.  Clearly, the problem does not reside in the server code - its in the agent code since it is the thing that actually communicates with the JBoss instances.  The solution may involve either:
+
+a) playing games with classloaders so each JBoss instance gets associated with its own classloader in the agent
+
+or
+
+b) maybe consider running MULTIPLE agents on a box - one configured to monitor all JBoss 4.x instances and another to monitor JBoss 3.x instances (this would require the box to be multi-homed - since each agent would need its own IP that the server would communicate with).","support monitoring jboss 3.x and 4.x on same agent platform based on conversations/comments from some internal jboss consultants, we need to fix the problem that restricts the ability for the agent to be able to monitor/manage jboss installs of different versions (3.x and 4.x). today, you can only have the agent monitor one or the other, you cannot have an agent access different versions of jboss (and presumably, this could be a problem for any java app with different class requirements). the issue is usually the fact that the jmx versions are different between the 3.x and 4.x jboss installs. some of our customers run multiple versions on the same boxes (e.g. a beefy server may host department a's jboss 3.x application and department b's jboss 4.x application, as an example). or for testing/staging/qa machines, multiple jboss instances of differing versions may be installed. these are situations our consultants have already seen in the field. i don't know what type of effort it would take to fix this. clearly, the problem does not reside in the server code - its in the agent code since it is the thing that actually communicates with the jboss instances. the solution may involve either: a) playing games with classloaders so each jboss instance gets associated with its own classloader in the agent or b) maybe consider running multiple agents on a box - one configured to monitor all jboss 4.x instances and another to monitor jboss 3.x instances (this would require the box to be multi-homed - since each agent would need its own ip that the server would communicate with).",120.0,5.514857186823992,114.48514281317601,95.40428567764667,100+ hours
+JBNMAN-82,JBNMAN,"RSS Feed for alerts and other events
+Enable a customizable RSS feed to output events and other information directly from the server.",rss feed for alerts and other events enable a customizable rss feed to output events and other information directly from the server.,30.0,1.3102634983205297,28.68973650167947,95.63245500559823,20-100 hours
+JBNMAN-45,JBNMAN,"License Mechanism to Disable/Enable Monitoring
+By some mechanism only allow monitoring to be enabled on when purchased.",license mechanism to disable/enable monitoring by some mechanism only allow monitoring to be enabled on when purchased.,25.0,2.061341654567081,22.93865834543292,91.75463338173168,20-100 hours
+JBNMAN-31,JBNMAN,"Custom Inventory Properties
+Add specialized inventory properties into the inventory model",custom inventory properties add specialized inventory properties into the inventory model,112.0,1.8802215780282117,110.11977842197179,98.32123073390339,100+ hours
+JBNMAN-29,JBNMAN,"Config File Tracking at SERVER level
+-          Monitor changes to configuration files and other supporting files for servers",config file tracking at server level - monitor changes to configuration files and other supporting files for servers,130.0,3.0826614708872953,126.9173385291127,97.62872194547131,100+ hours
+JBNMAN-6,JBNMAN,"Policy based alerting
+Pre-define alerts based on resource types",policy based alerting pre-define alerts based on resource types,97.0,2.5932203953631006,94.4067796046369,97.3265769119968,20-100 hours
+JBNMAN-1,JBNMAN,"Basic Design Changes - Skin
+- Images
+- Resource bundles
+- embedded text
+- Properties files
+- Scan for debug messages
+- Help Documentation",basic design changes - skin - images - resource bundles - embedded text - properties files - scan for debug messages - help documentation,40.0,4.480281470298169,35.519718529701834,88.79929632425458,20-100 hours
+JBAS-6676,JBAS,"Suport for exposing JMX bean as ManagedObject
+To facilitate creation of ManagedObjects from existing JMX beans, we need better support for generating the ManagedObject from MBeanInfo","suport for exposing jmx bean as managedobject to facilitate creation of managedobjects from existing jmx beans, we need better support for generating the managedobject from mbeaninfo",32.0,4.42603578806125,27.57396421193875,86.1686381623086,20-100 hours
+JBAS-5775,JBAS,"Implement SoakTestController
+- start with StressTestController and / or FailoverTestController
+- clean up the code
+
+- add attrtibute testDuration - number of seconds the test should last
+
+Test strategy:
+1. start cluster
+2. start lb
+3. start driver
+4. wait configured number of sec
+5. stop everything
+6. create report",implement soaktestcontroller - start with stresstestcontroller and / or failovertestcontroller - clean up the code - add attrtibute testduration - number of seconds the test should last test strategy: 1. start cluster 2. start lb 3. start driver 4. wait configured number of sec 5. stop everything 6. create report,40.0,2.2156926722615875,37.78430732773841,94.46076831934602,20-100 hours
+JBAS-5701,JBAS,"HttpSession replication soak testing
+Long running tests of HttpSession replication under heavy load.
+
+Should include:
+
+1) Letting a significant percentage of sessions passivate and later activate.
+2) Letting a significant percentage of sessions expire due to time out.
+3) Invalidating remaining sessions after a while (i.e. don't use any sessions for the life of test; all get used and replaced after a while).
+4) Perhaps, a low (say 1/1000) probability of failover.
+
+I have some test driver code somewhere that does a lot of this.","httpsession replication soak testing long running tests of httpsession replication under heavy load. should include: 1) letting a significant percentage of sessions passivate and later activate. 2) letting a significant percentage of sessions expire due to time out. 3) invalidating remaining sessions after a while (i.e. don't use any sessions for the life of test; all get used and replaced after a while). 4) perhaps, a low (say 1/1000) probability of failover. i have some test driver code somewhere that does a lot of this.",80.0,2.469824149121921,77.53017585087808,96.9127198135976,20-100 hours
+JBAS-2972,JBAS,"Find cause of current testsuite OOMEs
+Looking at the the txtimer errors, these are due to previous deployments not getting cleaned up due to OOMEs:
+
+2006-03-20 13:20:21,455 WARN  [org.jboss.system.ServiceController] Problem start
+ing service jboss.j2ee:jndiName=test/txtimer/TimerTest,service=EJB
+java.lang.OutOfMemoryError
+...
+2006-03-20 13:20:25,895 INFO  [org.jboss.ejb.plugins.StatelessSessionInstancePool] Registration is not done -> stop
+2006-03-20 13:20:25,896 DEBUG [org.jboss.ejb.StatelessSessionContainer] Failed to register pool as mbean
+javax.management.InstanceAlreadyExistsException: jboss.j2ee:jndiName=test/txtimer/TimerTest,plugin=pool,service=EJB already registered.
+   at org.jboss.mx.server.registry.BasicMBeanRegistry.add(BasicMBeanRegistry.java:757)
+   at org.jboss.mx.server.registry.BasicMBeanRegistry.registerMBean(BasicMBeanRegistry.java:225)
+   at sun.reflect.GeneratedMethodAccessor1.invoke(Unknown Source)
+   at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:25)
+   at java.lang.reflect.Method.invoke(Method.java:324)
+   at org.jboss.mx.interceptor.ReflectedDispatcher.invoke(ReflectedDispatcher.java:155)
+   at org.jboss.mx.server.Invocation.dispatch(Invocation.java:94)
+   at org.jboss.mx.interceptor.AbstractInterceptor.invoke(AbstractInterceptor.java:133)
+
+We need to find out why there OOMEs.","find cause of current testsuite oomes looking at the the txtimer errors, these are due to previous deployments not getting cleaned up due to oomes: 2006-03-20 13:20:21,455 warn [org.jboss.system.servicecontroller] problem start ing service jboss.j2ee:jndiname=test/txtimer/timertest,service=ejb java.lang.outofmemoryerror ... 2006-03-20 13:20:25,895 info [org.jboss.ejb.plugins.statelesssessioninstancepool] registration is not done -> stop 2006-03-20 13:20:25,896 debug [org.jboss.ejb.statelesssessioncontainer] failed to register pool as mbean javax.management.instancealreadyexistsexception: jboss.j2ee:jndiname=test/txtimer/timertest,plugin=pool,service=ejb already registered. at org.jboss.mx.server.registry.basicmbeanregistry.add(basicmbeanregistry.java:757) at org.jboss.mx.server.registry.basicmbeanregistry.registermbean(basicmbeanregistry.java:225) at sun.reflect.generatedmethodaccessor1.invoke(unknown source) at sun.reflect.delegatingmethodaccessorimpl.invoke(delegatingmethodaccessorimpl.java:25) at java.lang.reflect.method.invoke(method.java:324) at org.jboss.mx.interceptor.reflecteddispatcher.invoke(reflecteddispatcher.java:155) at org.jboss.mx.server.invocation.dispatch(invocation.java:94) at org.jboss.mx.interceptor.abstractinterceptor.invoke(abstractinterceptor.java:133) we need to find out why there oomes.",22.0,3.2398452224986585,18.76015477750134,85.27343080682428,20-100 hours
+JBAS-2703,JBAS,"Create a AuthenticationManager/AuthorizationManager plugin testcase
+We have users integrating custom security managers implementing the AuthenticationManager/AuthorizationManager interfaces, but we don't have an integration testcase that validates the declarative security works with such a usage. We need a simple ear deployment that contains all types of secured components with a test security manager that incorporates the authentication/authorization configuration as part of its service deployment. Ideally all existing declarative security tests should just work against a jboss server with this security manager plugin deployed.","create a authenticationmanager/authorizationmanager plugin testcase we have users integrating custom security managers implementing the authenticationmanager/authorizationmanager interfaces, but we don't have an integration testcase that validates the declarative security works with such a usage. we need a simple ear deployment that contains all types of secured components with a test security manager that incorporates the authentication/authorization configuration as part of its service deployment. ideally all existing declarative security tests should just work against a jboss server with this security manager plugin deployed.",24.0,6.19642590015796,17.803574099842038,74.18155874934183,20-100 hours
+JBAS-2580,JBAS,"Need ability to update MBeans using deployment service
+Currently, the deployment service provides the capbility of creating new MBeans. The administration console project requires the ability to update existing MBeans, for example, for doing things such as modifying the properties of the MBeans that make up the messaging service.","need ability to update mbeans using deployment service currently, the deployment service provides the capbility of creating new mbeans. the administration console project requires the ability to update existing mbeans, for example, for doing things such as modifying the properties of the mbeans that make up the messaging service.",116.0,5.0919677082189985,110.908032291781,95.61037266532844,100+ hours
+JBAS-2267,JBAS,"org.jboss.invocation.pooled.interfaces.Optimized*Stream break object serialization contract
+In looking into why a 4.0.3RC2 PooledInvokerProxy could not be read by the 4.0.2 codebase, the problem is that the override of the writeClassDescriptor/readClassDescriptor in the Optimized*Stream classes is throwing away information that would allow binary compatible changes such as the addition of new fields to the ServerAddress class to be dealt with. Instead, such a change is resulting in an EOFException. The same proxy when read over a standard ObjectInputStream during the bootstrap lookup from jndi is read without any problem.","org.jboss.invocation.pooled.interfaces.optimized*stream break object serialization contract in looking into why a 4.0.3rc2 pooledinvokerproxy could not be read by the 4.0.2 codebase, the problem is that the override of the writeclassdescriptor/readclassdescriptor in the optimized*stream classes is throwing away information that would allow binary compatible changes such as the addition of new fields to the serveraddress class to be dealt with. instead, such a change is resulting in an eofexception. the same proxy when read over a standard objectinputstream during the bootstrap lookup from jndi is read without any problem.",30.0,2.240355373056669,27.75964462694333,92.53214875647777,20-100 hours
+JBAS-1955,JBAS,"XMBean Interceptor for InvokerAdaptorService to deal with NonSerializableExceptions
+This patch add a Interceptor to org.jboss.jmx.connector.invoker.InvokerAdaptorService besides AuthenticationInterceptor that is responsable for prevent remote clients to launch NonSerializable exception.
+
+The interception have 3 types of action: Invisible, Null and Wrapper. 
+
+In the Invisible mode all NonSerializable fields are ignored so if you call getMBeanInfo all NonSerializable will be remove and returned to your remote client(twiddle, MC4J, etc). This mode is more tested so it is recommended.
+
+In the null mode NonSerializable fields are visible but always return Null.
+
+The wraper mode is not implemented, but the idea is replace the NonSerializable Class for another
+
+The interceptor is only a class. The tests are in the patch too. Only test for invisible mode. I´m still doing tests for the other modes.
+
+Any idea is very appreciated. I dont have sufficient time to work more in this code. But I hope to do soon.","xmbean interceptor for invokeradaptorservice to deal with nonserializableexceptions this patch add a interceptor to org.jboss.jmx.connector.invoker.invokeradaptorservice besides authenticationinterceptor that is responsable for prevent remote clients to launch nonserializable exception. the interception have 3 types of action: invisible, null and wrapper. in the invisible mode all nonserializable fields are ignored so if you call getmbeaninfo all nonserializable will be remove and returned to your remote client(twiddle, mc4j, etc). this mode is more tested so it is recommended. in the null mode nonserializable fields are visible but always return null. the wraper mode is not implemented, but the idea is replace the nonserializable class for another the interceptor is only a class. the tests are in the patch too. only test for invisible mode. i´m still doing tests for the other modes. any idea is very appreciated. i dont have sufficient time to work more in this code. but i hope to do soon.",27.0,3.6579634732847577,23.34203652671524,86.45198713598238,20-100 hours
+JBAS-1899,JBAS,Farm deployment shouldn't read entire archive file into memory,farm deployment shouldn't read entire archive file into memory,40.0,2.0799602742456784,37.92003972575432,94.8000993143858,20-100 hours
+JBAS-1864,JBAS,"IP address parameterization in testsuite
+Allow the testsuite to run completely against ${node0} instead of using localhost some of the time.
+
+The only place the host is set for the majority of the non-cluster tests is the testsuite/output/resources/jndi.properties file. This could be overriden based on the hostname property, and this could be used instead of the localhost binding for the tests target.
+
+This will also involve altering the various start-jboss macros in imports/server-config.xml to use node0 as the default IP to bind to.","ip address parameterization in testsuite allow the testsuite to run completely against ${node0} instead of using localhost some of the time. the only place the host is set for the majority of the non-cluster tests is the testsuite/output/resources/jndi.properties file. this could be overriden based on the hostname property, and this could be used instead of the localhost binding for the tests target. this will also involve altering the various start-jboss macros in imports/server-config.xml to use node0 as the default ip to bind to.",124.06666666666666,3.2546105315219354,120.81205613514473,97.37672445068087,100+ hours
+BLACKTIE-135,BLACKTIE,"Ensure that the BlackTIe configuration is consistent between Java, C++ and the XSDs
+Currently the XSD's are out of sync with the configuration we are expecting in the C++ code
+
+Currently the Java side does not read the same configuration as the C++ code
+
+This should all be brought into line and unit tests adding
+
+the configuration must be consistent","ensure that the blacktie configuration is consistent between java, c++ and the xsds currently the xsd's are out of sync with the configuration we are expecting in the c++ code currently the java side does not read the same configuration as the c++ code this should all be brought into line and unit tests adding the configuration must be consistent",22.05,2.290881012531991,19.75911898746801,89.6105169499683,20-100 hours
+SWS-523,SWS,"CLONE -Namespace prefix in attribute value not resolved correctly
+I have following SOAP request. 
+
+{noformat} 
+<soapenv:Envelope  xmlns:ns=""http://schemas.qqq.com/wsdl/spi/profile/1.0"" xmlns:soapenv=""http://schemas.xmlsoap.org/soap/envelope/"" xmlns:xsi=""http://www.w3.org/2001/XMLSchema-instance"">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ns:getRights> 
+            <ns:customerCredential xsi:type=""ns:CustomerCredentialMsisdn"">
+               <ns:msisdn>420123456789</ns:msisdn>
+            </ns:customerCredential>
+      </ns:getRights>
+   </soapenv:Body>
+</soapenv:Envelope>
+{noformat} 
+
+When umarshalling is called only the payload is passed to the unmarshaller. So DOM equivalent of following is used
+
+{noformat} 
+<ns:getRights> 
+            <ns:customerCredential xsi:type=""ns:CustomerCredentialMsisdn"">
+               <ns:msisdn>420123456789</ns:msisdn>
+            </ns:customerCredential>
+</ns:getRights>
+{noformat} 
+
+Please note that namespace prefix ns is not defined. Usually this is not a problem since in DOM namespaces are already resolved. There is one exception - attribute value. When XmlBeans try to unmarshall the element, they are not able to resolve the namespace and do not work correctly. I assume that Spring-WS should somehow take this situation into account. 
+
+If following request is used (the only difference is position of ns prefix declaration) everything works fine
+
+{noformat} 
+<soapenv:Envelope  xmlns:soapenv=""http://schemas.xmlsoap.org/soap/envelope/"" xmlns:xsi=""http://www.w3.org/2001/XMLSchema-instance"">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <ns:getRights xmlns:ns=""http://schemas.qqq.com/wsdl/spi/profile/1.0""> 
+            <ns:customerCredential xsi:type=""ns:CustomerCredentialMsisdn"">
+               <ns:msisdn>420123456789</ns:msisdn>
+            </ns:customerCredential>
+      </ns:getRights>
+   </soapenv:Body>
+</soapenv:Envelope>
+{noformat}","clone -namespace prefix in attribute value not resolved correctly i have following soap request. {noformat} <soapenv:envelope xmlns:ns=""http://schemas.qqq.com/wsdl/spi/profile/1.0"" xmlns:soapenv=""http://schemas.xmlsoap.org/soap/envelope/"" xmlns:xsi=""http://www.w3.org/2001/xmlschema-instance""> <soapenv:header/> <soapenv:body> <ns:getrights> <ns:customercredential xsi:type=""ns:customercredentialmsisdn""> <ns:msisdn>420123456789</ns:msisdn> </ns:customercredential> </ns:getrights> </soapenv:body> </soapenv:envelope> {noformat} when umarshalling is called only the payload is passed to the unmarshaller. so dom equivalent of following is used {noformat} <ns:getrights> <ns:customercredential xsi:type=""ns:customercredentialmsisdn""> <ns:msisdn>420123456789</ns:msisdn> </ns:customercredential> </ns:getrights> {noformat} please note that namespace prefix ns is not defined. usually this is not a problem since in dom namespaces are already resolved. there is one exception - attribute value. when xmlbeans try to unmarshall the element, they are not able to resolve the namespace and do not work correctly. i assume that spring-ws should somehow take this situation into account. if following request is used (the only difference is position of ns prefix declaration) everything works fine {noformat} <soapenv:envelope xmlns:soapenv=""http://schemas.xmlsoap.org/soap/envelope/"" xmlns:xsi=""http://www.w3.org/2001/xmlschema-instance""> <soapenv:header/> <soapenv:body> <ns:getrights xmlns:ns=""http://schemas.qqq.com/wsdl/spi/profile/1.0""> <ns:customercredential xsi:type=""ns:customercredentialmsisdn""> <ns:msisdn>420123456789</ns:msisdn> </ns:customercredential> </ns:getrights> </soapenv:body> </soapenv:envelope> {noformat}",41.18333333333333,1.6862542836973282,39.497079049636,95.90549344306596,20-100 hours
+FLEX-13,FLEX,"Provide a JMSTemplate-based MessagingAdapter
+An implementation of the BlazeDS MessagingAdapter should be created that uses a Spring JMSTemplate instance for routing messages.",provide a jmstemplate-based messagingadapter an implementation of the blazeds messagingadapter should be created that uses a spring jmstemplate instance for routing messages.,24.0,4.680639210283342,19.319360789716658,80.49733662381941,20-100 hours
+FLEX-11,FLEX,"Integration with Spring Security
+Spring Security should be able to be used to:
+
+- Authenticate a user based on credentials provided from the Flex client
+- Authorize access to remote spring beans at a finer grained level than what is available with BlazeDS's container-managed security mechanisms",integration with spring security spring security should be able to be used to: - authenticate a user based on credentials provided from the flex client - authorize access to remote spring beans at a finer grained level than what is available with blazeds's container-managed security mechanisms,40.0,3.739452001215839,36.26054799878416,90.65136999696041,20-100 hours
+CARBONDATA-3305,CARBONDATA,"DDLs to Operate on CarbonLRUCache
+New DDLs
+ # SHOW METACACHE
+ # SHOW METACACHE FOR TABLE tableName
+ # DROP METACACHE FOR TABLE tableName",ddls to operate on carbonlrucache new ddls # show metacache # show metacache for table tablename # drop metacache for table tablename,21.5,1.7537530949109295,19.74624690508907,91.8430088608794,20-100 hours
+JBPORTAL-224,JBPORTAL,Forum user's preferences,forum user's preferences,51.0,4.372780988903981,46.62721901109602,91.42591962960003,20-100 hours
+JBPORTAL-221,JBPORTAL,Post attachments,post attachments,101.5,1.9206415986159149,99.57935840138408,98.10774226737348,100+ hours
+JBPORTAL-220,JBPORTAL,Polls,polls,68.0,4.185796936042998,63.814203063957,93.844416270525,20-100 hours
+JBPORTAL-187,JBPORTAL,"JBoss Portal setup the database and files on deploy
+- it is an optional service (setup.sar) that is nested within portal-core.sar, the goal is to put it in the default configuration. But as this config is exploded, it can be easily removed from it. For instance once it is setup, it can be removed. Another example are people that prefer to do a manual installation and thus does not need it.
+
+- the setup.sar contains all the basic portal state, which means : tables SQL statements, insert SQL statements and also the files for Slide.
+
+- that setup.sar must be configurable and must not be tied in particular to the module core as it will be used also for other modules (like forums). Therefore it must be done as a separate module in the build (like jboss-portal-2.0/core).
+
+- the setup of the state must be done on the service startService() phase.
+
+- the insertion of data must be done only if no data already exists. For instance if the portal data directory already exists, no file must be copied. Or if the tables already exist, the sql insertions must be bypassed
+
+- the setup.sar must define an XML file format that will describe the data to setup : SQL statements and files to copy. Perhaps it could be possible to execute ANT build files from with the start, since ANT already has a lot of tasks. This is an option to explore imho
+
+- the test cases must be written","jboss portal setup the database and files on deploy - it is an optional service (setup.sar) that is nested within portal-core.sar, the goal is to put it in the default configuration. but as this config is exploded, it can be easily removed from it. for instance once it is setup, it can be removed. another example are people that prefer to do a manual installation and thus does not need it. - the setup.sar contains all the basic portal state, which means : tables sql statements, insert sql statements and also the files for slide. - that setup.sar must be configurable and must not be tied in particular to the module core as it will be used also for other modules (like forums). therefore it must be done as a separate module in the build (like jboss-portal-2.0/core). - the setup of the state must be done on the service startservice() phase. - the insertion of data must be done only if no data already exists. for instance if the portal data directory already exists, no file must be copied. or if the tables already exist, the sql insertions must be bypassed - the setup.sar must define an xml file format that will describe the data to setup : sql statements and files to copy. perhaps it could be possible to execute ant build files from with the start, since ant already has a lot of tasks. this is an option to explore imho - the test cases must be written",48.0,5.147106756397701,42.852893243602296,89.27686092417146,20-100 hours
+JBPORTAL-92,JBPORTAL,Create admin interface for CMSPortlet.,create admin interface for cmsportlet.,64.0,3.170402187573522,60.82959781242648,95.04624658191638,20-100 hours
+JBAS-1598,JBAS,"Create a compatibility matrix which tracks JBoss client  vs. server class versions
+The matrix should list JBoss client jars, the version of their JBoss distro and the respective JBoss versions that the clients are compatible with. For example (not verified)
+
+| JBoss AS Client Jars | Compatible with JBoss AS versions |
+| ---------------------|-----------------------------------|
+| 4.0.2                | 4.0.2, 4.0.1                      |
+| 3.2.7                | 3.2.6, 3.2.5                      |
+------------------------------------------------------------
+
+Ideally the matrix should be maintained and updated as part of the build process using the automated tests from JBAS-1584.","create a compatibility matrix which tracks jboss client vs. server class versions the matrix should list jboss client jars, the version of their jboss distro and the respective jboss versions that the clients are compatible with. for example (not verified) | jboss as client jars | compatible with jboss as versions | | ---------------------|-----------------------------------| | 4.0.2 | 4.0.2, 4.0.1 | | 3.2.7 | 3.2.6, 3.2.5 | ------------------------------------------------------------ ideally the matrix should be maintained and updated as part of the build process using the automated tests from jbas-1584.",32.0,4.762016981875606,27.237983018124396,85.11869693163874,20-100 hours
+JBAS-1454,JBAS,"Extend snmp-adaptor and implement a basic MIB-2
+a) Implement a basic MIB, for integration purposes
+
+b) Do this in an extensible way to support user provided mappings","extend snmp-adaptor and implement a basic mib-2 a) implement a basic mib, for integration purposes b) do this in an extensible way to support user provided mappings",24.0,7.410567364040375,16.589432635959625,69.12263598316511,20-100 hours
+JBAS-1319,JBAS,"redeploy causes OutOfMemoryError
+Constant redployment, even of a simple web application eventually causes an OutOfMemoryError in JBoss. 
+To duplicate, keep on copying a .war package into a servers hot deploy directory. Eventually an OutOfMemoryError occurs. 
+This is especially dangerous when running as a cluster, as when the node is restarted, it is unable to join the cluster again.","redeploy causes outofmemoryerror constant redployment, even of a simple web application eventually causes an outofmemoryerror in jboss. to duplicate, keep on copying a .war package into a servers hot deploy directory. eventually an outofmemoryerror occurs. this is especially dangerous when running as a cluster, as when the node is restarted, it is unable to join the cluster again.",40.0,2.5917515300220906,37.408248469977906,93.52062117494476,20-100 hours
+BEAM-6619,BEAM,Add PostCommit suite for integration tests on DataflowRunner,add postcommit suite for integration tests on dataflowrunner,26.333333333333332,3.8141990852809595,22.519134248052374,85.51569967614826,20-100 hours
+CARBONDATA-3127,CARBONDATA,"Hive module test case has been commented off,can' t run.
+Hive module test case has been commented off，can' t run:
+/Users/xubo/Desktop/xubo/git/carbondata3/integration/hive/src/test/java/org/apache/carbondata/hive/TestCarbonSerde.java
+
+{code:java}
+
+//package org.apache.carbondata.hive;
+//
+//import junit.framework.TestCase;
+//import org.apache.hadoop.conf.Configuration;
+//import org.apache.hadoop.hive.common.type.HiveDecimal;
+//import org.apache.hadoop.hive.serde2.SerDeException;
+//import org.apache.hadoop.hive.serde2.SerDeUtils;
+//import org.apache.hadoop.hive.serde2.io.DoubleWritable;
+//import org.apache.hadoop.hive.serde2.io.HiveDecimalWritable;
+//import org.apache.hadoop.hive.serde2.io.ShortWritable;
+//import org.apache.hadoop.hive.serde2.objectinspector.StructObjectInspector;
+//import org.apache.hadoop.io.*;
+//import org.junit.Test;
+//
+//import java.util.Properties;
+//
+//public class TestCarbonSerde extends TestCase {
+//  @Test
+//  public void testCarbonHiveSerDe() throws Throwable {
+//    try {
+//      // Create the SerDe
+//      System.out.println(""test: testCarbonHiveSerDe"");
+//
+//      final CarbonHiveSerDe serDe = new CarbonHiveSerDe();
+//      final Configuration conf = new Configuration();
+//      final Properties tbl = createProperties();
+//      SerDeUtils.initializeSerDe(serDe, conf, tbl, null);
+//
+//      // Data
+//      final Writable[] arr = new Writable[7];
+{code}
+
+We should find the reason and try to fix it, let it work","hive module test case has been commented off,can' t run. hive module test case has been commented off，can' t run: /users/xubo/desktop/xubo/git/carbondata3/integration/hive/src/test/java/org/apache/carbondata/hive/testcarbonserde.java {code:java} //package org.apache.carbondata.hive; // //import junit.framework.testcase; //import org.apache.hadoop.conf.configuration; //import org.apache.hadoop.hive.common.type.hivedecimal; //import org.apache.hadoop.hive.serde2.serdeexception; //import org.apache.hadoop.hive.serde2.serdeutils; //import org.apache.hadoop.hive.serde2.io.doublewritable; //import org.apache.hadoop.hive.serde2.io.hivedecimalwritable; //import org.apache.hadoop.hive.serde2.io.shortwritable; //import org.apache.hadoop.hive.serde2.objectinspector.structobjectinspector; //import org.apache.hadoop.io.*; //import org.junit.test; // //import java.util.properties; // //public class testcarbonserde extends testcase { // @test // public void testcarbonhiveserde() throws throwable { // try { // // create the serde // system.out.println(""test: testcarbonhiveserde""); // // final carbonhiveserde serde = new carbonhiveserde(); // final configuration conf = new configuration(); // final properties tbl = createproperties(); // serdeutils.initializeserde(serde, conf, tbl, null); // // // data // final writable[] arr = new writable[7]; {code} we should find the reason and try to fix it, let it work",20.5,1.1231917644732414,19.37680823552676,94.52101578305736,20-100 hours
+BEAM-5959,BEAM,"Add Cloud KMS support to GCS copies
+Beam SDK currently uses the CopyTo GCS API call, which doesn't support copying objects that Customer Managed Encryption Keys (CMEK).
+CMEKs are managed in Cloud KMS.
+
+Items (for Java and Python SDKs):
+- Update clients to versions that support KMS keys.
+- Change copyTo API calls to use rewriteTo (Python - directly, Java - possibly convert copyTo API call to use client library)
+- Add unit tests.
+- Add basic tests (DirectRunner and GCS buckets with CMEK).","add cloud kms support to gcs copies beam sdk currently uses the copyto gcs api call, which doesn't support copying objects that customer managed encryption keys (cmek). cmeks are managed in cloud kms. items (for java and python sdks): - update clients to versions that support kms keys. - change copyto api calls to use rewriteto (python - directly, java - possibly convert copyto api call to use client library) - add unit tests. - add basic tests (directrunner and gcs buckets with cmek).",31.5,2.76524785737611,28.73475214262389,91.22143537340918,20-100 hours
+CARBONDATA-3025,CARBONDATA,"Add SQL support for cli, and enhance CLI , add more metadata to carbon file
+# support SQL integration for CLI
+ # enhancle cli with more info
+ # add more metadata to carbon file footer for better maintainability","add sql support for cli, and enhance cli , add more metadata to carbon file # support sql integration for cli # enhancle cli with more info # add more metadata to carbon file footer for better maintainability",25.666666666666668,1.899792940623656,23.766873726043013,92.5982093222455,20-100 hours
+CARBONDATA-3012,CARBONDATA,"Support full scan queries for vector direct fill.
+Add support for full scan queries which it fills the vector after decoding the column page.",support full scan queries for vector direct fill. add support for full scan queries which it fills the vector after decoding the column page.,20.666666666666668,1.7657840485558656,18.900882618110803,91.45588363602,20-100 hours
+CARBONDATA-3003,CARBONDATA,"Suppor read batch row in CSDK
+Suppor read batch row in CSDK",suppor read batch row in csdk suppor read batch row in csdk,26.0,1.6408131085222393,24.359186891477762,93.68918035183754,20-100 hours
+CARBONDATA-2981,CARBONDATA,"Support read primitive data type in CSDK
+Now PR2738 only support read string array in CSDK, we should support read primitive data type in CSDK","support read primitive data type in csdk now pr2738 only support read string array in csdk, we should support read primitive data type in csdk",29.166666666666668,2.6021201715031435,26.564546495163526,91.07844512627494,20-100 hours
+CARBONDATA-2896,CARBONDATA,"Adaptive encoding for primitive data types
+Currently Encoding and Decoding is present only for Dictionary, Measure Columns, but for no dictionary Primitive types encoding is *absent.*
+
+Encoding is a technique used to reduce the storage size and  after all these encoding, result will be compressed with snappy compression to further reduce the storage size.
+
+With this feature, we support encoding on the no dictionary primitive data types also.","adaptive encoding for primitive data types currently encoding and decoding is present only for dictionary, measure columns, but for no dictionary primitive types encoding is *absent.* encoding is a technique used to reduce the storage size and after all these encoding, result will be compressed with snappy compression to further reduce the storage size. with this feature, we support encoding on the no dictionary primitive data types also.",26.666666666666668,1.8577949387056392,24.80887172796103,93.03326897985386,20-100 hours
+CARBONDATA-2851,CARBONDATA,support zstd as column compressor,support zstd as column compressor,23.333333333333332,1.8458017273832565,21.487531605950075,92.08942116835746,20-100 hours
+CARBONDATA-2844,CARBONDATA,"SK AK not getting passed to executors for global sort
+Introduce CarbonConfiguration class to serialize only SK AK to executors.",sk ak not getting passed to executors for global sort introduce carbonconfiguration class to serialize only sk ak to executors.,27.333333333333332,0.6975437116714676,26.635789621661864,97.44801081095804,20-100 hours
+BEAM-5442,BEAM,"PortableRunner swallows custom options for Runner
+The PortableRunner doesn't pass custom PipelineOptions to the executing Runner.
+
+Example: {{--parallelism=4}} won't be forwarded to the FlinkRunner.
+(The option is just removed during proto translation without any warning)
+
+We should allow some form of customization through the options, even for the PortableRunner.","portablerunner swallows custom options for runner the portablerunner doesn't pass custom pipelineoptions to the executing runner. example: {{--parallelism=4}} won't be forwarded to the flinkrunner. (the option is just removed during proto translation without any warning) we should allow some form of customization through the options, even for the portablerunner.",25.333333333333332,0.625386113925843,24.70794721940749,97.53137060292431,20-100 hours
+BEAM-4681,BEAM,"Integrate support for timers using the portability APIs into Flink
+Consider using the code produced in BEAM-4658 to support timers.",integrate support for timers using the portability apis into flink consider using the code produced in beam-4658 to support timers.,26.166666666666668,1.9312148036624297,24.235451863004236,92.6195612598888,20-100 hours

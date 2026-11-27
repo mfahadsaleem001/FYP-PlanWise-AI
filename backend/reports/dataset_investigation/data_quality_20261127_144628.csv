@@ -1,0 +1,9 @@
+column,missing_values,missing_percentage,unique_values
+id,0,0.0,23186
+corpus,0,0.0,23144
+actual_effort,0,0.0,602
+expert_estimated_effort,0,0.0,80
+num_comment,0,0.0,9
+num_activities,0,0.0,175
+reference,1118,4.82,22068
+actual_hours_if_seconds,0,0.0,602

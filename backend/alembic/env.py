@@ -8,20 +8,18 @@ from app.models.user import User
 from app.models.project import Project
 from app.models.project_request import ProjectRequest
 from app.models.model_training_run import ModelTrainingRun
-
+from app.models.registered_model import RegisteredModel
+from app.models.model_version import ModelVersion
 
 # Alembic Config object
 config = context.config
-
 
 # Configure Python logging
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-
 # SQLAlchemy metadata for Alembic autogenerate
 target_metadata = Base.metadata
-
 
 def run_migrations_offline() -> None:
     """Run migrations in offline mode."""
@@ -40,7 +38,6 @@ def run_migrations_offline() -> None:
     with context.begin_transaction():
         context.run_migrations()
 
-
 def run_migrations_online() -> None:
     """Run migrations in online mode."""
 
@@ -57,7 +54,6 @@ def run_migrations_online() -> None:
 
         with context.begin_transaction():
             context.run_migrations()
-
 
 if context.is_offline_mode():
     run_migrations_offline()

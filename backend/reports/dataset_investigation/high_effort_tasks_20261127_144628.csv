@@ -1,0 +1,781 @@
+id,corpus,actual_effort,actual_hours_if_seconds,expert_estimated_effort,num_comment,num_activities,reference
+JUDDI-579,"Make a new end user web interface
+The portlet based UDDI web app provided with Juddi only provides a small subset of functionality and features. The new interface will be much more user friendly, support in browser digital signatures and feature packed UI that at least gives us a lot more functionality than what's provided from the portlet/pluto/gwt setup
+
+Additional functional requirements
+UDDI implementation independent with extensions for Juddi only features/API
+Based on Twitter's bootstrap
+Support for XML digital signatures (signing and validation in browser)
+CRUD operations for all UDDI entities and elements",5184000,1440.0,10368000,4,1,https://issues.apache.org/jira/browse/JUDDI-579
+SYSTEMML-1819,"Create Keras2DML: Keras frontend to SystemML
+This task covers the creation of a ""Keras2DML"" frontend for SystemML, built upon the [Caffe2DML | http://apache.github.io/systemml/beginners-guide-caffe2dml] infrastructure, that will allow users to define (and even train) models in Keras and then import them into SystemML for distributed training and prediction.  As an initial set of thoughts, the input could be either (1) a Keras {{Model}} object, or (2) a saved Keras model hdf5 file, and the output of training could be either (1) a Keras {{Model}} object, (2) a saved Keras model hdf5 file, or (3) a SystemML model.
+
+This would be a step towards a full-blown, official backend for Keras.  The main goal here would be to allow users to be able to transparently make use of distributed training, without having to learn the details of SystemML.
+
+Initial steps:
+1. Learn Keras
+2. Learn Caffe2DML: [http://apache.github.io/systemml/beginners-guide-caffe2dml]  Basically, Caffe2DML lets users import Caffe models (architecture and trained weights if available) into SystemML and train/predict on Spark with a scikit-learn compatible API without the user having to learn SystemML.  The main benefit is distributed training without the user needing to think about it much.  A bunch of the infrastructure is in place that I think Keras2DML would use.
+3. Import a simple Keras model definition with a single Dense layer, and focus on hooking up the new Keras2DML class to the existing infrastructure.
+4. Add reading of trained weights from Keras for the simple model, and hook up to existing infrastructure.
+5. Expand out to increasingly complex models, aiming to be able to import all of the pretrained models from Keras, starting with VGG16 & ResNet50. [https://keras.io/applications/]",4320000,1200.0,-1,5,1,https://issues.apache.org/jira/browse/SYSTEMML-1819
+IGNITE-10314,"Spark dataframe will get wrong schema if user executes add/drop column DDL
+When user performs add/remove column in DDL,  Spark will get the old/wrong schema.
+
+ 
+
+Analyse 
+
+Currently Spark data frame API relies on QueryEntity to construct schema, but QueryEntity in QuerySchema is a local copy of the original QueryEntity, so the original QueryEntity is not updated when modification happens.
+
+ 
+
+Solution
+
+Use GridQueryTypeDescriptor to replace QueryEntity",2424600,673.5,-1,2,10,https://issues.apache.org/jira/browse/IGNITE-10314
+MARMOTTA-440,"Implement the initial LDP service stubs
+For actually starting the LDP implentation, the first thing we should provide is a jax-rs implementation, and then all the other tasks will come more naturally.",1555200,432.0,172800,3,2,https://issues.apache.org/jira/browse/MARMOTTA-440
+JGRP-66,"Perf improvements for TCP1_4 (NIO) and NIO-based ConnectionTable
+- Performance improvement, e.g. through use of thread pools (excutors for util.concurrent)
+- Solid testing
+- Benchmark numbers",1440000,400.0,-1,5,1,https://issues.redhat.com/browse/JGRP-66
+HBASE-13209,"Procedure V2 - master Add/Modify/Delete Column Family
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the add/modify/delete handlers with the procedure version.",1382400,384.0,604800,1,3,https://issues.apache.org/jira/browse/HBASE-13209
+JBLAB-642,Labs maintenance,1344960,373.6,-1,1,77,https://issues.redhat.com/browse/JBLAB-642
+REEF-1864,"Utility class that converts an asynchronous API into a synchronous API
+The current bridge interop is synchronous and will be reimplemented using Avro messages which are asynchronous. A set of classes is needed that will manage blocking callers on condition variables while the Avro messages are in flight until an ack is returned.",1209600,336.0,604800,3,1,https://issues.apache.org/jira/browse/REEF-1864
+TS-3418,"Second hash ring for consistently hashed parent selection 
+It would be incredibly useful if we allowed for an (optional) second hash ring in the consistent hashing in parent selection. Imagine a setup where you have two set of parent proxies. A child would prefer to always use a parent <n> in ring <A> for a set of URLs, <X>. In the case of parent <n> not being available, instead of rehashing <X> to the surviving members of ring <A>, we could now hash the URLs to parent <m> in ring <B>. Upon failure there, we'd then go back and rehash on the primary ring again (<A>).
+
+This sounds complicated, but is simple in principle. Instead of immediately rehashing content upon a parent failure, we have a backup pool (potentially remote) of parents, that are likely to have the content. The idea is to minimize origin server traffic at all cost.",1209600,336.0,-1,2,1,https://issues.apache.org/jira/browse/TS-3418
+HADOOP-12666,"Support Microsoft Azure Data Lake - as a file system in Hadoop
+h2. Description
+This JIRA describes a new file system implementation for accessing Microsoft Azure Data Lake Store (ADL) from within Hadoop. This would enable existing Hadoop applications such has MR, HIVE, Hbase etc..,  to use ADL store as input or output.
+ 
+ADL is ultra-high capacity, Optimized for massive throughput with rich management and security features. More details available at https://azure.microsoft.com/en-us/services/data-lake-store/",1209600,336.0,1209600,9,1,https://issues.apache.org/jira/browse/HADOOP-12666
+SYNCOPE-340,"Translate items of Syncope UI and config files labels for Portuguese language 
+I want to contribute for this project offering my time and effort to make available  Portuguese language as well  for Syncope UI. I believe this can help to spread this software for IdM professionals and companies here in Brazil. 
+
+Now I'm working for a Italy company in Brazil with IdM expertise in IBM IdM/IAM products, but we are considering to adopt Syncope for a small / middle size clients in near future. 
+
+I wanna to invite someone that has Portuguese your native language to help with this task if it worthwhile and  I will appreciate some help or orientation about the procedures to work with this task under Syncope project leaders and ASF contributors rules and recommendations. 
+
+(This would be my first open source contribution, so be patient with me :-D)",1209600,336.0,2419200,3,1,https://issues.apache.org/jira/browse/SYNCOPE-340
+OOZIE-10,"workflow action allow user auto retry
+Workflow action only allows transient error retry currently. User often wants to control retry in each action level, such as define custom retry count for each action. For a FAILED action, the possible reason could be startData or endData not set or EL exception. The potential problem worth to retry is when Oozie not able to get running job with a hadoop id. For a ERROR action, most of errors come from job application error such as failed to parse action conf, buffer overflow in ssh executor, or file not existed in fs action executor.
+
+The solution is to define 0.3 workflow schema with new attributes in action level to get user defined retry and to add default Oozie conf for system level max user-retry. EX:
+
+workflow.xml
+
+<workflow-app xmlns=""uri:oozie:workflow:0.3"" name=""test-wf"">
+<action name=""a"" retry-max=""2"" retry-interval=""1"">
+
+</action>
+
+oozie-default.xml
+
+   <!-- Workflow Action Automatic Retry -->
+
+    <property>
+        <name>oozie.service.LiteWorkflowStoreService.user.retry.max</name>
+        <value>3</value>
+        <description>
+            Automatic retry max count for workflow action is 3 in default.
+        </description>
+    </property>
+   
+    <property>
+        
+<name>oozie.service.LiteWorkflowStoreService.user.retry.inteval</name>
+        <value>10</value>
+        <description>
+            Automatic retry interval for workflow action is in minutes 
+and the default value is 10 minutes.
+        </description>
+    </property>
+   
+    <property>
+        
+<name>oozie.service.LiteWorkflowStoreService.user.retry.error.code</name>
+        <value>
+            JA017
+        </value>
+        <description>
+            Automatic retry interval for workflow action is handled for 
+these specified error code.
+        </description>
+    </property>
+   
+    <property>
+        
+<name>oozie.service.LiteWorkflowStoreService.user.retry.error.code.ext</name>
+        <value> </value>
+        <description>
+            Automatic retry interval for workflow action is handled for 
+these specified extra error code.
+        </description>
+</property>",1209600,336.0,1209600,2,2,https://issues.apache.org/jira/browse/OOZIE-10
+EAGLE-925,"Eagle Docker Image for v0.5
+As we do a lot of refactor for v0.5 so we need to create a new Eagle Docker for v0.5, referring to https://github.com/apache/eagle/tree/branch-0.4/eagle-external/eagle-docker which is out of date.",1180800,328.0,-1,2,2,https://issues.apache.org/jira/browse/EAGLE-925
+JBCACHE-61,"Buddy Replication
+- Replicate data to a subset of cluster nodes (e.g. just 1 backup node)",1008000,280.0,1440000,4,2,https://issues.redhat.com/browse/JBCACHE-61
+OFBIZ-5956,"Review and Update Technical Documentation
+Test Issue for Creating Epics for Agile Dashboard",957600,266.0,-1,2,1,https://issues.apache.org/jira/browse/OFBIZ-5956
+JBLAB-253,"Redesign Wiki
+After problems with porting jspwiki to portlet we decided to make the wiki from scratch.",930600,258.5,-1,6,40,https://issues.redhat.com/browse/JBLAB-253
+AMBARI-22825,"Log Search UI: add different options of field name display
+Display more user friendly column/field names on the service and audit logs screen.
+Eg.: Instead of showing 'line_number' we should display 'Line Number'.
+Use fallback when it is not available.",864000,240.0,604800,2,1,https://issues.apache.org/jira/browse/AMBARI-22825
+REEF-1813,"Add Avro message protocol serializer to C# side
+A ProtocolSerializer class will be added to REEF.Wake which will automatically construct all of the serializers and deserializers for all of the Avro message classes in a given namespace.",864000,240.0,604800,3,1,https://issues.apache.org/jira/browse/REEF-1813
+AMBARI-18587,"Post user creation hook
+Ability to execute post user creation script.
+
+
+committed to trunk:
+
+commit 95233eb3aa57027601072440f6c7b9b757c28692
+Author: Laszlo Puskas <lpuskas@hortonworks.com>
+Date:   Mon Nov 14 18:40:11 2016 +0100
+
+AMBARI-18587. Post user creation hook. (Laszlo Puskas via stoader)
+
+
+committed to branch-2.5:
+
+commit a5fdae802210ae1f8d4fed2234f1651cbe61c2b5
+Author: Laszlo Puskas <lpuskas@hortonworks.com>
+Date:   Mon Nov 14 18:43:53 2016 +0100
+
+AMBARI-18587. Post user creation hook. (Laszlo Puskas via stoader)",864000,240.0,1209600,1,1,https://issues.apache.org/jira/browse/AMBARI-18587
+CAMEL-1530,"Upgrade camel-http to use httpclient 4.0
+Upgrading httpclient from 3.1 to 4.0 requires changes in the camel-http code as the API has change quite a lot.",864000,240.0,-1,8,1,https://issues.apache.org/jira/browse/CAMEL-1530
+JBLAB-599,"JEMS Maturity Matrix Release 1.0
+Release with valid infrastructure stats.
+
+- Overall dashboard with dummy stats where data is missing.
+- If possible, show integration test (i.e., if the project has the capacity to do such tests).",784800,218.0,-1,5,52,https://issues.redhat.com/browse/JBLAB-599
+AMBARI-23241,Log Serach UI: Routing for the UI,780600,216.83333333333334,432000,2,8,https://issues.apache.org/jira/browse/AMBARI-23241
+HBASE-13211,"Procedure V2 - master Enable/Disable table
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the enable/disable table handlers with the procedure version.",777600,216.0,432000,8,2,https://issues.apache.org/jira/browse/HBASE-13211
+CASSANDRA-7438,"Serializing Row cache alternative (Fully off heap)
+Currently SerializingCache is partially off heap, keys are still stored in JVM heap as BB, 
+
+* There is a higher GC costs for a reasonably big cache.
+* Some users have used the row cache efficiently in production for better results, but this requires careful tunning.
+* Overhead in Memory for the cache entries are relatively high.
+
+So the proposal for this ticket is to move the LRU cache logic completely off heap and use JNI to interact with cache. We might want to ensure that the new implementation match the existing API's (ICache), and the implementation needs to have safe memory access, low overhead in memory and less memcpy's (As much as possible).
+
+We might also want to make this cache configurable.",776520,215.7,-1,1,1,https://issues.apache.org/jira/browse/CASSANDRA-7438
+JBWS-259,"Scout/jUDDI based JAXR Implementation
+This is an integration task for replacement of the existing ebxmlrr JAXR implementation with one based on Scout/jUDDI
+
+
+http://www.jboss.org/wiki/Wiki.jsp?page=JAXR",720000,200.0,-1,3,1,https://issues.redhat.com/browse/JBWS-259
+REEF-1819,"Add Avro message protocol serializer to Java side
+A ProtocolSerializer class will be added to reef.wake which will automatically construct all of the serializers and deserializers for all of the Avro message classes in a given namespace.",691200,192.0,604800,3,1,https://issues.apache.org/jira/browse/REEF-1819
+MARMOTTA-508,"Integrate the LDP Test Suite
+In the W3C WG we have evolved the test suite:
+
+  http://w3c.github.io/ldp-testsuite
+
+and now it could be the right time to automate its execution in the regular marmotta testing workflow.
+
+Until the first release will be published to maven central this cannot go in a release, so I'll work out out of the main develop branch for now.",691200,192.0,14400,2,1,https://issues.apache.org/jira/browse/MARMOTTA-508
+QPID-1567,"Queue replication (asynchronous) between two sites
+Need to replicate queue state between two clusters (or potentially two
+non-clustered brokers); one of these is the primary site, the second
+is a disaster recovery site. They will likely be connected over a WAN.
+
+Two modes are required to be supported concurrently on a per queue
+basis: 
+
+(i) only messages flowing into the queue need to be replicated; the DR
+site will have active replicas of the consumers of such queues that
+will be receiving and consuming them.
+
+(ii) full queue state needs to be replicated, i.e. both the enqueing
+and dequeuing of messages on the primary site needs to be reflected in
+the DRs replica of the queue.",691200,192.0,1209600,3,3,https://issues.apache.org/jira/browse/QPID-1567
+MRM-43,"integrate maven-proxy and/or proximity
+http://maven-proxy.codehaus.org/
+https://is-micro.myip.hu/projects/ismicro-commons/proximity/",691200,192.0,432000,1,1,https://issues.apache.org/jira/browse/MRM-43
+EXOJCR-1080,"Improve Lucene Indexing in a cluster environment
+As we all know, the current solution is not acceptable for PLF and EPPSP, since it is not really scalable and the data is available for all nodes only after a certain amount of time, so we have to allow:
+
+0. Each node to have its volatile index in order to have near real time results on each nodes not only on the coordinator as it is now
+1. Each node to have its own indexes in order to scale more in read and write and to avoid issues related to the shared file systems
+2. Since #1 can be an issue when we want to add dynamically a new node to the cluster because the node won't have its own indexes, we need to be able to get the indexes from the coordinator.",676920,188.03333333333333,259200,1,24,https://issues.redhat.com/browse/EXOJCR-1080
+JBWEB-12,"mod_jk 1.2.10
+Add shared memory and status page for mod_jk.
+Shared memory allows true load balancer status,
+and notifying all child processes.
+Status page like in JK2 but more advanced like in
+new mod_proxy will allow to dynamically change node
+status (shutting down node for maintenance without
+loosing existing session), and changing all configuration
+parameters at runtime using simple web page.
+
+Currently the shared memory is 80% finished, allowing
+worker and balancer dynamic data. What's left is adding
+uri mapping.
+
+The release schedule for JK 1.2.10 is first half of March '05.
+The beta version (1.2.9 Beta 1) is planned for end of this month.",662400,184.0,576000,4,4,https://issues.redhat.com/browse/JBWEB-12
+EXOJCR-1170,"Comparing RDBMS backup/restore/reindexing features with old implementation 
+Need to test on next db:
+
+* DB: MySQL 5.0 (5.0.79) Driver: MySQL Connector/J 5.0.8 
+* DB: MySQL 5.1 (5.1.36) Driver: MYSQL Connector/J 5.1.13 
+* DB: Oracle DB 10g R2 (10.2.0.4) Driver: Oracle 10g R2 (10.2.0.4) 
+* DB: Oracle DB 11g R1 (11.1.0.7.0) Driver: Oracle 11g R1 (11.2.0.1.0) 
+* DB: Oracle DB 11g RAC (11.1.0.7.0) Driver: Oracle 11g R1 (11.2.0.1.0) 
+* DB: Oracle DB 11g R2 Driver: Oracle JDBC Driver v11.2.0.1.0 
+* DB: Oracle DB 11g R2 RAC (11.1.0.7.0) Driver: Oracle JDBC Driver v11.2.0.1.0 
+* DB: MS SQL Server 2005 SP3+ Driver: JDBC Driver 3.0 
+* DB: MS SQL Server 2008 SP1+ Driver: JDBC Driver 3.0 
+* DB: MS SQL Server 2005 SP3+ Driver: JDBC Driver 3.0 
+* DB: PostgresSQL 8.2.4 Driver: JDBC4 Driver, Version 8.2-510 
+* DB: PostgresSQL 8.3.7 Driver: JDBC4 Driver, Version 8.3-605 
+* DB: IBM DB2 9.7 Driver: IBM Data Server Driver for JDBC and SQLJ V9.7 Fix Pack 2 (1) 
+* DB: Sybase 15.0.3 Driver: Sybase jConnect JDBC driver v7 (Build 26502)
+
+Every db should contains 2 schemes with 1.000.000 and 100.000 rows in jcr_sitem table.
+RDBMS reindexing need to test on both schemes and compare result with old impl.
+
+Backup/Restore need to test on cluster environment with 2 nodes.
+
+Results should be public on wiki-int page.",660600,183.5,-1,5,33,https://issues.redhat.com/browse/EXOJCR-1170
+SYSTEMML-257,"Preliminary comparative performance testing of SystemML and MLLib algorithms
+This task covers obtaining some initial rough information about the relative performance of SystemML and MLLib algorithms. The intent of this work is to get initial results quickly, *not* to do an in-depth or comprehensive analysis. We will focus on a very small set of algorithms, and we will hold as many factors constant as possible.
+
+h2. Algorithms to run:
+We will focus on the algorithms that we think SystemML currently has the *best* and *worst* performance, relative to MLLib.
+1. Decision trees: Initial results by *Friday, August 28*
+2. Random forests: Initial results by *Friday, August 28*
+3. Logistic regression: Initial results TUESDAY
+4. Linear regression: By TUESDAY
+
+h2. Details:
+
+*Decision trees*
+
+* Use existing genRandData4DecisionTree.sh data generator script.
+* For SystemML, use scripts/algorithms/decision-tree.dml
+* For MLLib, use DecisionTree class
+
+SystemML parameters for decision trees:
+* Bins: 20
+* Depth: 25
+* num_leaf: 10
+* num_samples: 3000
+* impurity: ""Gini""
+* output format: ""csv""
+
+MLLib parameters (specified as Strategy object):
+* algo: classification
+* impurity: Gini
+* maxDepth: 25
+* numClasses: 10
+* maxBins: 20
+* quantileCalculationStrategy: Sort
+* categoricalFeaturesInfo: make all features scale
+* minInstancesPerNode: 10
+* minInfoGain: 0.0
+* maxMemoryInMB: 256
+* subsamplingRate: 1.0
+* useNodeIdCache: true
+* checkpointInterval: 10
+
+*Random forests*
+* Reuse input data from decision trees
+* For SystemML, use scripts/algorithms/random-forest.dml
+* For MLLib, use RandomForest class
+
+SystemML parameters for random forests:
+* Bins: 20
+* Depth: 25
+* num_leaf: 10
+* num_samples: 3000
+* num_trees: 50
+* subsamp_rate: 1.0
+* feature_subset: 0.33
+* impurity: ""Gini""
+* output format: ""csv""
+
+MLLib parameters (specified as Strategy object):
+* algo: classification
+* impurity: Gini
+* maxDepth: 25
+* numClasses: 10
+* maxBins: 20
+* quantileCalculationStrategy: Sort
+* categoricalFeaturesInfo: make all features scale
+* minInstancesPerNode: 10
+* minInfoGain: 0.0
+* maxMemoryInMB: 256
+* subsamplingRate: 1.0
+* useNodeIdCache: true
+* checkpointInterval: 10
+Additional MLLib parameters:
+* numTrees: 50
+* featureSubsetStrategy: oneThird
+
+*Logistic regression*
+* Use existing genData4LogisticRegression.dml data generator script. Use script parameters from the performance test suite driver script (genBinomialData.sh) but change output format from binary to CSV.
+* For SystemML, use the simplified logistic regression script: src/test/scripts/applications/linearLogReg/LinearLogReg.dml
+* For MLLib, perform grid search to find best values of batch size and number of iterations
+Separate out the time spent on loading data and starting up Spark
+* For SystemML, bracket the code that loads the data (lines 42-84 of LinearLogReg.dml) with calls to time measurement UDFs; also subtract out SparkContext creation time reported in stats output
+* For MLLib, write a Spark application that reads (and explicitly caches) the data and computes sum( * ); measure time spent running that job
+* For SystemML run, report the number of iterations run
+
+*Linear regression*
+* Use same input data as logistic regression
+* For SystemML, use algorithms/LinearRegCG.dml
+* For MLLib, perform grid search to find best values of batch size and number of iterations
+* Separate out the time spent on loading data and starting up Spark
+* For SystemML, bracket the code that loads the data (lines 94-170 of LinearRegCG.dml) with calls to time measurement UDFs; also subtract out SparkContext creation time reported in stats output
+* For MLLib, write a Spark application that reads (and explicitly caches) the data and computes sum( * ); measure time spent running that job
+* For SystemML run, report the number of iterations run",633600,176.0,-1,1,0,https://issues.apache.org/jira/browse/SYSTEMML-257
+BPEL-150,"expose the process as a web service
+Defined the expected form and content of process-related port components.
+Automate the assembly of process-related port components.
+Deploy the process and related port components as a single unit.",633600,176.0,288000,1,0,https://issues.redhat.com/browse/BPEL-150
+ENTMQBR-2111,Customer Bug Task 2,619560,172.1,144000,5,9,
+ROCKETMQ-174,"Spelling Fix
+Existing code base contains many spelling issues, this is to fix them.",604800,168.0,-1,3,1,https://issues.apache.org/jira/browse/ROCKETMQ-174
+REEF-1805,Add avsc to C# code generation for the Java/Bridge interop to the C# build.,604800,168.0,-1,2,1,https://issues.apache.org/jira/browse/REEF-1805
+REEF-1249,"Add REEF Poison to REEF.NET
+Java side of the code has project {{reef-poison}} which provides fault injection mechanism for REEF. It is used in {{reef-tests}} to simulate failure scenarios.
+
+We need to duplicate this project in REEF.NET. Then we can use it to inject faults in ContextStartHandler to simulate evaluator and task failures in .Net REEF Evaluator. 
+
+The plan is:
+
+* create a generic {{PoisonedEventHandler}} which implements {{EventHandler}} in a way that fails with given probability during given period of time, and does nothing otherwise.
+* write a test similar to Java side {{FailureTest}} which verifies that poisoning itself works.
+* (REEF-1304) write a set of tests which use fault injection to simulate various failure scenarios.",604800,168.0,-1,8,1,https://issues.apache.org/jira/browse/REEF-1249
+HBASE-13210,"Procedure V2 - master Modify table
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the modify table handlers with the procedure version.",604800,168.0,259200,7,2,https://issues.apache.org/jira/browse/HBASE-13210
+HIVE-5923,"SQL std auth - parser changes
+There are new access control statements proposed in the functional spec in HIVE-5837 . It also proposes some small changes to the existing query syntax (mostly extensions and some optional keywords).
+
+The syntax supported should depend on the current authorization mode.",604800,168.0,345600,2,2,https://issues.apache.org/jira/browse/HIVE-5923
+SOA-1,"All samples should  run in a test harnass as part of the integration build
+The Quickstarts are the real integration tests. The QSs/test dir has a test framework that was able to run most of the QSs. The current
+build updates seem to have broken that. We should update it and add it to the integration build.",604800,168.0,-1,1,3,https://issues.redhat.com/browse/SOA-1
+EXOJCR-1103,"Improve the methods Node.getProperties(String namePattern) and Node.getNodes(String namePattern)
+The methods Node.getProperties(String namePattern)/Node.getNodes(String namePattern) can be interesting when we have a lot of properties/nodes to get and we would like to avoid executing several SQL queries instead of one (assuming that the cache doesn't contain any of those properties/nodes). Up to now, we get all the properties/nodes and we filter them programmatically, unfortunately this approach reduces the total amount of use cases where this method is useful, for example when a Node has a lot of properties/nodes and we want to get few properties/nodes it could be faster to get property/node by property/node instead of using this method.
+The idea would be to convert the pattern into a SQL filter to add to our SQL query and get all expected properties/nodes in one single query.",590400,164.0,115200,1,14,https://issues.redhat.com/browse/EXOJCR-1103
+JBAPACHE-1,"Create next version of mod_jk (1.2.18)
+Changelog                                                                 
+                                                                          
+Preface                                                                   
+  This is the Changelog for Tomcat Connectors. This changelog does not    
+  contain all updates and fixes to the Tomcat connectors (yet). It should 
+  contain fixes made only after November 10th 2004, when the new          
+  documentation project for JK was started.                               
+                                                                          
+Changes from the released JK 1.2.18                                       
+  Native                                                                  
+    fix    Using socklen_t in getsockopt. Also introducing jk_sock_t.     
+           (mturk)                                                        
+    update Allow recovery wait time below 60 seconds (new minimum is 1    
+           second). (mturk)                                               
+                                                                          
+Changes from the released JK 1.2.17                                       
+  Native                                                                  
+    fix    Fix hanging jk status worker when certain attributes are being 
+           updated due to double locking. (rjung)                         
+    update Allow JkMount to behave like uriworkermap.properties by        
+           parsing pipe symbol as two directive marker. (mturk)           
+                                                                          
+Changes from the JK 1.2.16                                                
+  Native                                                                  
+    update Added simple rewrite capability for IIS. Although simple it    
+           will fulfill most needs. (mturk)                               
+    update Added RECOVER_ABORT_IF_CLIENTERROR recovery_option that closes 
+           the connection if client connection is broken during the       
+           request. (mturk)                                               
+    update Renamed cache_timeout directive to connection_pool_timeout.    
+           (mturk)                                                        
+    update Added connection_pool_minsize directive. (mturk)               
+    update Deprecate recycle_timeout directive. (mturk)                   
+    update Corrected some HTML syntax bugs in output of status worker.    
+           (rjung)                                                        
+    update Added the refresh=n parameter to the status worker. It will    
+           update the display every n seconds. (rjung)                    
+    update Balancer: Add attribute distance to balanced workers to        
+           express preferences between workers. (rjung)                   
+    update Balancer: Add attribute jvm_route to balanced workers to be    
+           able to use the same target in different balancers. (rjung)    
+    update Status: Add lb_mult to status. (rjung)                         
+    update Balancer: Make different balancing strategies work in a        
+           similar way (use lb_value, use decay during global             
+           maintenance, use integer factors for weights. (rjung)          
+    update Balancer: Improve locking. (rjung)                             
+    update Balancer: Workers start slower after recovering. (rjung)       
+    update Balancer: Make different balancing strategies work in a        
+           similar way (use lb_value, use decay during global             
+           maintenance, use integer factors lb_mult for weights). (rjung) 
+    update Balancer: Move recovery check to global maintenance. (rjung)   
+    update Balancer: Add global maintenance method, that is called in     
+           only one process. (rjung)                                      
+    update Extend our use of autoconf to find a 32Bit and a 64Bit         
+           unsigned type and their printf formats. (rjung)                
+    update Logging: piped loggers for JkLogFile and Apache 1.3. (rjung)   
+    update Logging: Add PID to log lines for each log level apart from    
+           REQUEST. (rjung)                                               
+    update Logging: flush buffered logs to keep lines in correct order.   
+           Output final newline together with log message. (rjung)        
+    update Reducing shm size. (rjung)                                     
+    update Only log removing of old worker, when we actually do it.       
+           (rjung)                                                        
+    fix    37469: Fix shared memory close for forked childs. The shared   
+           memory will be closed by the parent process. (mturk)           
+    fix    37332: Fix potential misuse of buffer length with snprintf     
+           functions. (mturk)                                             
+    fix    38859: Protect mod_jk against buggy or malicious AJP servers   
+           in the backend. Patch provided by Ruediger Pluem. (mturk)      
+    fix    38889: Use worker map sorting depending on the path elements,  
+           to comply with Servlet spec. Patch provided by Steve Revilak.  
+           (mturk)                                                        
+    update 36138: Added Busyness lb method. Patch provided by Chris       
+           Lamprecht. (mturk)                                             
+    fix    Fix pessimistic locking mode. The patch correctly handles the  
+           burst load, by syncing the access to the shared memory data.   
+           (mturk)                                                        
+    fix    38806: Reclycle worker even if it is disabled. This fixes      
+           hot-standby workers in error state. (mturk)                    
+    fix    37167: Allow building with BSD-ish like make. (mturk)          
+    fix    ISAPI plugin (isapi_redirect.dll) did not provide correct      
+           request data for IIS to include in the IIS log. (markt)",576000,160.0,-1,3,1,https://issues.redhat.com/browse/JBAPACHE-1
+JBLAB-176,"Sanbox machine maintenance
+Common maintenance on the sanbox machine.",540000,150.0,-1,2,37,https://issues.redhat.com/browse/JBLAB-176
+EXOJCR-1361,Profiling current patches to understand why we have some regression,529680,147.13333333333333,86400,1,18,https://issues.redhat.com/browse/EXOJCR-1361
+EXOJCR-1445,"TESTING: Regression during load testing on RestoreOwnNodeTest
+Detail: http://tests.exoplatform.org/JCR/1.14.0-GA/rev.4638/japex-reports/Versioning/oracle/RestoreOwnNodeTest/index.html",520200,144.5,144000,2,20,https://issues.redhat.com/browse/EXOJCR-1445
+SUREFIRE-1264,"Some tests can be lost when running in parallel with parameterized tests
+Hello,
+
+It appears some tests can be lost when using the parallel mode with parameterized tests. Here is a [small project|https://github.com/jderrien/surefire-junit-tests/tree/simple-1] I've used to try to reproduce the issue we have seen.
+
+This is not something that happens on every run, but it's quite frequent.
+
+With this loop, the problem should appear in less than 2 minutes, maybe on the first run when (un)lucky:
+{code}
+time while true; do mvn clean test > last.log ; tail -25 last.log ; if [ ""$(grep -c 'Tests run: 12' last.log)"" == ""0"" ]; then break; fi ; done
+{code}
+
+Normal run:
+{noformat}
+-------------------------------------------------------
+ T E S T S
+-------------------------------------------------------
+Running [p2]
+com.appnexus.viewability.core.surefireJunitTests.ATest.methodA1[p2] - p2 - sleeptime = 1 => start
+com.appnexus.viewability.core.surefireJunitTests.ATest.methodA1[p2] - p2 - sleeptime = 1 => stop
+com.appnexus.viewability.core.surefireJunitTests.ATest.methodA1[p1] - p1 - sleeptime = 2 => start
+com.appnexus.viewability.core.surefireJunitTests.ATest.methodA1[p1] - p1 - sleeptime = 2 => stop
+com.appnexus.viewability.core.surefireJunitTests.ATest.methodA1[p0] - p0 - sleeptime = 5 => start
+com.appnexus.viewability.core.surefireJunitTests.ATest.methodA1[p0] - p0 - sleeptime = 5 => stop
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.006 sec - in [p2]
+Running [p2]
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.011 sec - in [p2]
+
+Results :
+
+Tests run: 12, Failures: 0, Errors: 0, Skipped: 0
+{noformat}
+
+When tests have been lost (here one test lost according to the output):
+{noformat}
+-------------------------------------------------------
+ T E S T S
+-------------------------------------------------------
+Running [p2]
+com.appnexus.viewability.core.surefireJunitTests.ATest.methodA1[p0] - p0 - sleeptime = 5 => start
+com.appnexus.viewability.core.surefireJunitTests.ATest.methodA1[p2] - p2 - sleeptime = 1 => start
+com.appnexus.viewability.core.surefireJunitTests.ATest.methodA1[p1] - p1 - sleeptime = 2 => start
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 sec - in [p2]
+Running [p2]
+Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 sec - in [p2]
+
+Results :
+
+Tests run: 11, Failures: 0, Errors: 0, Skipped: 0
+{noformat}
+
+Note: there are 3 test classes and 18 tests on the [master branch|https://github.com/jderrien/surefire-junit-tests/tree/master] and it's even more frequent/easy to reproduce.",518400,144.0,-1,5,1,https://issues.apache.org/jira/browse/SUREFIRE-1264
+HIVE-5953,"SQL std auth - authorize grant/revoke on table
+User (or a role user belongs to ) should have grant privileges to be able to grant/revoke privileges for a user/role.",518400,144.0,432000,1,1,https://issues.apache.org/jira/browse/HIVE-5953
+JBESB-224,"ESB aware listeners
+We'll leave the old approach to listeners/actionprocessors in place until everything has been converted to the new approach. Ideally we would like to have all old code removed by the RC, but we need a realistic staging to the approach. Therefore, we will take 3 implementations (JMS, file and SQL) and make sure they are converted for the RC and used by the trailblazer. If there is time, we'll look at all of the others too.",518400,144.0,-1,3,5,https://issues.redhat.com/browse/JBESB-224
+RF-5768,"Real World Demo Application Tutorial Update for 3.3.1 release 
+Real World Demo Application Tutorial  should be updated",487800,135.5,432000,2,18,https://issues.redhat.com/browse/RF-5768
+EXOJCR-987,"Implement Lucene Indexing based on chunks
+There is study: http://wiki-int.exoplatform.org/display/exoproducts/Indexing+managed+by+chunks
+
+Implement the chunk approach with JBC in a dedicated branch, and compare the results of http://tests.exoplatform.org/JCR/1.14.0-CR1/rev.3100/japex-reports/AddNtFileWithMetadataTestCleanDBOracle/oracle/1/1.1/index.html in a cluster or a non cluster environment with what we currently have",482400,134.0,432000,3,19,https://issues.redhat.com/browse/EXOJCR-987
+JBTM-4,Ensure Distributed Test Framework (DTF) works with imported ArjunaCore,482400,134.0,-1,2,9,https://issues.redhat.com/browse/JBTM-4
+JBTM-1365,"Deploy REST-AT support as a JBossAS subsystem and module
+Currently a user of REST-AT needs to deploy the coordinator and also create a new module for the REST-AT client support. It would be a lot easier for developers if this was already deployed as part of AS7.
+
+I think the way to do this is to create a sub-system for the coordinator (like what we do for the XTS coordinator) and a module for the REST-AT libraries (again, similar to XTS).
+
+The subsystem would need to:
+
+* Bootstrap the coordinator. Currently bootstrapping occurs when the coordinator war is deployed. As there will be no war, the subsystem needs to take care of this bootstrapping.
+* Deploy the coordinator endpoint.
+
+The module would need to contain the REST-AT coordinator code and the client libraries.
+
+h3. Open Issues
+Need to check with the AS team to see if we add a new Subsystem or make do with an existing one. We can't start this work until this is resolved.",478740,132.98333333333332,432000,3,15,https://issues.redhat.com/browse/JBTM-1365
+JBNMAN-29,"Config File Tracking at SERVER level
+-          Monitor changes to configuration files and other supporting files for servers",468000,130.0,720000,7,6,https://issues.redhat.com/browse/JBNMAN-29
+EXOJCR-1471,"Check JCR Data Consistency
+After host crash with disk repair we need a tool to check if our JCR structures are correct.
+The Problem is that DB is very HUGE, it is more than 300GB, it is very difficult to backup, it takes an hour to do copy of this data.
+if possible, we need a way that may say if our current JCR is in a good state or we need restore from backup, 
+Restoring data from Backup may lead to loosing recent data which is left as our last choice.",450000,125.0,-1,2,6,https://issues.redhat.com/browse/EXOJCR-1471
+JBAS-1864,"IP address parameterization in testsuite
+Allow the testsuite to run completely against ${node0} instead of using localhost some of the time.
+
+The only place the host is set for the majority of the non-cluster tests is the testsuite/output/resources/jndi.properties file. This could be overriden based on the hostname property, and this could be used instead of the localhost binding for the tests target.
+
+This will also involve altering the various start-jboss macros in imports/server-config.xml to use node0 as the default IP to bind to.",446640,124.06666666666666,57600,1,19,https://issues.redhat.com/browse/JBAS-1864
+REEF-1763,"Replace interop call to StartHandlerOnNext() between Java/C# bridges
+Currently bridge communication from Java to C# is performed via managed C++ interop which is not supported on Linux. This is the first of a number of changes to replace all of the interop calls between Java and C# with Avro messages carried by the REEF Wake networking classes.",432000,120.0,604800,1,1,https://issues.apache.org/jira/browse/REEF-1763
+HBASE-13212,"Procedure V2 - master Create/Modify/Delete namespace
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the create/modify/delete namespace handlers with the procedure version.",432000,120.0,604800,2,1,https://issues.apache.org/jira/browse/HBASE-13212
+CASSANDRA-7072,"Allow better specification of rack properties file
+Currently the SnitchProperties class loads the properties file via the classloader, this causes problems in our test environment where we use an embedded cassandra for testing and cannot specify what file/where from to load it.
+We will extend the functionality to support loading like the cassandra.yaml file is supported, via the System.properties map.",432000,120.0,259200,7,1,https://issues.apache.org/jira/browse/CASSANDRA-7072
+RIFTSAW-10,"New integration layer to support JAX-WS (native, cxf, metro)
+Provide a new integration layer to replace the existing Axis2/JBI implementations with a more general framework that can support a number of JAX-WS stacks.",432000,120.0,576000,8,2,https://issues.redhat.com/browse/RIFTSAW-10
+JBTM-32,"Preliminary work on supporting WS-Addressing Candidate Recommendation
+Look at a POC on supporting the August 2005 Candidate Recommendation of WS-Addressing. Make sure it is interoperable too.
+
+Donate any interoperability test harness to JBossWS work.",432000,120.0,-1,3,2,https://issues.redhat.com/browse/JBTM-32
+JBNMAN-270,"JBoss 4.0.2 Upgrade
+Upgrade the HQ Engine to use JBoss 4.0.2",432000,120.0,432000,2,2,https://issues.redhat.com/browse/JBNMAN-270
+JBNMAN-176,"support monitoring JBoss 3.x and 4.x on same agent platform
+Based on conversations/comments from some internal JBoss consultants, we need to fix the problem that restricts the ability for the agent to be able to monitor/manage JBoss installs of different versions (3.x and 4.x).  Today, you can only have the agent monitor one or the other, you cannot have an agent access different versions of JBoss (and presumably, this could be a problem for any Java app with different class requirements).
+
+The issue is usually the fact that the JMX versions are different between the 3.x and 4.x JBoss installs.
+
+Some of our customers run multiple versions on the same boxes (e.g. a beefy server may host department A's JBoss 3.x application and department B's JBoss 4.x application, as an example).  Or for testing/staging/QA machines, multiple JBoss instances of differing versions may be installed.  These are situations our consultants have already seen in the field.
+
+I don't know what type of effort it would take to fix this.  Clearly, the problem does not reside in the server code - its in the agent code since it is the thing that actually communicates with the JBoss instances.  The solution may involve either:
+
+a) playing games with classloaders so each JBoss instance gets associated with its own classloader in the agent
+
+or
+
+b) maybe consider running MULTIPLE agents on a box - one configured to monitor all JBoss 4.x instances and another to monitor JBoss 3.x instances (this would require the box to be multi-homed - since each agent would need its own IP that the server would communicate with).",432000,120.0,-1,6,1,https://issues.redhat.com/browse/JBNMAN-176
+JBESB-95,Add unit tests for common,432000,120.0,-1,3,2,https://issues.redhat.com/browse/JBESB-95
+JBAPACHE-6,Release Tomcat Native 1.1.4,432000,120.0,432000,2,1,https://issues.redhat.com/browse/JBAPACHE-6
+JBAPACHE-5,"Work on Httpd 2.2.4
+Work on the next release of the Apache Httpd server.",432000,120.0,576000,2,1,https://issues.redhat.com/browse/JBAPACHE-5
+SJC-98,"Refactor internals to support a model-driven approach and decouple parsing
+In order to facilitate SJC-87, we'll need to move to ASM.  First, separate out bean definition reading from @Configuration class parsing.  First step should be to create a ReflectiveConfigurationParser and eliminate the old ConfigurationProcessor approach.  Once this is done, then an AsmConfigurationParser can be developed and swapped in.",432000,120.0,-1,3,1,https://jira.spring.io/browse/SJC-98
+JGRP-5,Conversion of Externalizable to Streamable,432000,120.0,432000,2,1,https://issues.redhat.com/browse/JGRP-5
+JBCACHE-7,"PojoCache benchmark and performance tuning
+Test large amounts of data: should be handled by CacheLoader plus
+  eviction policies",432000,120.0,864000,7,1,https://issues.redhat.com/browse/JBCACHE-7
+JBAS-2580,"Need ability to update MBeans using deployment service
+Currently, the deployment service provides the capbility of creating new MBeans. The administration console project requires the ability to update existing MBeans, for example, for doing things such as modifying the properties of the MBeans that make up the messaging service.",417600,116.0,-1,7,5,https://issues.redhat.com/browse/JBAS-2580
+WFKDOC-22,"Create an Installation Guide for WFK 2.5
+See JBDS Installation Guide for ideas.
+
+Table of contents (PressGang spec 22623)
+* About Red Hat JBoss Web Framework Kit (use and elaborate [28512])
+* System Requirements (probably having maven installed)
+* Install JBoss Web Framework Kit (add text that all items of WFK are installed separately)
+** Install the Component Frameworks
+** Install the Examples (need to install additional 'frameworks in tested examples', e.g. Bootstrap?)
+** Install the Quickstarts
+* Upgrade from Previous Versions of JBoss Web Framework Kit
+** [Upgrade from JBoss Web Framework Kit 1.x  - not needed if no different from upgrading from 2.4]
+** Upgrade from JBoss Web Framework Kit 2.4 (may just be uninstall and reinstall - don't know if can nicely install one on top of other)
+* Uninstall JBoss Web Framework Kit
+** Uninstall the Component Frameworks
+** Uninstall the Examples
+** Uninstall the Quickstarts
+* Appendix: Maven (state maven available with JBDS but may want to solely install Maven)
+** Install Maven",403200,112.0,162000,9,3,https://issues.redhat.com/browse/WFKDOC-22
+JBPM-4664,"jBPM UI Requirements From Maitai Team
+Some UI requirements from Maitai team.
+1 improve process definiton list page
+2 improve process instance list page
+3 improve task list page.
+Details information refer to : https://mojo.redhat.com/docs/DOC-1018235",403200,112.0,-1,1,6,https://issues.redhat.com/browse/JBPM-4664
+RF-5658,"Forums revision for RF docs release 3.3.1
+Look through forum post, update the documentation according to users requests, remarks, wishes",403200,112.0,288000,1,1,https://issues.redhat.com/browse/RF-5658
+JBNMAN-31,"Custom Inventory Properties
+Add specialized inventory properties into the inventory model",403200,112.0,576000,6,4,https://issues.redhat.com/browse/JBNMAN-31
+JBESB-4,Formulate initial architectural design document,403200,112.0,-1,2,1,https://issues.redhat.com/browse/JBESB-4
+MARMOTTA-23,"Move Linked Data Caching to a LMF independent component
+The Linked Data Caching implementation is no longer working with the current triple store implementation, because it requires to persist entities with references to the RDF model (resource, triples), but the new KiWi triple store does not use Hibernate.
+
+The whole component should therefore be made independent of the LMF and KiWi, and work with any Sesame repository. It is therefore necessary to store its information (CacheEntry, Endpoints) separately.",393960,109.43333333333334,-1,1,1,https://issues.apache.org/jira/browse/MARMOTTA-23
+BPEL-43,"bpel activities xml parsing
+Perform xml - to graph translation by representing bpel activities as jbpm nodes. WS-BPEL 2.0 defines the following activities:
+
+Basic Activities:
+-receive, reply, invoke, assign, wait, scope, throw, rethrow, exit, compensate, empty
+
+Structured Activities:
+-sequence, switch, while, pick, flow",374400,104.0,288000,3,3,https://issues.redhat.com/browse/BPEL-43
+JBESB-174,"Integrate EPR
+We now have EPRs in the code, but nothing uses them yet. Change the code (and the trailblazer) so that EPRs are used.",367200,102.0,-1,2,9,https://issues.redhat.com/browse/JBESB-174
+JBPORTAL-221,Post attachments,365400,101.5,-1,4,13,https://issues.redhat.com/browse/JBPORTAL-221
+JENA-480,"Unify HTTP usage and authentication mechanisms in ARQ
+Currently ARQ uses a mixture of HttpClient and HttpURLConnection to perform various HTTP operations e.g. SPARQL Queries, SPARQL Updates and SPARQL Graph Store Protocol.
+
+This has the effect of making the code somewhat awkward to maintain and makes certain operations like authentication more complex than they need to be because different parts of the system support different modes of authentication.
+
+For example currently SPARQL queries only support Basic Auth and they always pre-authenticate so they cannot do proxy auth or use any other kind of auth method.  On the other hand SPARQL updates use HttpClient which is capable of performing Basic, Digest, NTLM, SPNEGO and Kerberos for both normal and proxy auth but is never pre-authenticates.
+
+This task proposes unifying all HTTP operations in ARQ to use Apache HttpClient since it is more flexible and introducing a more extensible framework for doing authentication.
+
+In terms of HTTP unification we need to convert the following:
+- HttpQuery should use HttpClient
+- LocatorURL should use HttpClient
+
+In terms of HTTP Authentication my idea is as follows, introduce a new interface HttpAuthenticator which provides an apply(AbstractHttpClient client, URI target) method.  All systems that may permit HTTP auth will allow use of an authenticator, providing a generic interface for authenticators will allow us to introduce authenticators for other auth schemes e.g. form based logins.
+
+We can also provide authenticators that leverage existing mechanisms e.g. storing credentials in a service context which would be used by default.  Existing methods that accept username and password would use simpler authenticators.",363600,101.0,259200,4,2,https://issues.apache.org/jira/browse/JENA-480
+EXOJCR-1104,"Propose a re-indexing mechanism for RDBMS
+All our customers configure the JCR to use a RDBMS with or without a FS for the Value Storage, so the idea would be to propose a special procedure for them that will be much faster than what we currently propose that needs to visit all the nodes of all the workspace which will be very slow in case of a big workspace. It is critical for our customers to propose reliable and fast way to re-index a workspace. So we need to implement a special way to re-index a workspace for RSBMS. 
+
+The Idea would be to launch a complex query to get all the nodes and their properties of a given workspace at the same time (like FIND_NODES_BY_PARENTID_CQ_QUERY but for all the nodes of the workspace and all their properties). A good way to parse the result, would be to load all the properties in a special NodeData type in order to avoid getting any property from the database and offer the Node to an Indexing Queue (a BlockingQueue) that will be processed concurrently by a pool of threads. Once all the nodes have been indexed, the thread pool will be destroyed.",352800,98.0,172800,1,12,https://issues.redhat.com/browse/EXOJCR-1104
+EXOJCR-1795,"Optimize the best we can the size of the changes log
+It appears that the changes log are not optimized which has for consequences to make more db changes than what is really needed for example:
+{code}
+node.setProperty(""a"", ""x"");
+node.setProperty(""a"", ""y"");
+node.setProperty(""a"", ""z"");
+{code}
+This is seen as 3 updates instead of only the last one
+Another example:
+{code}
+node.setProperty(""a"", ""x"");
+node.setProperty(""a"", null);
+node.setProperty(""a"", ""z"");
+{code}
+This is seen as an update, a delete and a add but it could be seen as an update (the last one)
+Another example:
+{code}
+Node node = root.addNode(""xxx"");
+...
+node.remove();
+...
+session.save();
+{code}
+In this case we add and remove the node in the same tx, we should simply remove it and its children from the changes log.
+
+So the goal of this task is to optimize the changes log size in order to ensure that we will apply to the db the minimum amount of operations.",351000,97.5,57600,9,14,https://issues.redhat.com/browse/EXOJCR-1795
+JBNMAN-6,"Policy based alerting
+Pre-define alerts based on resource types",349200,97.0,864000,4,2,https://issues.redhat.com/browse/JBNMAN-6
+AMBARI-22814,"Add different options of component name display
+The ams_collector should show up as “AMS: Metrics Collector”, and hdfs_namenode should show up as “HDFS: NameNode” - the mapping should be mutable, but we should show it everywhere, and we should have a long name “Service: Component” and a short name “Component”
+
+Example:
+Log Feeder: hdfs_namenode
+Long Name: HDFS: NameNode
+Short Name: NameNode
+Abbreviation: NN",348000,96.66666666666667,604800,2,6,https://issues.apache.org/jira/browse/AMBARI-22814
+ATLAS-1818,"Performance of Basic Search that Uses indexQuery Takes Long Time to Fetch Results
+h3. Background
+An environment that is setup with 100K hive_tables each with 84 columns.
+
+The basic search with query parameter specified is executed. Results take 75 secs to appear.
+
+h3. Analysis & Findings
+Similar test was performed with smaller data set (200 hive_tables each with 81 columns) resulted in less than ideal performance.
+
+Atlas Basic Search API uses _graph.indexQuery_ for performing search. This uses _Solr_ for doing the search.
+
+There are 2 aspects that affect performance:
+* Solr's default for returning max query set when no limit is specified is 100K. In the test scenario, this is returning entire result set.
+* Once result set is returned, _EntityDiscoveryService.searchUsingBasicQuery_ does a sequential scan to filter data relevant to the query. This operation is proportional to size of the result set. 
+
+h3. Solution
+Following changes will improve performance:
+* Solr's max result set property is governed by _atlas.graph.index.search.max-result-set-size_. It will make sense to set this to a lower number.
+* Modify Solr's configuration _solrconfig.xml_ to use _FastLRUCache_.
+* Modify _EntityDiscoveryService.searchUsingBasicQuery_ to form a query that takes additional parameters.",345600,96.0,432000,4,1,https://issues.apache.org/jira/browse/ATLAS-1818
+SLIDER-149,"Support a YARN service registry
+YARN-913 proposes a YARN-wide service registry; we must integrate with this as it is implemented.",345600,96.0,-1,6,1,https://issues.apache.org/jira/browse/SLIDER-149
+MAILBOX-103,"Design and implement Distributed UID generation
+Context: IMAP4rev1 (RFC3501 requires that every message is identified by a stable 32-bit Unique Identifier (UID) assigned in incremental sequence. This is now achieved in James IMAP subproject (http://james.apache.org/imap) with a UidProvider interface implemented in memory. This implementation does not allow distributed working of the solution.
+
+Task: A DistributedUidProvider must be designed. The design can rely on a distributed memory cache such as hazelcast , or any other solution (hadoop, hbase, cassandra,...), and implemented.
+
+Mentor: eric at apache dot org
+
+Complexity: medium",345600,96.0,-1,3,1,https://issues.apache.org/jira/browse/MAILBOX-103
+HIVE-3391,"Keep the original query in HiveDriverRunHookContextImpl
+It'd be useful to have access to the original query in hooks. The hook that's executed first is HiveDriverRunHook, let's add it there.",345600,96.0,259200,1,1,https://issues.apache.org/jira/browse/HIVE-3391
+FLEX-33166,"Mobile TextInput with native StageTextInput cannot be included in scrollable forms 
+We should be able to configure a text field which only accepts numerical input to call up the numeric pad. However, the skinclasses for the textfield that can call up the number pad will not scroll--If you try to use the skinclass that can call the softkey number pad in a scrollable container, the textfield scrolls away from its text.",345600,96.0,2203200,5,1,https://issues.apache.org/jira/browse/FLEX-33166
+COUCHDB-1998,Scripts and docs to boot dev cluster,345600,96.0,-1,5,1,https://issues.apache.org/jira/browse/COUCHDB-1998
+MCHANGES-26,"Allow user to create custom velocity template for announcement
+Allow users to create their customed template to be generated for announcement.",345600,96.0,172800,3,1,https://issues.apache.org/jira/browse/MCHANGES-26
+BLACKTIE-398,"Make the default communication with the transaction manager over REST-TX
+Will require updates to scripts/hudson/blacktie.sh|bat to make sure rts is installed",338400,94.0,288000,1,9,https://issues.redhat.com/browse/BLACKTIE-398
+JBESB-54,"Implement ESB Example Scenario in JIRA Task JBESB-41
+Implement the scenario as described in JIRA task JBESB-41",338400,94.0,-1,1,3,https://issues.redhat.com/browse/JBESB-54
+AMBARI-24018,"Log Search component log url does not work on Ambari web UI
+on ambari-web, if you clinck on the Hosts -> select one host -> Logs, you can see the component list log, and if you click on Open In Log Search, it navigates you to logsearch UI with proper hash additions.
+
+But if you click on the log itself, there is an another Open in LogSearch link there, that one uses the old query parameters.",330120,91.7,172800,2,5,https://issues.apache.org/jira/browse/AMBARI-24018
+EXOJCR-1887,Upgrade to lucene 3.6,324000,90.0,115200,9,8,https://issues.redhat.com/browse/EXOJCR-1887
+JBPORTAL-266,"Slide store based on hibernate
+the file based implementation of the Slide store are not good.
+the jdbc one is better but lacks crucial features as it uses JDBC :
+
+- poor design
+- does not integrate well with connection pooling
+- does not integrate well with all DB
+
+I propose to do an impl based on hibernate that would solve the issues.",316800,88.0,288000,2,5,https://issues.redhat.com/browse/JBPORTAL-266
+JBMAIL-62,"Bench/Profile/Performance for M5
+Master issue for benchmarking and profiling activities for the M5 release.  We have no specific goals ATM but want to capture load information among other things.",316800,88.0,-1,7,2,
+BEAM-4302,"Fix to dependency hell
+# For Java, a daily Jenkins test to compare version of all Beam dependencies to the latest version available in Maven Central.
+ # For Python, a daily Jenkins test to compare versions of all Beam dependencies to the latest version available in PyPI.",315600,87.66666666666667,-1,1,537,https://issues.apache.org/jira/browse/BEAM-4302
+EXOJCR-747,"Make Backup restore easier
+Original Issue: http://jira.exoplatform.org/browse/JCR-1054
+
+In JCR 1.10.3, Backup Management is described here : http://wiki.exoplatform.org/xwiki/bin/view/JCR/Backup+service
+
+Below are my feelings about it after working with it for Generali customer.
+
+Restoration over an existing workspace requires to delete data manually.
+This should be managed by the service itself. I don't think leaving part of the procedure to manual work is acceptable.
+
+If it not possible technically to do this by BackupManager himself (which I doubt), maybe we need to create an external tool handle the restore process fully (ie include drop db/fs data).
+
+Restoration of system workspace is even worse because it requires to modify JCR configuration (set BackupWorkspaceInitializer).
+In the past, there has been complaints because there was a need to modify configurations to enable clustering.
+
+I fear we meet the same kind of concerns with the backup service. 
+Backup is a must-have feature for EE, but our current implementaiton is not fully enteprise ready.
+
+Please consider making backup more straightforward.",313200,87.0,201600,9,10,https://issues.redhat.com/browse/EXOJCR-747
+JBLAB-780,"Implement Edit Mode For Project Info
+Edit mode in project info portlet should provide GUI for project leads to define main project attributes.",304200,84.5,-1,1,22,https://issues.redhat.com/browse/JBLAB-780

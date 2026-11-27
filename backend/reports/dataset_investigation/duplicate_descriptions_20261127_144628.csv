@@ -1,0 +1,72 @@
+normalized_text,records,unique_efforts,min_effort,median_effort,max_effort,example_id,description,effort_spread
+adapt new metadata api,2,1,7200,7200.0,7200,DATAMONGO-47,Adapt new metadata API,0
+back-end,2,1,1200,1200.0,1200,DLAB-453,Back-end,0
+create factorybean,2,2,3600,5400.0,7200,SLICE-52,Create FactoryBean,3600
+create sample application,4,3,1800,2700.0,14400,SLICE-19,Create sample application,12600
+"ensure urls to ambari server resources are valid ensure urls to ambari server resources are valid. for example, fix urls like {noformat} http://ambari_server_host:8080/resources//dbconnectionverification.jar {noformat} to {noformat} http://ambari_server_host:8080/resources/dbconnectionverification.jar {noformat}",2,2,2400,3900.0,5400,AMBARI-23663,"Ensure URLs to Ambari server resources are valid
+Ensure URLs to Ambari server resources are valid.  For example, fix URLs like 
+{noformat}
+http://ambari_server_host:8080/resources//DBConnectionVerification.jar
+{noformat}
+To
+{noformat}
+http://ambari_server_host:8080/resources/DBConnectionVerification.jar
+{noformat}",3000
+"fix the blocker/critical violations and the easiest major ones raised by exo quality level 1.2 new rules have been added by ""exo quality level 1.2"" which raised a lot of new violations, the goal of this task is to fix all the blocker/critical violations and the easiest major ones. the violations of type *empty catch block* should be fixed by adding a code of type: {code} if (log.istraceenabled()) { log.trace(""an exception occurred: "" + e.getmessage()); } {code} the violations of type *avoid catching throwable* should be fixed by catching the corresponding exception instead or adding {{//nosonar}} if it is not possible the violations of type *proper logger* and *logger is not static final* should be fixed only by making the logger {{private static final}} when it is possible or at worse {{protected static final}}, it also means that the name of the logger must be in capital letters to follow the naming convention about the static variables. please note that i'm aware that some violations will be due to the fact that we don't use the name of the class as name of the logger, don't do anything for these violations or add {{//nosonar}} the violations of type *avoid throwing null pointer exception* should be fixed most of the time by renaming {{nullpointerexception}} with {{illegalargumentexception}} the violations of type *illegal throws* should be fixed by removing {{runtimeexception}} from any method signature and replacing {{throwable}} by exception when it is possible the violations of type *correctness - method throws alternative exception from catch block without history [fb-contrib]* that are due to privileged blocks should be fixed simply by adding the tag {{//nosonar}} the violations of type *avoid catching npe* should be fixed by checking the parameters the violations of type *use correct exception logging* should be fixed by replacing {{log.xxxx(ex)}} with {{log.xxxx(""an exception occured: "" + ex.getmessage())}} or something like {{log.warn(""gettitle failed: "" + e)}} with {{log.warn(""gettitle failed: "" + e.getmessage())}} all other use cases or rules not described above should be ignored at least in the context of this task",2,2,79200,118800.0,158400,EXOJCR-1760,"Fix the Blocker/Critical violations and the easiest Major ones raised by eXo Quality Level 1.2
+New rules have been added by ""eXo Quality Level 1.2"" which raised a lot of new violations, the goal of this task is to fix all the Blocker/Critical violations and the easiest Major ones.
+
+The violations of type *Empty Catch Block* should be fixed by adding a code of type:
+{code}
+if (LOG.isTraceEnabled())
+{
+    LOG.trace(""An exception occurred: "" + e.getMessage());
+}   
+{code}
+
+The violations of type *Avoid Catching Throwable* should be fixed by catching the corresponding exception instead or adding {{//NOSONAR}} if it is not possible
+
+The violations of type *Proper Logger* and *Logger Is Not Static Final* should be fixed only by making the logger {{private static final}} when it is possible or at worse {{protected static final}}, it also means that the name of the logger must be in capital letters to follow the naming convention about the static variables. Please note that I'm aware that some violations will be due to the fact that we don't use the name of the class as name of the logger, don't do anything for these violations or add {{//NOSONAR}}
+
+The violations of type *Avoid Throwing Null Pointer Exception* should be fixed most of the time by renaming {{NullPointerException}} with {{IllegalArgumentException}}
+
+The violations of type *Illegal Throws* should be fixed by removing {{RuntimeException}} from any method signature and replacing {{Throwable}} by Exception when it is possible
+
+The violations of type *Correctness - Method throws alternative exception from catch block without history [fb-contrib]* that are due to privileged blocks should be fixed simply by adding the tag {{//NOSONAR}}
+
+The violations of type *Avoid Catching NPE* should be fixed by checking the parameters
+
+The violations of type *Use Correct Exception Logging* should be fixed by replacing {{LOG.xxxx(ex)}} with {{LOG.xxxx(""An exception occured: "" + ex.getMessage())}} or something like {{log.warn(""getTitle failed: "" + e)}} with {{log.warn(""getTitle failed: "" + e.getMessage())}}
+
+All other use cases or rules not described above should be ignored at least in the context of this task",79200
+front-end,2,1,1200,1200.0,1200,DLAB-572,Front-end,0
+implement docker images,2,2,18600,52500.0,86400,ENTMQBR-2102,Implement Docker images,67800
+implementation,2,2,86400,126000.0,165600,EXOJCR-1452,Implementation,79200
+"move the description of the mojo from @description to the top of the class's comment block maven gets the description of the mojo from the comment block of the class instead of the @description javadoc tag. the site generated therefore either has ""no description."" or an incomplete description of the mojo.",7,1,900,900.0,900,SUREFIRE-154,"Move the description of the mojo from @description to the top of the class's comment block
+Maven gets the description of the mojo from the comment block of the class instead of the @description javadoc tag. The site generated therefore either has ""No description."" or an incomplete description of the mojo.",0
+"pdf version building problem. fop version should be changed in all poms of all guides. change the version of fop in all guide, check that version is built correctly.",2,2,3600,5400.0,7200,RF-6780,"PDF version building problem. FOP version should be changed in all poms of all guides.
+Change the version of fop in all guide, check that version is built correctly.",3600
+review and revise plugin documentation,7,7,36900,52200.0,111600,MSOURCES-9,Review and revise plugin documentation,74700
+review plugin documentation,13,12,7200,61200.0,135000,SUREFIRE-280,Review Plugin Documentation,127800
+update documentation,2,2,28800,43200.0,57600,EXOJCR-1807,Update documentation,28800
+update the snap package descriptor files we have new hi-res frame images use the 512x512 one for the icon update the version number in the snapcraft.yaml and the netbeans.desktop files in order to have the best out of the box experience add the following options to netbeans.conf: -j-djdk.gtk.version=2.2 -j-dawt.usesystemaafontsettings=on -j-dplugin.manager.install.global=false,2,2,1200,2700.0,4200,NETBEANS-2067,"Update the Snap package descriptor files
+We have new hi-res frame images use the 512x512 one for the icon
+
+Update the version number in the snapcraft.yaml and the netbeans.desktop files
+
+In order to have the best out of the box experience add the following options to netbeans.conf:
+
+-J-Djdk.gtk.version=2.2 -J-Dawt.useSystemAAFontSettings=on -J-Dplugin.manager.install.global=false",3000
+upgrade plexus-utils 3.2.0,3,2,600,1200.0,1200,MSHARED-809,Upgrade plexus-utils 3.2.0,600
+upgrade to arquillian 1.0.3.final,2,1,7200,7200.0,7200,PBR-445,Upgrade to Arquillian 1.0.3.Final,0
+user get stuck between steps if api returns empty version_definitions array in install wizard when user goes to step1 api request to load version definitions is sent. sometimes this request returns empty array and ui is not showing any error and just shows empty page.,2,2,1800,2100.0,2400,AMBARI-24586,"User get stuck between steps if API returns empty version_definitions array
+In Install Wizard when user goes to step1 API request to load version definitions is sent. Sometimes this request returns empty array and UI is not showing any error and just shows empty page.",600
+"userview userview this view simply must display all information about user. it is accessible from many views where it is possible to find a nickname link of user. in a clear table it should show: - name, surname,communicators,www, joindate, location, e-mail, interests, occupation, number of posts - link to home view of forums - jumpbox at the bottom of the page",2,2,2700,5850.0,9000,JBFORUMS-82,"UserView
+UserView
+
+This view simply must display all information about user. It is accessible from many views where it is possible to find a nickname link of user.
+
+In a clear table it should show:
+- name, surname,communicators,www, joindate, location, e-mail, interests, occupation, number of posts
+- link to home view of Forums
+- jumpbox at the bottom of the page",6300
+wip,2,2,25200,26100.0,27000,CARBONDATA-3271,WIP,1800

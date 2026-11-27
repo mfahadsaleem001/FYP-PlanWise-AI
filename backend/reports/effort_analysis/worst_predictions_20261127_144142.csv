@@ -1,0 +1,126 @@
+id,project_group,corpus,normalized_text,actual_hours,predicted_hours,absolute_error_hours,percentage_error,effort_range
+HBASE-13209,HBASE,"Procedure V2 - master Add/Modify/Delete Column Family
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the add/modify/delete handlers with the procedure version.","procedure v2 - master add/modify/delete column family master side, part of hbase-12439 starts up the procedure executor on the master and replaces the add/modify/delete handlers with the procedure version.",384.0,2.1306391509228493,381.86936084907717,99.44514605444718,100+ hours
+EAGLE-925,EAGLE,"Eagle Docker Image for v0.5
+As we do a lot of refactor for v0.5 so we need to create a new Eagle Docker for v0.5, referring to https://github.com/apache/eagle/tree/branch-0.4/eagle-external/eagle-docker which is out of date.","eagle docker image for v0.5 as we do a lot of refactor for v0.5 so we need to create a new eagle docker for v0.5, referring to https://github.com/apache/eagle/tree/branch-0.4/eagle-external/eagle-docker which is out of date.",328.0,1.2578790774741075,326.7421209225259,99.61650028125788,100+ hours
+HBASE-13211,HBASE,"Procedure V2 - master Enable/Disable table
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the enable/disable table handlers with the procedure version.","procedure v2 - master enable/disable table master side, part of hbase-12439 starts up the procedure executor on the master and replaces the enable/disable table handlers with the procedure version.",216.0,1.4067963832130959,214.5932036167869,99.34870537814207,100+ hours
+ENTMQBR-2111,ENTMQBR,Customer Bug Task 2,customer bug task 2,172.1,2.883821332012671,169.21617866798732,98.32433391515823,100+ hours
+ROCKETMQ-174,ROCKETMQ,"Spelling Fix
+Existing code base contains many spelling issues, this is to fix them.","spelling fix existing code base contains many spelling issues, this is to fix them.",168.0,1.269290788683692,166.7307092113163,99.24446976864067,100+ hours
+HBASE-13210,HBASE,"Procedure V2 - master Modify table
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the modify table handlers with the procedure version.","procedure v2 - master modify table master side, part of hbase-12439 starts up the procedure executor on the master and replaces the modify table handlers with the procedure version.",168.0,2.1348270264825184,165.86517297351747,98.72926962709373,100+ hours
+SOA-1,SOA,"All samples should  run in a test harnass as part of the integration build
+The Quickstarts are the real integration tests. The QSs/test dir has a test framework that was able to run most of the QSs. The current
+build updates seem to have broken that. We should update it and add it to the integration build.",all samples should run in a test harnass as part of the integration build the quickstarts are the real integration tests. the qss/test dir has a test framework that was able to run most of the qss. the current build updates seem to have broken that. we should update it and add it to the integration build.,168.0,3.015279063696796,164.9847209363032,98.20519103351381,100+ hours
+JBNMAN-29,JBNMAN,"Config File Tracking at SERVER level
+-          Monitor changes to configuration files and other supporting files for servers",config file tracking at server level - monitor changes to configuration files and other supporting files for servers,130.0,3.0826614708872953,126.9173385291127,97.62872194547131,100+ hours
+JBAS-1864,JBAS,"IP address parameterization in testsuite
+Allow the testsuite to run completely against ${node0} instead of using localhost some of the time.
+
+The only place the host is set for the majority of the non-cluster tests is the testsuite/output/resources/jndi.properties file. This could be overriden based on the hostname property, and this could be used instead of the localhost binding for the tests target.
+
+This will also involve altering the various start-jboss macros in imports/server-config.xml to use node0 as the default IP to bind to.","ip address parameterization in testsuite allow the testsuite to run completely against ${node0} instead of using localhost some of the time. the only place the host is set for the majority of the non-cluster tests is the testsuite/output/resources/jndi.properties file. this could be overriden based on the hostname property, and this could be used instead of the localhost binding for the tests target. this will also involve altering the various start-jboss macros in imports/server-config.xml to use node0 as the default ip to bind to.",124.06666666666666,3.2546105315219354,120.81205613514473,97.37672445068087,100+ hours
+HBASE-13212,HBASE,"Procedure V2 - master Create/Modify/Delete namespace
+master side, part of HBASE-12439
+starts up the procedure executor on the master
+and replaces the create/modify/delete namespace handlers with the procedure version.","procedure v2 - master create/modify/delete namespace master side, part of hbase-12439 starts up the procedure executor on the master and replaces the create/modify/delete namespace handlers with the procedure version.",120.0,2.8894735388981165,117.11052646110188,97.59210538425157,100+ hours
+JBNMAN-270,JBNMAN,"JBoss 4.0.2 Upgrade
+Upgrade the HQ Engine to use JBoss 4.0.2",jboss 4.0.2 upgrade upgrade the hq engine to use jboss 4.0.2,120.0,4.706631578331063,115.29336842166893,96.07780701805744,100+ hours
+JBNMAN-176,JBNMAN,"support monitoring JBoss 3.x and 4.x on same agent platform
+Based on conversations/comments from some internal JBoss consultants, we need to fix the problem that restricts the ability for the agent to be able to monitor/manage JBoss installs of different versions (3.x and 4.x).  Today, you can only have the agent monitor one or the other, you cannot have an agent access different versions of JBoss (and presumably, this could be a problem for any Java app with different class requirements).
+
+The issue is usually the fact that the JMX versions are different between the 3.x and 4.x JBoss installs.
+
+Some of our customers run multiple versions on the same boxes (e.g. a beefy server may host department A's JBoss 3.x application and department B's JBoss 4.x application, as an example).  Or for testing/staging/QA machines, multiple JBoss instances of differing versions may be installed.  These are situations our consultants have already seen in the field.
+
+I don't know what type of effort it would take to fix this.  Clearly, the problem does not reside in the server code - its in the agent code since it is the thing that actually communicates with the JBoss instances.  The solution may involve either:
+
+a) playing games with classloaders so each JBoss instance gets associated with its own classloader in the agent
+
+or
+
+b) maybe consider running MULTIPLE agents on a box - one configured to monitor all JBoss 4.x instances and another to monitor JBoss 3.x instances (this would require the box to be multi-homed - since each agent would need its own IP that the server would communicate with).","support monitoring jboss 3.x and 4.x on same agent platform based on conversations/comments from some internal jboss consultants, we need to fix the problem that restricts the ability for the agent to be able to monitor/manage jboss installs of different versions (3.x and 4.x). today, you can only have the agent monitor one or the other, you cannot have an agent access different versions of jboss (and presumably, this could be a problem for any java app with different class requirements). the issue is usually the fact that the jmx versions are different between the 3.x and 4.x jboss installs. some of our customers run multiple versions on the same boxes (e.g. a beefy server may host department a's jboss 3.x application and department b's jboss 4.x application, as an example). or for testing/staging/qa machines, multiple jboss instances of differing versions may be installed. these are situations our consultants have already seen in the field. i don't know what type of effort it would take to fix this. clearly, the problem does not reside in the server code - its in the agent code since it is the thing that actually communicates with the jboss instances. the solution may involve either: a) playing games with classloaders so each jboss instance gets associated with its own classloader in the agent or b) maybe consider running multiple agents on a box - one configured to monitor all jboss 4.x instances and another to monitor jboss 3.x instances (this would require the box to be multi-homed - since each agent would need its own ip that the server would communicate with).",120.0,5.514857186823992,114.48514281317601,95.40428567764667,100+ hours
+JBAS-2580,JBAS,"Need ability to update MBeans using deployment service
+Currently, the deployment service provides the capbility of creating new MBeans. The administration console project requires the ability to update existing MBeans, for example, for doing things such as modifying the properties of the MBeans that make up the messaging service.","need ability to update mbeans using deployment service currently, the deployment service provides the capbility of creating new mbeans. the administration console project requires the ability to update existing mbeans, for example, for doing things such as modifying the properties of the mbeans that make up the messaging service.",116.0,5.0919677082189985,110.908032291781,95.61037266532844,100+ hours
+JBNMAN-31,JBNMAN,"Custom Inventory Properties
+Add specialized inventory properties into the inventory model",custom inventory properties add specialized inventory properties into the inventory model,112.0,1.8802215780282117,110.11977842197179,98.32123073390339,100+ hours
+JBPORTAL-221,JBPORTAL,Post attachments,post attachments,101.5,1.9206415986159149,99.57935840138408,98.10774226737348,100+ hours
+JBNMAN-6,JBNMAN,"Policy based alerting
+Pre-define alerts based on resource types",policy based alerting pre-define alerts based on resource types,97.0,2.5932203953631006,94.4067796046369,97.3265769119968,20-100 hours
+FLEX-33166,FLEX,"Mobile TextInput with native StageTextInput cannot be included in scrollable forms 
+We should be able to configure a text field which only accepts numerical input to call up the numeric pad. However, the skinclasses for the textfield that can call up the number pad will not scroll--If you try to use the skinclass that can call the softkey number pad in a scrollable container, the textfield scrolls away from its text.","mobile textinput with native stagetextinput cannot be included in scrollable forms we should be able to configure a text field which only accepts numerical input to call up the numeric pad. however, the skinclasses for the textfield that can call up the number pad will not scroll--if you try to use the skinclass that can call the softkey number pad in a scrollable container, the textfield scrolls away from its text.",96.0,2.353296248589292,93.64670375141071,97.54864974105283,20-100 hours
+BLACKTIE-398,BLACKTIE,"Make the default communication with the transaction manager over REST-TX
+Will require updates to scripts/hudson/blacktie.sh|bat to make sure rts is installed",make the default communication with the transaction manager over rest-tx will require updates to scripts/hudson/blacktie.sh|bat to make sure rts is installed,94.0,2.7681377527512954,91.2318622472487,97.05517260345606,20-100 hours
+BEAM-4302,BEAM,"Fix to dependency hell
+# For Java, a daily Jenkins test to compare version of all Beam dependencies to the latest version available in Maven Central.
+ # For Python, a daily Jenkins test to compare versions of all Beam dependencies to the latest version available in PyPI.","fix to dependency hell # for java, a daily jenkins test to compare version of all beam dependencies to the latest version available in maven central. # for python, a daily jenkins test to compare versions of all beam dependencies to the latest version available in pypi.",87.66666666666667,1.5226259722592306,86.14404069440744,98.26316429019859,20-100 hours
+JBPORTAL-266,JBPORTAL,"Slide store based on hibernate
+the file based implementation of the Slide store are not good.
+the jdbc one is better but lacks crucial features as it uses JDBC :
+
+- poor design
+- does not integrate well with connection pooling
+- does not integrate well with all DB
+
+I propose to do an impl based on hibernate that would solve the issues.",slide store based on hibernate the file based implementation of the slide store are not good. the jdbc one is better but lacks crucial features as it uses jdbc : - poor design - does not integrate well with connection pooling - does not integrate well with all db i propose to do an impl based on hibernate that would solve the issues.,88.0,8.79642178379098,79.20357821620902,90.00406615478298,20-100 hours
+JBAS-5701,JBAS,"HttpSession replication soak testing
+Long running tests of HttpSession replication under heavy load.
+
+Should include:
+
+1) Letting a significant percentage of sessions passivate and later activate.
+2) Letting a significant percentage of sessions expire due to time out.
+3) Invalidating remaining sessions after a while (i.e. don't use any sessions for the life of test; all get used and replaced after a while).
+4) Perhaps, a low (say 1/1000) probability of failover.
+
+I have some test driver code somewhere that does a lot of this.","httpsession replication soak testing long running tests of httpsession replication under heavy load. should include: 1) letting a significant percentage of sessions passivate and later activate. 2) letting a significant percentage of sessions expire due to time out. 3) invalidating remaining sessions after a while (i.e. don't use any sessions for the life of test; all get used and replaced after a while). 4) perhaps, a low (say 1/1000) probability of failover. i have some test driver code somewhere that does a lot of this.",80.0,2.469824149121921,77.53017585087808,96.9127198135976,20-100 hours
+JBPAPP-9316,JBPAPP,"Deprecate usage of PropertyEditorManager
+In JDK 7 the storing of the registry of PropertyEditors has been changed from a global registry to a per ThreadGroup registry. The effect is that previously the custom PEs could always be located, now the PEs can only be located when looked up from the correct ThreadGroup.
+
+Removing the usage of PropertyEditorManager and using the facility provided by jboss-common-beans will fix this problem.","deprecate usage of propertyeditormanager in jdk 7 the storing of the registry of propertyeditors has been changed from a global registry to a per threadgroup registry. the effect is that previously the custom pes could always be located, now the pes can only be located when looked up from the correct threadgroup. removing the usage of propertyeditormanager and using the facility provided by jboss-common-beans will fix this problem.",80.01666666666667,2.623981726541966,77.3926849401247,96.7207060280667,20-100 hours
+JBPAPP-4995,JBPAPP,"TwitterClient needs to be updated to use OAuth
+from http://dev.twitter.com/announcements :
+""August 31, 2010 Basic Auth has been deprecated. All applications must now use OAuth. ""
+this means that the TwitterClient in the api-client example won't work anymore with basic auth","twitterclient needs to be updated to use oauth from http://dev.twitter.com/announcements : ""august 31, 2010 basic auth has been deprecated. all applications must now use oauth. "" this means that the twitterclient in the api-client example won't work anymore with basic auth",80.0,2.6857717295449,77.3142282704551,96.64278533806888,20-100 hours
+JBPORTAL-295,JBPORTAL,Server refactoring for dynamicity,server refactoring for dynamicity,80.0,2.8980806573209463,77.10191934267905,96.37739917834882,20-100 hours
+ENTMQBR-2357,ENTMQBR,"Try deploying cluster in PSI
+Try to use tooling from https://github.com/rh-messaging/amq-ci manually and deploy OCP cluster in PSI environment.
+For both versions, 3.10 and 3.11 do following:
+* Deploy cluster, with it's own DNS server and NFS environment.
+* Test the usability manually 
+* Test the usability by running Xpaas test suit
+* Try to fix potential issues","try deploying cluster in psi try to use tooling from https://github.com/rh-messaging/amq-ci manually and deploy ocp cluster in psi environment. for both versions, 3.10 and 3.11 do following: * deploy cluster, with it's own dns server and nfs environment. * test the usability manually * test the usability by running xpaas test suit * try to fix potential issues",80.0,3.0853333968601584,76.91466660313984,96.1433332539248,20-100 hours
+FORGEPLUGINS-37,FORGEPLUGINS,"Add jdf plugin
+jdf provides various stacks via the JBoss BOMs project. Make it easy to use these in a forge project by providing a jdf plugin that can add and configure BOMs.
+
+You should be able to do:
+
+{code}
+jdf --stack jboss-javaee-web-6.0-with-tools --version 1.0.0.Final
+{code}
+
+Note that you can use multiple stacks, so we need to support
+
+{code}
+jdf --stack jboss-javaee-web-6.0-with-tools --version 1.0.0.Final
+jdf --stack jboss-javaee-web-6.0-with-hibernate --version 1.0.0.Final
+{code}","add jdf plugin jdf provides various stacks via the jboss boms project. make it easy to use these in a forge project by providing a jdf plugin that can add and configure boms. you should be able to do: {code} jdf --stack jboss-javaee-web-6.0-with-tools --version 1.0.0.final {code} note that you can use multiple stacks, so we need to support {code} jdf --stack jboss-javaee-web-6.0-with-tools --version 1.0.0.final jdf --stack jboss-javaee-web-6.0-with-hibernate --version 1.0.0.final {code}",80.0,3.3027355978844986,76.69726440211551,95.87158050264438,20-100 hours
+JBPORTAL-389,JBPORTAL,"Pluggable url mapping
+Added support for pluggable URL mapping",pluggable url mapping added support for pluggable url mapping,80.0,3.611125199155837,76.38887480084416,95.48609350105521,20-100 hours
+JBPORTAL-468,JBPORTAL,"Migration strategy from 2.0 to 2.2
+portal 2.0 to 2.2 migration strategy for:
+- database data
+- descriptors",migration strategy from 2.0 to 2.2 portal 2.0 to 2.2 migration strategy for: - database data - descriptors,78.93333333333334,5.445725441116497,73.48760789221684,93.10085459318012,20-100 hours
+JBPORTAL-815,JBPORTAL,Implement test suite for Markup interface,implement test suite for markup interface,80.0,6.6178540314021275,73.38214596859787,91.72768246074735,20-100 hours
+HBASE-13290,HBASE,"Procedure v2 - client enable/disable table sync
+client side, part of HBASE-12439/HBASE-13211
+it uses the new procedure code to be know when the procedure is completed, and have a proper sync/async behavior on enable/disable table.  
+
+For 1.1, It has to be binary compatible (1.0 client can talk to 1.1 server && 1.1 client can talk to 1.0 server).  Binary compatible is TBD for 2.0.","procedure v2 - client enable/disable table sync client side, part of hbase-12439/hbase-13211 it uses the new procedure code to be know when the procedure is completed, and have a proper sync/async behavior on enable/disable table. for 1.1, it has to be binary compatible (1.0 client can talk to 1.1 server && 1.1 client can talk to 1.0 server). binary compatible is tbd for 2.0.",72.0,1.4931540863532224,70.50684591364677,97.92617488006496,20-100 hours
