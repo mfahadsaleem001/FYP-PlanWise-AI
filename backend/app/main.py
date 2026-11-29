@@ -10,7 +10,6 @@ from app.api.routes.admin_users import router as admin_users_router
 from app.api.routes.project_requests import router as project_requests_router
 from app.api.routes.project_messages import router as project_messages_router
 from app.api.routes.admin_weekly_plans import router as admin_weekly_plans_router
-from app.api.routes.admin_model_monitoring import router as admin_model_monitoring_router
 from app.api.routes.admin_model_registry import router as admin_model_registry_router
 
 app = FastAPI(
@@ -39,7 +38,6 @@ app.include_router(admin_users_router)
 app.include_router(project_requests_router)
 app.include_router(project_messages_router)
 app.include_router(admin_weekly_plans_router)
-app.include_router(admin_model_monitoring_router)
 app.include_router(admin_model_registry_router)
 
 
