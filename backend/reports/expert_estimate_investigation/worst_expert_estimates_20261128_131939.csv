@@ -1,0 +1,492 @@
+id,project_key,actual_effort,expert_estimated_effort,absolute_percentage_error,estimate_ratio,direction,corpus
+CARBONDATA-1329,CARBONDATA,2400,2203200,91700.0,918.0,Overestimated,"The first carbonindex file needs to be deleted during clean files operation
+The first carbonindex file created while create table operation becomes invalid after the complete update of the table. The file is not deleted during the clean operation.
+
+1.User creates a table
+2.Loads data into table.
+3.Update the table completely.
+4.Run clean files.
+"
+IOTDB-47,IOTDB,1200,604800,50300.0,504.0,Overestimated,"Aggregate Module
+Aggregate query is a kind of query commonly used in database applications. IOTDB will support nine queries: count (), max_value (), max_time (), min_value, min_time (), first (), last (), mean () and sum (). All aggregation functions inherit the same super class, so if new aggregation functions are needed in the future, they can be easily extended."
+ZOOKEEPER-2837,ZOOKEEPER,600,259200,43100.0,432.0,Overestimated,"Add a special START_SERVER_JVMFLAGS option only for `start` command to distinguish JVMFLAGS and SERVER_JVMFLAGS
+Add a special START_SERVER_JVMFLAGS option only for `start` command to distinguish JVMFLAGS and SERVER_JVMFLAGS.
+
+If we use the normal way to add JVM options with `JVMFLAGS` in `conf/java.env`, then it will effect almost all shell scripts under `bin` directory. Even if using `SERVER_JVMFLAGS` will effect some commands like `zkServer.sh status`, include four-letters commands.
+
+For example, if the JVMFLAGS is 
+```bash
+export JVMFLAGS=""-Xms3G -Xmx3G -Xmn1G -XX:+AlwaysPreTouch -XX:CMSInitiatingOccupancyFraction=70 -XX:+UseParNewGC -XX:+UseConcMarkSweepGC -XX:+PrintGCDetails -XX:-PrintGCTimeStamps -Xloggc:/home/zookeeper/logs/zookeeper_`date '+%Y%m%d%H%M%S'`.gc -XX:-UseGCLogFileRotation -XX:NumberOfGCLogFiles=10 -XX:GCLogFileSize=64M""
+```
+then we will get too many GC log files due to using the `mntr` four-letters command regularly  in some monitor situation.
+```bash
+$ ls ~/logs
+zookeeper_20170704175942.gc
+zookeeper_20170704180101.gc
+zookeeper_20170704180201.gc
+zookeeper_20170704180301.gc
+zookeeper_20170704180401.gc
+...
+```"
+CARBONDATA-1033,CARBONDATA,4200,1814400,43100.0,432.0,Overestimated,"using column with array<string> type bucket table is created but exception thrown when select performed
+User tries to create a bucket table with array<string>.
+Table is successful as shown below.
+0: jdbc:hive2://172.168.100.199:23040> CREATE TABLE uniqData_t4(ID Int, date Timestamp, country String,name String, phonetype String, serialname String, salary Int,mobile array<string>)USING org.apache.spark.sql.CarbonSource OPTIONS(""bucketnumber""=""1"", ""bucketcolumns""=""name"",""tableName""=""uniqData_t4"");
++---------+--+
+| Result  |
++---------+--+
++---------+--+
+No rows selected (0.061 seconds)
+
+User executes select query on bucket table with column type having array<string>.
+
+Actual Issue :
+When user performs select query on bucket table with column type having array<string> the UncheckedExecutionException is thrown.
+0: jdbc:hive2://172.168.100.199:23040> select count(*) from uniqData_t4;
+Error: org.spark_project.guava.util.concurrent.UncheckedExecutionException: java.lang.Exception: Do not have default and uniqdata_t4 (state=,code=0)
+0: jdbc:hive2://172.168.100.199:23040> select * from uniqData_t4;
+Error: org.spark_project.guava.util.concurrent.UncheckedExecutionException: java.lang.Exception: Do not have default and uniqdata_t4 (state=,code=0)
+
+
+Expected : The bucket table creation with array<string> type should not be created. If its created then the select query should return correct result set without throwing exception."
+AMBARI-23024,AMBARI,1800,604800,33500.0,336.0,Overestimated,"Log Serach UI: Implement Metadata patterns screen
+Implement a feature where the user can list all the metadata patterns and can add new or edit an existing one."
+FLINK-10205,FLINK,1800,604800,33500.0,336.0,Overestimated,"Batch Job: InputSplit Fault tolerant for DataSourceTask
+Today DataSource Task pull InputSplits from JobManager to achieve better performance, however, when a DataSourceTask failed and rerun, it will not get the same splits as its previous version. this will introduce inconsistent result or even data corruption.
+
+Furthermore,  if there are two executions run at the same time (in batch scenario), this two executions should process same splits.
+
+we need to fix the issue to make the inputs of a DataSourceTask deterministic. The propose is save all splits into ExecutionVertex and DataSourceTask will pull split from there.
+
+ document:
+
+[https://docs.google.com/document/d/1FdZdcA63tPUEewcCimTFy9Iz2jlVlMRANZkO4RngIuk/edit?usp=sharing]"
+GOBBLIN-669,GOBBLIN,600,172800,28700.0,288.0,Overestimated,"Configuration Properties Glossary section of Docs hard to read
+The following section of the documentation is really hard to comb through:
+
+[https://gobblin.readthedocs.io/en/latest/user-guide/Configuration-Properties-Glossary/]
+
+ 
+
+I believe that tables would work much easier and make it easier to find properties on this page. The current setup makes it hard to tell where one property starts and the next one stops.
+
+ 
+
+*I'm currently working on a resolution and will submit the PR for approval. No other resources are required for this particular task outside of review.*"
+MRM-66,MRM,240,57600,23900.0,240.0,Overestimated,"Repository configuration
+A configuration file will be retrieved and read by the Administration module. Then the values will be set on the specific class(es) that will use this configuration. Configurable fields: repositories, location of local cache and if repositories are browsable."
+CARBONDATA-1506,CARBONDATA,7800,1728000,22053.846153846156,221.53846153846155,Overestimated,"SDV tests error in CI
+Sometimes, there is error in SDV test:
+
+== Results ==
+!== Correct Answer - 1 ==   == Spark Answer - 1 ==
+![0.0]                      [1.0E-5]
+
+sometimes it is correct.
+It's better to fix this error.
+
+failed CI like：
+
+http://144.76.159.231:8080/job/ApacheSDVTests/879/testReport/junit/org.apache.carbondata.cluster.sdv.generated/QueriesBasicTestCase/PushUP_FILTER_uniqdata_TC075/
+
+http://144.76.159.231:8080/job/ApacheSDVTests/841/testReport/junit/org.apache.carbondata.cluster.sdv.generated/QueriesBasicTestCase/PushUP_FILTER_uniqdata_TC074/
+
+http://144.76.159.231:8080/job/ApacheSDVTests/797/testReport/junit/org.apache.carbondata.cluster.sdv.generated/QueriesBasicTestCase/PushUP_FILTER_uniqdata_TC074/
+
+http://144.76.159.231:8080/job/ApacheSDVTests/1037/testReport/junit/org.apache.carbondata.cluster.sdv.generated/QueriesBasicTestCase/PushUP_FILTER_uniqdata_TC076/
+
+http://144.76.159.231:8080/job/ApacheSDVTests/1042/testReport/junit/org.apache.carbondata.cluster.sdv.generated/QueriesBasicTestCase/PushUP_FILTER_uniqdata_TC076/"
+SCB-1158,SCB,1200,259200,21500.0,216.0,Overestimated," External jars support Alpha
+We can use loads external jars support multiple database types
+
+create libs directory in the  alpha-server-0.4.0-SNAPSHOT-exec.jar directory, copy  mysql-connector-java-8.0.15.jar to the libs directory And add config -Dloader.path=./libs to the command line, e.g.
+
+ 
+
+java -Dloader.path=./libs -jar alpha-server-0.4.0-SNAPSHOT-exec.jar \
+
+--spring.datasource.platform=mysql \
+
+--spring.datasource.dataSourceClassName=com.mysql.jdbc.Driver \
+
+--spring.datasource.url='jdbc:[mysql://0.0.0.0:3306/saga?useUnicode=true&characterEncoding=utf-8&autoReconnect=true'] \
+
+--spring.datasource.username=saga-user \
+
+--spring.datasource.password=saga-password \
+
+--spring.profiles.active=prd
+
+ 
+
+In order to external jars support need to use `ZIP` layout in maven plugin configuration, e.g
+
+ 
+
+<plugin>
+
+<groupId>org.springframework.boot</groupId>
+
+<artifactId>spring-boot-maven-plugin</artifactId>
+
+<configuration>
+
+  <layout>ZIP</layout>
+
+</configuration>
+
+</plugin>"
+CARBONDATA-1478,CARBONDATA,5400,864000,15900.0,160.0,Overestimated,"Update compaction documentation
+Some examples about compaction in documentation should be updated."
+BEAM-3572,BEAM,600,86400,14300.0,144.0,Overestimated,"Reduce inefficient allocations in coders
+BufferedElementCountingOutputStream's constructor allocates a new buffer to wrap the input OutputStream. This gets called on each invocation of encode() from IterableLikeCoder. Since Coder is designed to be stateless, but this buffer holds state and isn't threadsafe, we can't just have the caller manage the buffer. Modifying the constructor to use a pool of buffers to reduce the number of allocations will help performance."
+IOTDB-51,IOTDB,1200,172800,14300.0,144.0,Overestimated,"Reimplement post-back module, rename it to synchronization module
+Currently, some implementations in the postback module are inappropriate and the code format could be more elegant.
+What's more, based on functions of the module, it's better to rename it to sync module.
+
+"
+HIVE-21306,HIVE,600,86400,14300.0,144.0,Overestimated,"Upgrade HttpComponents to the latest versions similar to what Hadoop has done.
+The use of HTTPClient 4.5.2 breaks the use of SPNEGO over TLS.
+It mistakenly added HTTPS instead of HTTP to the principal when over SSL and thus breaks the authentication.
+
+This was upgraded recently in Hadoop and needs to be done for Hive as well.
+
+See: HADOOP-16076
+
+Where we upgraded from 4.5.2 and 4.4.4 to 4.5.6 and 4.4.10.
+
+<!-- httpcomponents versions -->
+
+<httpclient.version>4.5.2</httpclient.version>
+<httpcore.version>4.4.4</httpcore.version>
++ <httpclient.version>4.5.6</httpclient.version>
++ <httpcore.version>4.4.10</httpcore.version>"
+FLINK-11160,FLINK,600,86400,14300.0,144.0,Overestimated,"Confluent Avro Serialization Schema 
+Currently, Flink is missing Serialization Schema to work with the Confluent Avro format and the Confluent schema registry.
+
+I wrote something that solved this problem for the company I currently work at. I think it is nice to contribute something back to the community. It has been used in a Scala project, and the project has been deployed to production. 
+
+The new serialization schemas only serialize GenericRecord and users have to pass the Avro schema files to the constructors. It might be not flexible enough to cover a broader set of use cases. The keyed serialization schema works for only Scala key-value paris."
+AIRFLOW-2661,AIRFLOW,600,86400,14300.0,144.0,Overestimated,"Kubernetes Executor - dags_volume_subpath and logs_volume_subpath don't do anything
+It looks like the configuration options:
+{code:java}
+dags_volume_subpath =
+logs_volume_subpath =
+{code}
+don't do anything when set. This is because the
+{{_constructVolume()}}
+function is called in [https://github.com/apache/incubator-airflow/blob/ef3ead167be9d7dd72f75da9d1f4e00438b8ea6e/airflow/contrib/kubernetes/worker_configuration.py#L124]. It sets subPath on the {{volume}} rather than the mount.
+
+This function should be changed to not take the optional parameter {{subPath}} and we should use {{dags_volume_subpath}} if provided in the construction of the {{volumeMount}}
+
+If you look at [https://kubernetes.io/docs/concepts/storage/volumes/#using-subpath] we can see that it's a property of {{volumeMount}} not a {{Volume}}. We are correctly handling this for the the {{configMap}} on line 167.
+
+My colleague has also commented on the original PR that added this functionality: [https://github.com/apache/incubator-airflow/commit/e30a1f451aa5ec5aca4c886067ba8946a3d33395#r29462135] 
+
+Pull Request:
+https://github.com/apache/incubator-airflow/pull/3537
+
+ "
+INT-144,INT,1800,230400,12700.0,128.0,Overestimated,"Begin implementation of a testing framework for integration component interactions
+The test framework should enable non-invasive integration testing of various messaging scenarios. The framework will handle asynchronous interactions, synchronization, and threading ""behind the scenes"". It should also enable registration of ""mock"" endpoints and adapters for testing interactions that would be using RMI, email, JMS, etc. in production.
+"
+WOOKIE-20,WOOKIE,3600,432000,11900.0,120.0,Overestimated,"Conform to the LC W3C Widget API specification
+As the W3C Widgets API spec gets to last call (LC) status, we should ensure that Wookie is able to pass all conformance requirements. This means that we need to:
+
+- update the self-test widget to conform to the spec; this widget includes test cases that helps us check conformance
+
+- all metadata properties specified in the W3C Widget interface are available
+
+- all metadata properties noted as READ-ONLY in the specification raise an appropriate exception if someone attempts to modify them
+
+- methods are created to handle widget and height attribute requests appropriately
+
+- the preferences object is instantiated correctly and behaves according to specification
+
+- the openURL method is correctly implemented
+
+- remove any attributes or methods left over from earlier drafts of the spec, e.g. showNotification, window modes etc
+
+Overall, we need to ensure that all MUSTs in the spec are adhered to.
+
+See also: http://dev.w3.org/2006/waf/widgets-api/"
+INT-2728,INT,90,10800,11900.0,120.0,Overestimated,"For Stored Procedure Inbound Channel Adapter: Add 'return-value-required' attribute
+For the Stored Procedure Inbound Channel Adapter:
+
+Add 'return-value-required' attribute. This attribute is already available on the Outbound Gateway.
+
+Consider renaming this attribute more appropriately to 'with-return-value'. "
+AMBARI-23944,AMBARI,1800,172800,9500.0,96.0,Overestimated,"[Logsearch] Components filter does not have effect on graph data in service logs screen
+Changing the components filters does not have effect on graph data."
+SCB-1127,SCB,1800,172800,9500.0,96.0,Overestimated,"Support alpha server registering to Spring Cloud Eureka
+set spring.profiles.active=spring-cloud-eureka to enable 
+
+set alpha server rpc address to eureka instance metadataMap, key is servicecomb-alpha-server, value default ${server.host}:${alpha.server.port}"
+NIFI-4914,NIFI,7200,604800,8300.0,84.0,Overestimated,"Implement record model processor for Pulsar, i.e. ConsumePulsarRecord, PublishPulsarRecord
+Create record-based processors for Apache Pulsar "
+JENA-507,JENA,14400,1209600,8300.0,84.0,Overestimated,"Add support for Leviathan extension functions to ARQ
+The Leviathan Function library is a set of extension functions present in dotNetRDF's SPARQL engine.  It contains a useful set of numeric functions which would be useful to have available in core ARQ and would boost portability of queries between ARQ and dotNetRDF (note that dotNetRDF already supports ARQs extension functions).
+
+See https://bitbucket.org/dotnetrdf/dotnetrdf/wiki/DeveloperGuide/SPARQL/Leviathan%20Functions for definition of functions
+
+Note that some of these overlap with new XPath 3 functions but for portability purposes there is no reason not to support these as well since most are relatively trivial to implement.  I will file a separate issue for supporting XPath 3 functions."
+DIRAPI-117,DIRAPI,7200,604800,8300.0,84.0,Overestimated,"Refactor schema packages to decouple various aspects
+Refactor schema packages to decouple various aspects"
+WICKET-1610,WICKET,7200,604800,8300.0,84.0,Overestimated,"Kitten authentication
+Thoof has donated its kitten authentication to the Wicket project. This is the Wicket internal tracker for the import.
+
+MD5: 02ff119a2d4d94f1480e3592cf0d430c"
+HBASE-3274,HBASE,7200,604800,8300.0,84.0,Overestimated,"Replace all config properties references in code with string constants
+See HBASE-2721 for details. We have fixed the default values in HBASE-3272 but we should also follow Hadoop to remove all hardcoded strings that refer to configuration properties and move them to HConstants. "
+GROOVY-468,GROOVY,7200,604800,8300.0,84.0,Overestimated,"Type names are sometimes in .class file syntax, rather than source syntax.
+In methods generated by the groovy compiler, type names in parameter signatures end up using the .class file type format, where the rest of the system using source format.
+
+So, for example, a String array is normally represented as ""java.lang.String[]""; in the getStrings() method generated in createGStringClass, it's represented by ""[Ljava.lang.String;"".
+
+As mentioned above, ""createGStringClass"" in ClassGenerator is a good example of this."
+RF-398,RF,1800,144000,7900.0,80.0,Overestimated,"Language correction in guide, RF blogs, wiki page for 3.3.1 release
+Correct mistakes of xml markup, spelling and grammar in the guide"
+JBCACHE-524,JBCACHE,180,14400,7900.0,80.0,Overestimated,"During putObject in PojoCache, we should do a collective put for the primitive fields
+Currently during putObject call, the field mapping is done via put(fqn, field, value) iteratively. This can lead to inefficiency if there are a lot of fields dur to size bloat during serialization. Solution is to collect those put into put(fqn, map) call.
+"
+AMBARI-23748,AMBARI,1800,129600,7100.0,72.0,Overestimated,"[Logsearch UI] Logout button does not navigate user to login/logged out page
+Logout button does not navigate user to login/logged out page.
+
+STR:
+1. Login to Logsearch portal
+2. Click on logout button from the user menu
+3. User should be taken back to login page with session cleared, but still stays on the same page, and on clicking on some links in the page, page displays distorted content."
+LUCENE-8262,LUCENE,1200,86400,7100.0,72.0,Overestimated,"NativeFSLockFactory loses the channel when a thread is interrupted and the SolrCore becomes unusable after
+The condition is rare for us and seems basically a race.  If a thread that is running just happens to have the FileChannel open for NativeFSLockFactory and is interrupted, the channel is closed since it extends [AbstractInterruptibleChannel|https://docs.oracle.com/javase/7/docs/api/java/nio/channels/spi/AbstractInterruptibleChannel.html]
+
+Unfortunately this means the Solr Core has to be unloaded and reopened to make the core usable again as the ensureValid check forever throws an exception after.
+
+org.apache.lucene.store.AlreadyClosedException: FileLock invalidated by an external force: NativeFSLock(path=data/index/write.lock,impl=sun.nio.ch.FileLockImpl[0:9223372036854775807 exclusive invalid],creationTime=2018-04-06T21:45:11Z) at org.apache.lucene.store.NativeFSLockFactory$NativeFSLock.ensureValid(NativeFSLockFactory.java:178) at org.apache.lucene.store.LockValidatingDirectoryWrapper.createOutput(LockValidatingDirectoryWrapper.java:43) at org.apache.lucene.store.TrackingDirectoryWrapper.createOutput(TrackingDirectoryWrapper.java:43) at org.apache.lucene.codecs.compressing.CompressingStoredFieldsWriter.<init>(CompressingStoredFieldsWriter.java:113) at org.apache.lucene.codecs.compressing.CompressingStoredFieldsFormat.fieldsWriter(CompressingStoredFieldsFormat.java:128) at org.apache.lucene.codecs.lucene50.Lucene50StoredFieldsFormat.fieldsWriter(Lucene50StoredFieldsFormat.java:183)
+
+ 
+
+Proposed solution is using AsynchronousFileChannel instead, since this is only operating on a lock and .size method"
+ZOOKEEPER-2826,ZOOKEEPER,3600,259200,7100.0,72.0,Overestimated,"Code refactoring for `CLI` module
+* Fix spell issues
+* Remove unnecessary `import`
+* Make initialization block that related with `options.addOption` into static
+* Standardize `StringBuilder#append` usage
+* Using `try` clause to release the resource of stream"
+ZOOKEEPER-2825,ZOOKEEPER,3600,259200,7100.0,72.0,Overestimated,"1. Remove unnecessary import; 2. `contains` instead of `indexOf > -1` for more readable; 3. Standardize `StringBuilder#append` usage for CLIENT module
+* Remove unncessnary import;
+* `contains` instead of `indexOf > -1` for more readable;
+* Standardize `StringBuilder#append` usage for CLIENT module"
+CALCITE-1994,CALCITE,1200,86400,7100.0,72.0,Overestimated,"Elasticsearch5 not working using sqlline
+I have been trying to connect to elasticsearch 5.1.1 server using sqlline. The following error is generated.
+
+The following is the error:
+
+{noformat}
+java.lang.NoSuchMethodError: org.elasticsearch.transport.client.PreBuiltTransportClient.addPlugins(Ljava/util/Collectio
+n;Ljava/util/Collection;)Ljava/util/Collection;
+     at org.elasticsearch.transport.client.PreBuiltTransportClient.<init>(PreBuiltTransportClient.java:130)
+     at org.elasticsearch.transport.client.PreBuiltTransportClient.<init>(PreBuiltTransportClient.java:116)
+     at org.elasticsearch.transport.client.PreBuiltTransportClient.<init>(PreBuiltTransportClient.java:106)
+     at org.apache.calcite.adapter.elasticsearch5.Elasticsearch5Schema.open(Elasticsearch5Schema.java:119)
+     at org.apache.calcite.adapter.elasticsearch5.Elasticsearch5Schema.<init>(Elasticsearch5Schema.java:74)
+     at org.apache.calcite.adapter.elasticsearch5.Elasticsearch5SchemaFactory.create(Elasticsearch5SchemaFactory.java:56)
+     at org.apache.calcite.model.ModelHandler.visit(ModelHandler.java:269)
+     at org.apache.calcite.model.JsonCustomSchema.accept(JsonCustomSchema.java:45)
+     at org.apache.calcite.model.ModelHandler.visit(ModelHandler.java:195)
+     at org.apache.calcite.model.ModelHandler.<init>(ModelHandler.java:87)
+     at org.apache.calcite.jdbc.Driver$1.onConnectionInit(Driver.java:104)
+     at org.apache.calcite.avatica.UnregisteredDriver.connect(UnregisteredDriver.java:139)
+     at sqlline.DatabaseConnection.connect(DatabaseConnection.java:156)
+     at sqlline.DatabaseConnection.getConnection(DatabaseConnection.java:204)
+     at sqlline.Commands.connect(Commands.java:1095)
+     at sqlline.Commands.connect(Commands.java:1001)
+     at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+     at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+     at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+     at java.lang.reflect.Method.invoke(Method.java:498)
+     at sqlline.ReflectiveCommandHandler.execute(ReflectiveCommandHandler.java:38)
+     at sqlline.SqlLine.dispatch(SqlLine.java:791)
+     at sqlline.SqlLine.begin(SqlLine.java:668)
+     at sqlline.SqlLine.start(SqlLine.java:373)
+     at sqlline.SqlLine.main(SqlLine.java:265)
+{noformat}
+"
+ACCUMULO-2942,ACCUMULO,1200,86400,7100.0,72.0,Overestimated,"org.apache.accumulo.core.util.format.ShardedTableDistributionFormatterTest.testAggregate failure
+org.apache.accumulo.core.util.format.ShardedTableDistributionFormatterTest.testAggregate . This fails on IBM JRE, since the test is asserting order of elements in a HashMap. This consistently passes on Sun , and consistently fails on Oracle. 
+
+The ShardedTableDistributionFormatter inherits from AggregatingFormatter which has 2 overriding methods - aggregateStats and getStats. In the ShardedTableDistributionFormatter implementation, the aggregateStats prepares a list based on the HashMap, and the getStats creates a string by serializing values in the HashMap. 
+
+Due to the unpredictability of Hash ordering in different Java versions (even same vendor, different versions), the getStats() output is inconsistent. This is not a problem in itself. However since we are asserting on the content of getStats, we we either make the getStatus consistent or we do some refactoring and do 2 tests - one test on the structure that getStats is serializing, and another test to assert the output of getStats based on a predictable structure.
+
+Some people expressed concern for changing the underlying structure from a HashMap to TreeMap due to performance considerations. Question is, is this code ever executed in such an environment to be concerned about this?
+
+Alternatively, we could just change the getStats method, which is after the 'heavy-lifting' of iterating over all entries. The stats that are calculated are aggregates per day. Therefore this will not be such a large structure, and could then be sorted before being output.
+"
+FLINK-12200,FLINK,1200,86400,7100.0,72.0,Overestimated,"[Table API] Support UNNEST for MAP types 
+In case if the input dataset has the following schema :
+Row(a: Integer, b: Long, c: Map<String, String>)
+
+I would like to have the ability to execute the SQL query like:
+{code:sql}
+SELECT a, k, v FROM src, UNNEST(c) as m (k,v)
+{code}
+
+Currently, the UNNEST operator is supported only for ARRAY and MULTISET  
+
+I would like to propose adding the support of UNNEST functionality for MAP types."
+SCB-1161,SCB,1200,86400,7100.0,72.0,Overestimated,"Eureka integration english guide
+"
+SCB-1160,SCB,1200,86400,7100.0,72.0,Overestimated,"SCB-1142 additional
+h1. add License header
+
+changed spring version to property reference"
+SCB-1159,SCB,1200,86400,7100.0,72.0,Overestimated,"Rxjs and TypeScript version compatibility issues
+rxjs released a new version: 6.4.0. It broke the build. The minimum supported version of TypeScript is 2.8 https://github.com/ReactiveX/rxjs/blob/6.3.3/.travis.yml#L20-L29
+just change ""rxjs"": ""^6.1.0"", to ""rxjs"": ""6.1.0"" in package.json"
+NIFI-6102,NIFI,8400,604800,7100.0,72.0,Overestimated,"Create a set of processors to wrap and unwrap potentially malicious files so as to make them inert during transit
+Create a wrapper and unwrapped processor set that will make potentially malicious files inert whilst transiting a network."
+AMBARI-25099,AMBARI,1200,86400,7100.0,72.0,Overestimated,"[Log Search UI] two timezones with the same ID
+In the time zone selection box the two CST time zones collide: ""Central Standard Time"" and ""China Standard Time"" are both abbreviated as CST, and due to this if the user clicks on the CST button, or moves the mouse over any of these regions, then both of them are highlighted."
+JBCACHE-57,JBCACHE,3600,230400,6300.0,64.0,Overestimated,"Interfaces for accessing JBossCache
+- Access JBossCache through interfaces, not impl
+- Factory-based approach, use either TreeCache or TreeCacheAop:
+  factory.createCache(XML file)
+- How to provide JMX access ?"
+HIVE-6378,HIVE,240,14400,5900.0,60.0,Overestimated,"HCatClient::createTable() doesn't allow SerDe class to be specified
+Recreating the HCATALOG-641 under HIVE, since HCATALOG was moved into HIVE.
+
+With respect to HCATALOG-641, a patch was originally provided (but not committed), so this work will consist of simply re-basing the original patch to the current trunk and the latest released version."
+AMBARI-23687,AMBARI,3000,172800,5660.0,57.6,Overestimated,"Log Search UI: the UI does not load the initial data on logs screen loading
+When the log screen loads the app does not request the initial data from the server, so that the user can't see any information in the loaded page."
+AMBARI-23593,AMBARI,3000,172800,5660.0,57.6,Overestimated,"Logsearch UI: Fix Log Feeder Config issues
+* Change the name of the parameters.
+ * Handle the server response correctly (it will return status 200 even if the validation is failed, but it contains errorMessage property in this case)
+ * Fix the notifications."
+HIVE-21430,HIVE,3000,172800,5660.0,57.6,Overestimated,"INSERT into a dynamically partitioned table with hive.stats.autogather = false throws a MetaException
+When the test TestStatsUpdaterThread#testTxnDynamicPartitions added in the attached patch is run it throws exception (full logs attached.)
+
+org.apache.hadoop.hive.metastore.api.MetaException: Cannot change stats state for a transactional table default.simple_stats without providing the transactional write state for verification (new write ID 5, valid write IDs null; current state \{""BASIC_STATS"":""true"",""COLUMN_STATS"":{""s"":""true""}}; new state null
+ at org.apache.hadoop.hive.metastore.ObjectStore.alterPartitionNoTxn(ObjectStore.java:4328) "
+STORM-3092,STORM,1800,86400,4700.0,48.0,Overestimated,"Metrics Reporter and Shutdown Hook on Supervisor not properly set up at launchDaemon
+The bug was introduced in commit 0dac58b0aa82133df242b3b2ebeb65bfea7d63cc, when launchSupervisorThriftServer method is invoked in the launchDaemon method in Supervisor class. launchSupervisorThriftServer() invokes a blocking call to thrift server under the hood, hence preventing Utils.addShutdownHookWithForceKillIn1Sec and StormMetricsRegistry.startMetricsReporters from correctly called. 
+
+ 
+
+The bug can be solved by moving launchSupervisorThriftServer to the end of the code block."
+AMBARI-24059,AMBARI,5400,259200,4700.0,48.0,Overestimated,"Ambari Views auto create instance should support matching to all known stacks
+The Ambari Views framework currently defines a set of configuration tags that can be used to configure the auto-instance deployment of a view.  Currently, this configuration allows for a matching stack to be explicitly configured, or a wildcard ('*"") can be used to allow more flexible matching against a set of stack version numbers. 
+
+The current configuration already supports this type of matching: 
+
+ 
+{code:java}
+<auto-instance>
+<name>AUTO_INSTANCE</name>
+<label>View Name</label>
+<stack-id>HDP-*</stack-id>
+:
+</auto-instance>{code}
+This configuration needs to be more flexible in order to allow a given View implementation to specify that it can match to any stack, including those defined outside of the ""HDP"" stack name. 
+
+The Ambari Views Registry should be updated to allow for specifying a wilcard character in order to instruct the Views framework to match against any stack, regardless of whether the stack begins with the ""HDP"" stack name. 
+{code:java}
+<auto-instance>
+<name>AUTO_INSTANCE</name>
+<label>View Name</label>
+<stack-id>*</stack-id>
+:
+</auto-instance>{code}
+This change should allow for greater flexibility for service and view developers, in cases where a given service's view can be used by more than one stack.  "
+AMBARI-22968,AMBARI,1800,86400,4700.0,48.0,Overestimated,"Remove class duplications from Log Search / Log Feeder classpath
+Things like that can happen at runtime:
+(Multiple javax.el implementation on Log Search runtime/compile classpath)
+{code:java}
+Feb 12, 2018 8:03:55 PM org.glassfish.jersey.internal.Errors logErrors
+WARNING: The following warnings have been detected: WARNING: Unknown HK2 failure detected:
+MultiException stack 1 of 1
+javax.validation.ValidationException: HV000183: Unable to initialize 'javax.el.ExpressionFactory'. Check that you have the EL dependencies on the classpath, or use ParameterMessageInterpolator instead
+	at org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator.buildExpressionFactory(ResourceBundleMessageInterpolator.java:102)
+	at org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator.<init>(ResourceBundleMessageInterpolator.java:45)
+	at org.hibernate.validator.internal.engine.ConfigurationImpl.getDefaultMessageInterpolator(ConfigurationImpl.java:423)
+	at org.hibernate.validator.internal.engine.ConfigurationImpl.getDefaultMessageInterpolatorConfiguredWithClassLoader(ConfigurationImpl.java:575)
+	at org.hibernate.validator.internal.engine.ConfigurationImpl.getMessageInterpolator(ConfigurationImpl.java:364)
+	at org.hibernate.validator.internal.engine.ValidatorFactoryImpl.<init>(ValidatorFactoryImpl.java:144)
+	at org.hibernate.validator.HibernateValidator.buildValidatorFactory(HibernateValidator.java:38)
+	at org.hibernate.validator.internal.engine.ConfigurationImpl.buildValidatorFactory(ConfigurationImpl.java:331)
+	at org.glassfish.jersey.server.validation.internal.ValidationBinder$DefaultValidatorFactoryProvider.provide(ValidationBinder.java:164)
+	at org.glassfish.jersey.server.validation.internal.ValidationBinder$DefaultValidatorFactoryProvider.provide(ValidationBinder.java:157)
+	at org.jvnet.hk2.internal.FactoryCreator.create(FactoryCreator.java:153)
+	at org.jvnet.hk2.internal.SystemDescriptor.create(SystemDescriptor.java:487)
+	at org.jvnet.hk2.internal.SingletonContext$1.compute(SingletonContext.java:83)
+	at org.jvnet.hk2.internal.SingletonContext$1.compute(SingletonContext.java:71)
+	at org.glassfish.hk2.utilities.cache.Cache$OriginThreadAwareFuture$1.call(Cache.java:97)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+	at org.glassfish.hk2.utilities.cache.Cache$OriginThreadAwareFuture.run(Cache.java:154)
+	at org.glassfish.hk2.utilities.cache.Cache.compute(Cache.java:199)
+	at org.jvnet.hk2.internal.SingletonContext.findOrCreate(SingletonContext.java:122)
+	at org.jvnet.hk2.internal.Utilities.createService(Utilities.java:2022)
+	at org.jvnet.hk2.internal.ServiceHandleImpl.getService(ServiceHandleImpl.java:114)
+	at org.jvnet.hk2.internal.ServiceLocatorImpl.getService(ServiceLocatorImpl.java:695)
+	at org.jvnet.hk2.internal.ThreeThirtyResolver.resolve(ThreeThirtyResolver.java:78)
+	at org.jvnet.hk2.internal.ClazzCreator.resolve(ClazzCreator.java:212)
+	at org.jvnet.hk2.internal.ClazzCreator.resolveAllDependencies(ClazzCreator.java:235)
+	at org.jvnet.hk2.internal.ClazzCreator.create(ClazzCreator.java:358)
+	at org.jvnet.hk2.internal.SystemDescriptor.create(SystemDescriptor.java:487)
+	at org.jvnet.hk2.internal.SingletonContext$1.compute(SingletonContext.java:83)
+	at org.jvnet.hk2.internal.SingletonContext$1.compute(SingletonContext.java:71)
+	at org.glassfish.hk2.utilities.cache.Cache$OriginThreadAwareFuture$1.call(Cache.java:97)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+	at org.glassfish.hk2.utilities.cache.Cache$OriginThreadAwareFuture.run(Cache.java:154)
+	at org.glassfish.hk2.utilities.cache.Cache.compute(Cache.java:199)
+	at org.jvnet.hk2.internal.SingletonContext.findOrCreate(SingletonContext.java:122)
+	at org.jvnet.hk2.internal.Utilities.createService(Utilities.java:2022)
+	at org.jvnet.hk2.internal.ServiceHandleImpl.getService(ServiceHandleImpl.java:114)
+	at org.jvnet.hk2.internal.ServiceHandleImpl.getService(ServiceHandleImpl.java:88)
+	at org.jvnet.hk2.internal.FactoryCreator.create(FactoryCreator.java:135)
+	at org.jvnet.hk2.internal.SystemDescriptor.create(SystemDescriptor.java:487)
+	at org.jvnet.hk2.internal.PerLookupContext.findOrCreate(PerLookupContext.java:70)
+	at org.jvnet.hk2.internal.Utilities.createService(Utilities.java:2022)
+	at org.jvnet.hk2.internal.ServiceLocatorImpl.internalGetService(ServiceLocatorImpl.java:774)
+	at org.jvnet.hk2.internal.ServiceLocatorImpl.getUnqualifiedService(ServiceLocatorImpl.java:786)
+	at org.jvnet.hk2.internal.IterableProviderImpl.get(IterableProviderImpl.java:111)
+	at org.glassfish.jersey.server.model.ResourceMethodInvoker$Builder.build(ResourceMethodInvoker.java:153)
+	at org.glassfish.jersey.server.internal.routing.RuntimeModelBuilder.createInflector(RuntimeModelBuilder.java:128)
+	at org.glassfish.jersey.server.internal.routing.RuntimeModelBuilder.createMethodRouter(RuntimeModelBuilder.java:115)
+	at org.glassfish.jersey.server.internal.routing.RuntimeModelBuilder.createResourceMethodRouters(RuntimeModelBuilder.java:309)
+	at org.glassfish.jersey.server.internal.routing.RuntimeModelBuilder.buildModel(RuntimeModelBuilder.java:173)
+	at org.glassfish.jersey.server.internal.routing.Routing$Builder.buildStage(Routing.java:196)
+	at org.glassfish.jersey.server.ApplicationHandler.initialize(ApplicationHandler.java:587)
+	at org.glassfish.jersey.server.ApplicationHandler.access$500(ApplicationHandler.java:184)
+	at org.glassfish.jersey.server.ApplicationHandler$3.call(ApplicationHandler.java:350)
+	at org.glassfish.jersey.server.ApplicationHandler$3.call(ApplicationHandler.java:347)
+	at org.glassfish.jersey.internal.Errors.process(Errors.java:315)
+	at org.glassfish.jersey.internal.Errors.process(Errors.java:297)
+	at org.glassfish.jersey.internal.Errors.processWithException(Errors.java:255)
+	at org.glassfish.jersey.server.ApplicationHandler.<init>(ApplicationHandler.java:347)
+	at org.glassfish.jersey.servlet.WebComponent.<init>(WebComponent.java:392)
+	at org.glassfish.jersey.servlet.ServletContainer.init(ServletContainer.java:177)
+	at org.glassfish.jersey.servlet.ServletContainer.init(ServletContainer.java:369)
+	at javax.servlet.GenericServlet.init(GenericServlet.java:244)
+	at org.eclipse.jetty.servlet.ServletHolder.initServlet(ServletHolder.java:637)
+	at org.eclipse.jetty.servlet.ServletHolder.initialize(ServletHolder.java:421)
+	at org.eclipse.jetty.servlet.ServletHandler.initialize(ServletHandler.java:760)
+	at org.springframework.boot.context.embedded.jetty.JettyEmbeddedWebAppContext$JettyEmbeddedServletHandler.deferredInitialize(JettyEmbeddedWebAppContext.java:46)
+	at org.springframework.boot.context.embedded.jetty.JettyEmbeddedWebAppContext.deferredInitialize(JettyEmbeddedWebAppContext.java:36)
+	at org.springframework.boot.context.embedded.jetty.JettyEmbeddedServletContainer.handleDeferredInitialize(JettyEmbeddedServletContainer.java:205)
+	at org.springframework.boot.context.embedded.jetty.JettyEmbeddedServletContainer.start(JettyEmbeddedServletContainer.java:138)
+	at org.springframework.boot.context.embedded.EmbeddedWebApplicationContext.startEmbeddedServletContainer(EmbeddedWebApplicationContext.java:297)
+	at org.springframework.boot.context.embedded.EmbeddedWebApplicationContext.finishRefresh(EmbeddedWebApplicationContext.java:145)
+	at org.springframework.context.support.AbstractApplicationContext.refresh(AbstractApplicationContext.java:546)
+	at org.springframework.boot.context.embedded.EmbeddedWebApplicationContext.refresh(EmbeddedWebApplicationContext.java:122)
+	at org.springframework.boot.SpringApplication.refresh(SpringApplication.java:693)
+	at org.springframework.boot.SpringApplication.refreshContext(SpringApplication.java:360)
+	at org.springframework.boot.SpringApplication.run(SpringApplication.java:303)
+	at org.springframework.boot.builder.SpringApplicationBuilder.run(SpringApplicationBuilder.java:134)
+	at org.apache.ambari.logsearch.LogSearch.main(LogSearch.java:44)
+Caused by: java.lang.NoSuchMethodError: javax.el.ExpressionFactory.newInstance()Ljavax/el/ExpressionFactory;
+	at org.hibernate.validator.messageinterpolation.ResourceBundleMessageInterpolator.buildExpressionFactory(ResourceBundleMessageInterpolator.java:98)
+	... 77 more
+
+{code}"
+AMBARI-22959,AMBARI,1800,86400,4700.0,48.0,Overestimated,"Upgrade Log Search Solr client version to 7.2.1
+"

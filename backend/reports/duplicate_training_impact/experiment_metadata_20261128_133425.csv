@@ -1,0 +1,15 @@
+item,value
+total_valid_records,23186.0
+unique_projects,371.0
+duplicate_groups,20.0
+conflicting_duplicate_groups,15.0
+outer_train_records,18739.0
+test_records,4430.0
+outer_train_overlap_removed,17.0
+inner_train_records,14809.0
+validation_records,3928.0
+validation_overlap_removed,2.0
+ridge_alpha,10.0
+random_state,42.0
+validation_random_state,43.0
+max_text_length,20000.0

@@ -1,0 +1,312 @@
+id,project_key,actual_effort,expert_estimated_effort,absolute_percentage_error,estimate_ratio,direction,corpus
+AMBARI-23820,AMBARI,172800,172800,0.0,1.0,Exact,"[Log Search UI] add different options of hostname display
+Provide a setting to show FQDN or short hostname:
+
+FQDN: logsearch-demo-1.c.pramod-thangali.internal
+Short Hostname: logsearch-demo-1
+If shortname is preferred then show: FQDN.split(“.”)[0]"
+REEF-1906,REEF,86400,86400,0.0,1.0,Exact,"Make ProtocolSerializer java class injectable by Tang
+Current implementation of the {{ProtocolSerializer}} does not have the {{@Inject}} annotation and does not support injectable parameters. We need to fix it in the class and the related unit tests so it can be used with other Tang-injectable classes in REEF"
+POLYGENE-276,POLYGENE,7200,7200,0.0,1.0,Exact,"Ability to inject StateDescriptor
+
+It is currently not possible to access the State in a Composite at runtime with a name only without looping through all the State each time. By allowing the StateDescriptor to be injected, it is possible to get the AccessibleObject by name, and then use that to retrieve the current state."
+CARBONDATA-2109,CARBONDATA,7200,7200,0.0,1.0,Exact,"config of dataframe load with tempCSV is invalid ,such as QUOTECHAR
+use datafame to load data with tempCSV true(dataset.writer..format(""carbondata"").save), carbondata will generate sql to load data
+the sql's configs only have SINGLE_PASS, other configs is invalid,such as QUOTECHAR.
+the code is in CarbonDataFrameWriter:
+
+  private def makeLoadString(csvFolder: String, options: CarbonOption): String = {
+    val dbName = CarbonEnv.getDatabaseName(options.dbName)(sqlContext.sparkSession)
+    s""""""
+       | LOAD DATA INPATH '$csvFolder'
+       | INTO TABLE $dbName.${options.tableName}
+       | OPTIONS ('FILEHEADER' = '${dataFrame.columns.mkString("","")}',
+       | 'SINGLE_PASS' = '${options.singlePass}')
+     """""".stripMargin
+  }
+"
+BAHIR-152,BAHIR,7200,7200,0.0,1.0,Exact,"License header not enforced for Java sources
+In any Java source file add this line on top of the license header:
+
+{code}
+/*
+ * Copyright (c) 2017 ACME. All rights reserved.
+ * <p>
+{code}
+
+then run {{mvn clean verify}} and see the build succeed.
+
+Neither of the following maven goals complains either:
+ - {{mvn apache-rat:check}}
+ - {{mvn checkstyle:check}}
+
+Adding a similar copyright statement to any of the Scala sources will fail the {{HeaderMatchesChecker}} rule in our {{scalastyle}} checks.
+
+I am not sure why the [RAT|http://creadur.apache.org/rat/apache-rat-plugin/usage.html] checks allow this to pass, but I will add a similar {{Header}} verification to our {{checkstyle}} configuration."
+REEF-1859,REEF,172800,172800,0.0,1.0,Exact,"Modify msbuild Avro code generation to support multiple CS from single avsc.
+Currently the AvroCodeGeneration.targets file only supports a single input avsc file to single output C# program file. This task modifies the code generation task to support generating multiple C# program files from a single avsc file that has multiple parallel and nested types."
+REEF-1812,REEF,259200,259200,0.0,1.0,Exact,"Avro bridge C# code generation
+Add the initial avro message avsc files need to replace a single bridge interop call and code generation infrastructure."
+REEF-1811,REEF,172800,172800,0.0,1.0,Exact,"Move current bridge Avro messages to lang/common/bridge/avro
+In preparation for splitting the bridge move the current bridge avro messages into lang/common/bridge/avro. "
+OOZIE-3012,OOZIE,57600,57600,0.0,1.0,Exact,"API for workflows: error handling nodes autogeneration (simple action)
+Only allow one node per action that has a {{kill}} action designated. Those actions before the only {{kill}} action can be different per action. Actions not defining a {{kill}} transition will get a default one."
+OOZIE-2988,OOZIE,57600,57600,0.0,1.0,Exact,"Investigate Apache Airflow
+Investigate current version of [*Apache Airflow*|https://airflow.incubator.apache.org/concepts.html] regarding following:
+* how to define a DAG
+** nodes
+** edges
+** transitions
+** decision and fork / join nodes
+** checks on DAGness, and on completeness
+* how are connections between DAGs handled
+** state of one running / already finished DAG is respected by another DAG
+* creation / running process
+** what to define w/ Python code
+** and what using templates
+** inheritance in Python
+** third party libs in Python code while creating a DAG
+** how are DAGs stored and submitted / run
+** what patterns are used under the hood (builder, delegate, ...)
+** how is logic considered (Oozie EL functions)
+* how to schedule a DAG (Oozie Coordinators)
+* how to bundle these together (Oozie Bundles)"
+OOZIE-2980,OOZIE,86400,86400,0.0,1.0,Exact,"JAXB Proof of Concept
+Create a proof of concept w/ JAXB that:
+* only works for workflows
+* given a workflow XSD file
+
+Following activities in descending complexity order:
+* auto-generates the JAXB beans w/ the [*{{jaxb2-maven-plugin}}*|http://www.mojohaus.org/jaxb2-maven-plugin/Documentation/v2.2/]
+* code / configs are stored in a Maven subproject
+* can read a {{workflow.xml}} into JAXB beans
+* can write a JAXB bean into {{workflow.xml}}
+* make unit tests for XML -> JAXB and JAXB -> XML use cases
+* parametrization ({{job.properties}} key / value pairs), as well as EL functions (like {{$\{wf:currentUser()\}}}) are stored as plain strings"
+IGNITE-5637,IGNITE,3600,3600,0.0,1.0,Exact,"Web Console: Reset previous results when executing new query
+"
+AMBARI-20946,AMBARI,14400,14400,0.0,1.0,Exact,"Zip file with a service's ""package"" subdirectory is not recreated if the old zip file is removed but the archived hash file exists
+When Ambari recreates the archive.zip file for a service's ""package"" directory (to distribute to Ambari Agents), it creates a .hash file that checks if the archive should be recreated in the future.
+
+If the .hash file is removed but the archive.zip is not, the archive will always be recreated.
+
+However, if the .hash file exists and matches the current directory's hash (i.e. no changes have been made in the directory), Ambari won't recreate the archive file, even if it was removed."
+RANGER-1201,RANGER,259200,259200,0.0,1.0,Exact,"Ranger admin support yarn HA, support standby yarn rest url configuration when creating yarn service. 
+In ranger admin, when creating yarn service, there is yarn.rest.url for yarn active resourcemanger, if yarn is in HA mode, add yarn.rest.url.standby for yarn standby resourcemanger, so if yarn active RM is out of service, ranger admin can try yarn standby RM to 
+support autocomplete for resource names when creating policies of yarn service."
+FLAGON-103,FLAGON,14400,14400,0.0,1.0,Exact,"Userale.pyqt5 Jenkins Build
+UserALE.pyqt5 jenkins build. "
+SYSTEMML-336,SYSTEMML,28800,28800,0.0,1.0,Exact,"LDA:LDA Model(add input processing code)
+"
+SYSTEMML-335,SYSTEMML,28800,28800,0.0,1.0,Exact,"LDA:LDA model(add smoketest)
+"
+SYSTEMML-334,SYSTEMML,57600,57600,0.0,1.0,Exact,"LDA: LDA model (add batch and online model)
+"
+SYSTEMML-333,SYSTEMML,144000,144000,0.0,1.0,Exact,"LDA: LDA Model gen. Combine the various component.
+We should be able to create the LDA model.
+
+This involves
+
+1) Boiler Plate code to parse input and pruning
+2) Create comment usages guide
+3) have small smoketest
+4) Have the ability to have both online and batch variational bayes model creation"
+SYSTEMML-269,SYSTEMML,86400,86400,0.0,1.0,Exact,"Unary Aggregator All Sum (ReduceAll) support on Spark/MR for 6 operators
+Unary Aggregator All Sum (ReduceAll) support on Spark/MR for 6 operators
+   Operators supported will be <, <=, > >=, ==, and !="
+SYSTEMML-258,SYSTEMML,1800,1800,0.0,1.0,Exact,"MatrixInverseTest fails due to incorrect filename
+Test case fails because it fails to find ""inverse.dml"" and ""inverse.R"" files in /src/test/scripts/functions/unary/matrix/ 
+
+Output :
+com.ibm.bi.dml.test.integration.functions.unary.matrix.MatrixInverseTest
+15:57:45 testInverseHybrid(com.ibm.bi.dml.test.integration.functions.unary.matrix.MatrixInverseTest)  Time elapsed: 2.971 sec  <<< FAILURE!
+15:57:45 java.lang.AssertionError: failed to run script ./src/test/scripts/functions/unary/matrix/inverse.dml
+15:57:45 exception: com.ibm.bi.dml.api.DMLException: java.io.FileNotFoundException: ./src/test/scripts/functions/unary/matrix/inverse.dml (No such file or directory)
+15:57:45 message: java.io.FileNotFoundException: ./src/test/scripts/functions/unary/matrix/inverse.dml (No such file or directory)
+
+Case sensitivity is the problem. Actual filenames begin with Uppercase ""I""s. 
+e.g. ""Inverse.dml"" and ""Inverse.R"""
+SYSTEMML-247,SYSTEMML,7200,7200,0.0,1.0,Exact,"Import SystemML October work items
+Import Matthias' October 2015 work items for SystemML into our JIRA system."
+SYSTEMML-154,SYSTEMML,57600,57600,0.0,1.0,Exact,"Re-license SystemML using Apache License 2.0
+"
+SYSTEMML-53,SYSTEMML,151200,151200,0.0,1.0,Exact,"Write Getting Started guide for SystemML
+Write a ""Getting Started"" document, based off of the readme.md but with better formatting and deeper content. This document to be hosted on the SystemML documentation web site (location TBD)"
+SYSTEMML-37,SYSTEMML,28800,28800,0.0,1.0,Exact,"Extract maven build info from BigInsights Jenkins
+Pull the configuration that the BigInsights Jenkins server is currently using to build SystemML. This configuration is probably mostly confined to the Jenkins UI, but there may also be some files sitting around on the filesystem."
+SYSTEMML-36,SYSTEMML,57600,57600,0.0,1.0,Exact,"Remove IBM-specific dependencies from SystemML project
+Modify the build files and remove/edit source files as necessary, such that the version of SystemML on Github has no dependencies on libraries that are only available inside IBM. These libraries include, but may not be limited to, Nimble and Jaql.
+This task will be done twice: First, we will fix the build on an unstable snapshot of the code. Then we will redo the snapshot process with a stable build and manually merge in all changes from the first stage."
+SLIDER-799,SLIDER,86400,86400,0.0,1.0,Exact,"AM to decide when to relax placement policy from specific host to rack/cluster
+If Slider asks for relaxed affinity, YARN only gives it ~1 second for free capacity to appear on a node before it falls back to non-local assignment. While this is OK for analytics throughput, it's suboptimal for placement of code such as HBase region servers.
+
+AM needs to take charge of the placement and decide for itself when to convert from placed to relaxed."
+JENA-1105,JENA,600,600,0.0,1.0,Exact,"Trivial typos in StoreParams Javadocs
+Hi, I'm building a Jenkins SPARQL Database Plug-in, which uses jena-jdbc + jena-tdb. While checking a NPE that I'm getting in Jenkins, noticed in Eclipse some typos in the Javadocs."
+JENA-1100,JENA,1200,1200,0.0,1.0,Exact,"Fix typos in ""Reification styles (archive material)""
+This is a placeholder for review and fix of typos in the reification old documentation."
+JENA-1088,JENA,7200,7200,0.0,1.0,Exact,"Fuseki 2 allows duplicate datasets when using only spaces in name
+Was testing Fuseki 2, before reviewing the docs, and decided to experiment a few things. Looks like if you use just spaces in the dataset name, you are allowed to create a new one, and it gets the name ""/"". Which is fine.
+
+But if you try that again with another random number of spaces, it inserts another dataset with the same name."
+HADOOP-12666,HADOOP,1209600,1209600,0.0,1.0,Exact,"Support Microsoft Azure Data Lake - as a file system in Hadoop
+h2. Description
+This JIRA describes a new file system implementation for accessing Microsoft Azure Data Lake Store (ADL) from within Hadoop. This would enable existing Hadoop applications such has MR, HIVE, Hbase etc..,  to use ADL store as input or output.
+ 
+ADL is ultra-high capacity, Optimized for massive throughput with rich management and security features. More details available at https://azure.microsoft.com/en-us/services/data-lake-store/
+"
+APEXMALHAR-1664,APEXMALHAR,14400,14400,0.0,1.0,Exact,"AbstractFileInputOperator should have regex to ignore files similar -v option in grep
+"
+AMBARI-14772,AMBARI,172800,172800,0.0,1.0,Exact,"Ability to set rack_information in add host templates
+{code:none}
+[
+  {
+    ""blueprint"" : ""multi-node-hdfs-yarn"",
+    ""host_group"" : ""slaves"",
+    ""host_name"" : ""c6403.ambari.apache.org"",
+    ""rack_info"":""/rack1""
+  },
+  {
+    ""blueprint"" : ""multi-node-hdfs-yarn"",
+    ""host_group"" : ""slaves"",
+    ""host_name"" : ""c6404.ambari.apache.org"",
+    ""rack_info"":""/rack1""
+  }
+....
+]
+{code}"
+AMBARI-14600,AMBARI,259200,259200,0.0,1.0,Exact,"Ability to set rack_info with blueprint
+Rack information (rack_info) can be set up with API call:
+{code}
+{
+  ""RequestInfo"": {
+    ""context"": ""Set Rack"",
+    ""query"": ""Hosts/host_name.in(host-10-0-0-4.node.dc1.consul)""
+  },
+  ""Body"": {
+    ""Hosts"": {
+      ""rack_info"": ""/dc1/rack1""
+    }
+  }
+}
+{code}
+If the cluster was created with a blueprint and the rack information is set up afterwards with the above API call, then the services needs to be restarted. It would be better if we could set up rack_info immediately with blueprint something like this:
+{code}
+{
+  ""blueprint"" : ""multi-node-hdfs-yarn"",
+  ""default_password"" : ""my-super-secret-password"",
+  ""host_groups"" :[
+    {
+      ""name"" : ""master"", 
+      ""hosts"" : [         
+        {
+          ""fqdn"" : ""amb1.service.consul"",
+          ""rack_info"": ""/dc1/rack1""
+        }
+      ]
+    },
+    {
+      ""name"" : ""slave_1"", 
+      ""hosts"" : [         
+        {
+          ""fqdn"" : ""amb2.service.consul"",
+          ""rack_info"": ""/dc1/rack1""
+        }
+      ]
+    }
+  ]
+}
+{code}"
+YARN-2683,YARN,3600,3600,0.0,1.0,Exact,"registry config options: document and move to core-default
+Add to {{yarn-site}} a page on registry configuration parameters"
+XMLCOMMONS-85,XMLCOMMONS,3600,3600,0.0,1.0,Exact,"Upgrade to StAX 1.2
+StAX 1.2 (JSR 173 Maintenance Review 3) was integrated into Java 7 (and some versions of Java 6). We should make this available as part of XML Commons External too."
+XERCESJ-1523,XERCESJ,1800,1800,0.0,1.0,Exact,"Xerces-J doesn't build with Java SE 7
+Changes to the layout and properties of Oracle Java 7 and IBM Java 7 broke some assumptions made by Xerces' XJavac build task. The build currently fails with a Java 7 JDK."
+USERGRID-143,USERGRID,3600,3600,0.0,1.0,Exact,"[CHOP] Webapp shows empty page for url /VAADIN
+The urls /VAADIN/ and /VAADIN/* are handled by the vaadin servlet. But the servlet should also server the url /VAADIN."
+STDCXX-1063,STDCXX,3600,3600,0.0,1.0,Exact,"std::string::replace (size_type, size_type, size_type, char_type) doesn't check third argument
+The following test fails with segmentation fault:
+
+{code}
+#include <iostream>
+#include <string>
+#include <stdexcept>
+
+static char long_string [4096] = {'a'};
+
+int main ()
+{
+    try {
+        std::string s (long_string, 4095);
+        s.replace (0, 1, s.max_size () + 1, 'a');
+        std::cout << ""Expect length error, got nothing"" << '\n';
+    }
+    catch (std::length_error& e) {
+        std::cout << ""Got expected length error"" << '\n';
+    }
+
+    return 0;
+}
+{code}
+"
+SLIDER-752,SLIDER,7200,7200,0.0,1.0,Exact,"No easy way to get list of applications via API from SliderClient
+Slider-View is trying to list applications launched by Slider. However there is no API friendly call to get the list of apps. The method [SliderClient#actionList()|https://git-wip-us.apache.org/repos/asf?p=incubator-slider.git;a=blob;f=slider-core/src/main/java/org/apache/slider/client/SliderClient.java;h=59d317eea73a9a14caa7f2479a5ffc95c748516f;hb=develop#l2023] directly gets applications and prints output.
+
+We need an API to get the list of applications, and it should be the same as the CLI invocation."
+SLIDER-432,SLIDER,1800,1800,0.0,1.0,Exact,"container launcher to log launch configuration at debug level
+SLIDER-429 showed we need a better way of listing what env vars are being used to launch containers. 
+
+This  is easy to do by logging the env vars @ debug level in the container launcher"
+SLIDER-384,SLIDER,3600,3600,0.0,1.0,Exact,"Chaos monkey killed AM when amfailure was set to 0
+I've set ""internal.chaos.monkey.probability.amfailure"" : ""0"", which shows up in the log, and later in the same log I see monkey.ChaosKillContainer: Killing RoleInstance{role='slider-appmaster' ..."
+SLIDER-372,SLIDER,900,900,0.0,1.0,Exact,"Chaos monkey service to not be created if interval == 0
+The chaos monkey service is still created and configured even if the interval is 0 ... it just doesn't get scheduled. 
+
+skip the creation if interval == 0, and make return code of {{maybeStartMonkey()}} to return true iff the monkey was created and scheduled"
+SLIDER-221,SLIDER,86400,86400,0.0,1.0,Exact,"Create an RPM for slider
+Create an RPM for slider if the app is built on a linux VM with the {{rpmtools}} package installed. 
+
+This will
+# install slider somewhere (where?). Maybe {{/usr/local/slider}}
+# set up the env var to /etc/hadoop/slider  (and do what with it?).
+# add slider/bin to the path.
+
+Simple first edition would require the config to be in {{/usr/local/slider/conf}} and do nothing about the env vars
+"
+SLIDER-140,SLIDER,3600,3600,0.0,1.0,Exact,"test against hadoop  2.4.1 RC
+add a 2.4.1 profile to slider, test against the RC"
+SLIDER-128,SLIDER,86400,86400,0.0,1.0,Exact,"Support graceful stop of component instances
+When a cluster is being frozen (stopped) then the component instances should be stopped.
+"
+SLIDER-113,SLIDER,1800,1800,0.0,1.0,Exact,"Write June 2014 incubator report
+"
+SLIDER-95,SLIDER,900,900,0.0,1.0,Exact,"Export Accumulo monitor URI
+Now that SLIDER-53 allows URIs to be exported, the Accumulo app package should export the monitor URI."
+QPID-3720,QPID,21600,21600,0.0,1.0,Exact,"[Java Broker] Implement Message Grouping
+Implement message grouping on the Java Broker (similar in style to that implemented in the C++ broker in QPID-3346)
+
+The Java Broker supports two implementations of message grouping; an implementation with the same semantics as defined by the C++ broker, and an alternative implementation.
+
+In contrast to the C++ implementation the alternative implementation has the following properties:
+
+1) Once a group has been assigned to a subscription, assign all further messages from the same group to the same group (whether or not all prior messages in the group have been acknowledged)
+2) The absence of a value in the designated header field for grouping as treated as indicative of a lack of desire for the message to be grouped.  Messages with such a lack of a value will be distributed to any available consumer.
+
+Note that in general 1) is stricter than the condition that is enforced by the C++ broker - however in the case where a client cancels a subscription without first releasing/acknowledging all outstanding messages that have been delivered then you can get ""out of order"".
+
+In general the Java implementation is more liberal than the C++ implementation in that for both strategies available in the Java Broker in that
+
+a) Message grouping is allowed on priority queues, Conflation Queues (and Sorted Queues).  (However it has no effect on browsers... which means if you using a ConflationQueue as an LVQ by browsing it you cannot use groups).
+b) The broker allows for non string values for the group header
+
+In order to choose the alternative strategy (rather than the C++ style grouping semantics) the qpid.shared_msg_group argument should not be set on queue construction (whether grouping is enforced or not depends on whether the qpid.group_header_key argument is non-null), if qpid.shared_msg_group is set to ""1"" the C++ style grouping is used, otherwise the alternative implementation is used.
+
+"
+OOZIE-28,OOZIE,259200,259200,0.0,1.0,Exact,"bundle with 0.1 coordinator ns is not killed
+In bundle, one of the coord jobs using uri:oozie:coordinator:0.1.
+
+in 3.0.2, the bundle fails to submit this coord job and therefore all bundle job, coord jobs are KILLED.
+
+in trunk 3.1.0-SNAPSHOT, the bundle job and coord jobs continue in RUNNING.
+"
