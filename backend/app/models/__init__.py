@@ -11,6 +11,7 @@ from app.models.weekly_plan import WeeklyPlan
 from app.models.model_training_run import ModelTrainingRun
 from app.models.registered_model import RegisteredModel
 from app.models.model_version import ModelVersion
+from app.models.prediction_log import PredictionLog
 
 from app.models.task import Task
 from app.models.task_assignment import TaskAssignment
@@ -31,6 +32,7 @@ __all__ = [
     "ModelTrainingRun",
     "RegisteredModel",
     "ModelVersion",
+    "PredictionLog",
     "Task",
     "TaskAssignment",
     "TaskWeeklyPlan",
