@@ -5,6 +5,7 @@ from typing import Any
 
 import joblib
 import numpy as np
+from sentence_transformers import SentenceTransformer
 from sqlalchemy.orm import Session
 
 from app.models.model_version import ModelVersion
@@ -12,11 +13,46 @@ from app.models.prediction_log import PredictionLog
 from app.models.registered_model import RegisteredModel
 
 MAX_INPUT_LENGTH = 20_000
+SEMANTIC_MODEL_ID = "semantic_minilm_ridge"
+SEMANTIC_ARTIFACT_PATH = Path("models/semantic_effort_minilm_ridge.joblib")
+
+_EMBEDDER_CACHE: dict[str, SentenceTransformer] = {}
+_SEMANTIC_BUNDLE_CACHE: dict[str, Any] | None = None
 
 
 def _normalize_input_text(text: str) -> str:
-    cleaned = re.sub(r"\s+", " ", str(text or "").lower()).strip()
+    cleaned = re.sub(r"\s+", " ", str(text or "")).strip()
     return cleaned[:MAX_INPUT_LENGTH]
+
+
+def _get_embedder(model_name: str) -> SentenceTransformer:
+    if model_name not in _EMBEDDER_CACHE:
+        _EMBEDDER_CACHE[model_name] = SentenceTransformer(model_name)
+    return _EMBEDDER_CACHE[model_name]
+
+
+def _predict_semantic_minilm(normalized_text: str) -> tuple[str, float]:
+    global _SEMANTIC_BUNDLE_CACHE
+
+    if not SEMANTIC_ARTIFACT_PATH.exists():
+        raise FileNotFoundError(
+            f"Semantic artifact not found at: {SEMANTIC_ARTIFACT_PATH}"
+        )
+
+    if _SEMANTIC_BUNDLE_CACHE is None:
+        _SEMANTIC_BUNDLE_CACHE = joblib.load(SEMANTIC_ARTIFACT_PATH)
+
+    embedder_name = _SEMANTIC_BUNDLE_CACHE.get(
+        "embedder_name", "all-MiniLM-L6-v2"
+    )
+    regressor = _SEMANTIC_BUNDLE_CACHE["regressor"]
+
+    embedder = _get_embedder(embedder_name)
+    emb = embedder.encode([normalized_text], show_progress_bar=False)
+    pred_log = float(np.asarray(regressor.predict(emb), dtype=float)[0])
+    predicted_hours = float(max(np.expm1(pred_log), 0.0))
+
+    return f"{embedder_name}-ridge", predicted_hours
 
 
 def _resolve_model_and_artifact(
@@ -57,7 +93,11 @@ def _resolve_model_and_artifact(
         raise FileNotFoundError(f"Model artifact not found at: {artifact_path}")
 
     bundle = joblib.load(artifact_path)
-    estimator = bundle["model"] if isinstance(bundle, dict) and "model" in bundle else bundle
+    estimator = (
+        bundle["model"]
+        if isinstance(bundle, dict) and "model" in bundle
+        else bundle
+    )
     return registered.model_id, resolved_version, estimator
 
 
@@ -73,14 +113,18 @@ def predict_and_log_effort(
     if not normalized:
         raise ValueError("input_text cannot be empty.")
 
-    resolved_model_id, resolved_version, estimator = _resolve_model_and_artifact(
-        db=db,
-        model_id=model_id,
-        version=version,
-    )
-
-    raw_pred = estimator.predict([normalized])
-    predicted_hours = float(max(np.asarray(raw_pred, dtype=float)[0], 0.0))
+    if model_id == SEMANTIC_MODEL_ID:
+        default_ver, predicted_hours = _predict_semantic_minilm(normalized)
+        resolved_model_id = SEMANTIC_MODEL_ID
+        resolved_version = version.strip() if version else default_ver
+    else:
+        resolved_model_id, resolved_version, estimator = _resolve_model_and_artifact(
+            db=db,
+            model_id=model_id,
+            version=version,
+        )
+        raw_pred = estimator.predict([normalized])
+        predicted_hours = float(max(np.asarray(raw_pred, dtype=float)[0], 0.0))
 
     log_entry = PredictionLog(
         project_id=project_id,

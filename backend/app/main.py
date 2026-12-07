@@ -12,6 +12,7 @@ from app.api.routes.project_messages import router as project_messages_router
 from app.api.routes.admin_weekly_plans import router as admin_weekly_plans_router
 from app.api.routes.admin_model_registry import router as admin_model_registry_router
 from app.api.routes.admin_model_monitoring import router as admin_model_monitoring_router
+from app.api.routes import admin_models
 
 app = FastAPI(
     title="PlanWise AI API",
@@ -41,6 +42,7 @@ app.include_router(project_messages_router)
 app.include_router(admin_weekly_plans_router)
 app.include_router(admin_model_registry_router)
 app.include_router(admin_model_monitoring_router)
+app.include_router(admin_models.router)
 
 
 @app.get("/")
