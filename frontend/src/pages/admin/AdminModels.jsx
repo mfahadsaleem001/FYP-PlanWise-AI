@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import {
   Activity,
@@ -122,6 +122,13 @@ const getStatusClass = (status) =>
 const getDriftClass = (drift) =>
   drift.toLowerCase().replace(/\s+/g, "-");
 
+const formatTodayDate = () =>
+  new Date().toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
 const getStatusIcon = (status, size = 14) => {
   switch (status) {
     case "Healthy":
@@ -143,8 +150,8 @@ const getStatusIcon = (status, size = 14) => {
 };
 
 function AdminModels() {
-  const [models] = useState(INITIAL_MODELS);
-  const [selectedModel, setSelectedModel] = useState(null);
+  const [models, setModels] = useState(INITIAL_MODELS);
+  const [selectedModelId, setSelectedModelId] = useState(null);
   const [showModelModal, setShowModelModal] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -162,6 +169,20 @@ function AdminModels() {
     useState(false);
   const [retrainingNotice, setRetrainingNotice] = useState("");
 
+  const retrainTimersRef = useRef({});
+
+  const selectedModel = useMemo(
+    () => models.find((model) => model.id === selectedModelId) || null,
+    [models, selectedModelId]
+  );
+
+  useEffect(() => {
+    const timers = retrainTimersRef.current;
+    return () => {
+      Object.values(timers).forEach((timerId) => clearTimeout(timerId));
+    };
+  }, []);
+
   useEffect(() => {
     if (!showModelModal && !showComparison && !showRetrainingConfirm) {
       return undefined;
@@ -172,7 +193,7 @@ function AdminModels() {
         setShowRetrainingConfirm(false);
         setShowComparison(false);
         setShowModelModal(false);
-        setSelectedModel(null);
+        setSelectedModelId(null);
         setRetrainingNotice("");
       }
     };
@@ -304,9 +325,13 @@ function AdminModels() {
   };
 
   const openModel = (model) => {
-    setSelectedModel(model);
+    setSelectedModelId(model.id);
     setShowModelModal(true);
-    setRetrainingNotice("");
+    setRetrainingNotice(
+      model.status === "Retraining"
+        ? `Retraining is currently running for ${model.name}...`
+        : ""
+    );
   };
 
   const closeModel = () => {
@@ -315,7 +340,7 @@ function AdminModels() {
     }
 
     setShowModelModal(false);
-    setSelectedModel(null);
+    setSelectedModelId(null);
     setRetrainingNotice("");
   };
 
@@ -392,10 +417,70 @@ function AdminModels() {
   const confirmRetraining = () => {
     if (!selectedModel) return;
 
+    const targetId = selectedModel.id;
+    const targetName = selectedModel.name;
+
     setShowRetrainingConfirm(false);
-    setRetrainingNotice(
-      "Backend is not connected yet; retraining trigger will be wired once API integration begins."
+
+    if (retrainTimersRef.current[targetId]) {
+      clearTimeout(retrainTimersRef.current[targetId]);
+    }
+
+    setModels((current) =>
+      current.map((model) =>
+        model.id === targetId
+          ? { ...model, status: "Retraining" }
+          : model
+      )
     );
+
+    setRetrainingNotice(`Retraining started for ${targetName}...`);
+    setStatusNotice(`Retraining in progress for ${targetName}.`);
+
+    retrainTimersRef.current[targetId] = setTimeout(() => {
+      const trainedDate = formatTodayDate();
+
+      setModels((current) =>
+        current.map((model) => {
+          if (model.id !== targetId) return model;
+
+          const nextAccuracy = Math.min(
+            98.5,
+            getNumericValue(model.accuracy) + 0.6
+          ).toFixed(1);
+          const nextConfidence = Math.min(
+            97.5,
+            getNumericValue(model.confidence) + 0.5
+          ).toFixed(1);
+          const nextErrorRate = Math.max(
+            1.2,
+            getNumericValue(model.errorRate) - 0.4
+          ).toFixed(1);
+          const nextPredictions =
+            getNumericValue(model.predictions) + 24;
+
+          return {
+            ...model,
+            status: "Healthy",
+            drift: "Stable",
+            accuracy: `${nextAccuracy}%`,
+            confidence: `${nextConfidence}%`,
+            errorRate: `${nextErrorRate}%`,
+            predictions: nextPredictions.toLocaleString(),
+            lastTrained: trainedDate,
+          };
+        })
+      );
+
+      setRetrainingNotice(
+        `Retraining completed on ${trainedDate}. Status is now Healthy and drift is Stable.`
+      );
+      setStatusNotice(
+        `Retraining completed for ${targetName} (${trainedDate}).`
+      );
+
+      delete retrainTimersRef.current[targetId];
+    }, 1800);
   };
 
   const SortableHeading = ({ field, children }) => (
@@ -431,15 +516,6 @@ function AdminModels() {
         </div>
 
         <div className="admin-models-header-actions">
-          {statusNotice && (
-            <span
-              className="admin-models-refresh-message"
-              role="status"
-            >
-              {statusNotice}
-            </span>
-          )}
-
           <button
             type="button"
             className="admin-models-refresh-btn"
@@ -460,6 +536,22 @@ function AdminModels() {
           </button>
         </div>
       </div>
+
+      {statusNotice && (
+        <div className="admin-models-notice-banner" role="status">
+          <div>
+            <Info size={15} />
+            <span>{statusNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusNotice("")}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       <div className="admin-models-summary">
         <div className="admin-models-summary-card">
@@ -710,6 +802,7 @@ function AdminModels() {
               <option value="Healthy">Healthy</option>
               <option value="Monitoring">Monitoring</option>
               <option value="Needs Review">Needs Review</option>
+              <option value="Retraining">Retraining</option>
             </select>
 
             <button
@@ -1094,9 +1187,19 @@ function AdminModels() {
                 type="button"
                 className="admin-models-modal-primary"
                 onClick={() => setShowRetrainingConfirm(true)}
+                disabled={selectedModel.status === "Retraining"}
               >
-                <RefreshCw size={15} />
-                Retrain Model
+                <RefreshCw
+                  size={15}
+                  className={
+                    selectedModel.status === "Retraining"
+                      ? "admin-models-refresh-spin"
+                      : undefined
+                  }
+                />
+                {selectedModel.status === "Retraining"
+                  ? "Retraining..."
+                  : "Retrain Model"}
               </button>
             </div>
           </div>
