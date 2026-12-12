@@ -17,23 +17,26 @@ import {
   GitCompare,
   Info,
   RefreshCw,
+  Search,
   ShieldCheck,
   TrendingUp,
   X,
-  XCircle,
   Gauge,
 } from "lucide-react";
 
 import "./AdminModels.css";
 
+const SCOPE_THRESHOLDS_LABEL = "Small <= 5h · Medium 5-12h · Large > 12h";
+
 const INITIAL_MODELS = [
   {
     id: 1,
-    name: "Project Estimation Model",
+    name: "Project Effort Estimation (Baseline)",
     version: "v1.0.0",
-    type: "Regression",
-    target: "Cost, Effort & Duration",
-    algorithm: "Random Forest",
+    type: "Regression + Scope",
+    target: "Estimated Hours & Scope (<=5h / 5-12h / >12h)",
+    scopeBucket: "Small (<=5h) / Medium (5-12h) / Large (>12h)",
+    algorithm: "TF-IDF + Ridge",
     status: "Healthy",
     accuracy: "91.4%",
     confidence: "88.7%",
@@ -44,15 +47,16 @@ const INITIAL_MODELS = [
     predictions: "1,284",
     dataset: "2,450 Projects",
     description:
-      "Primary ML model responsible for generating project cost, effort and duration estimates from project characteristics.",
+      "Baseline effort model with hours-based scope rule (<=5h Small, 5-12h Medium, >12h Large).",
   },
   {
     id: 2,
-    name: "Team Size Prediction Model",
-    version: "v1.0.0",
-    type: "Regression",
-    target: "Required Team Size",
-    algorithm: "Random Forest",
+    name: "Semantic Effort Model (MiniLM)",
+    version: "all-MiniLM-L6-v2-ridge",
+    type: "Regression + Scope",
+    target: "Estimated Hours & Scope (<=5h / 5-12h / >12h)",
+    scopeBucket: "Small (<=5h) / Medium (5-12h) / Large (>12h)",
+    algorithm: "MiniLM + Ridge",
     status: "Healthy",
     accuracy: "89.8%",
     confidence: "86.2%",
@@ -61,16 +65,17 @@ const INITIAL_MODELS = [
     drift: "Stable",
     lastTrained: "08 Sep 2026",
     predictions: "1,284",
-    dataset: "2,450 Projects",
+    dataset: "23,186 JOSSE Cases",
     description:
-      "Predicts the estimated number of resources required for a project based on project type, complexity and historical patterns.",
+      "Local semantic embeddings + Ridge regressor paired with 5h/12h task scope bucketing.",
   },
   {
     id: 3,
     name: "Complexity Classification Model",
     version: "v0.9.2",
     type: "Classification",
-    target: "Project Complexity",
+    target: "Task / Project Scope Tier",
+    scopeBucket: "Small (<=5h) / Medium (5-12h) / Large (>12h)",
     algorithm: "Gradient Boosting",
     status: "Monitoring",
     accuracy: "87.6%",
@@ -82,7 +87,7 @@ const INITIAL_MODELS = [
     predictions: "1,108",
     dataset: "2,450 Projects",
     description:
-      "Classifies projects into complexity levels using historical project characteristics and engineered features.",
+      "Classifies work items across scope tiers and tracks monitoring signals.",
   },
   {
     id: 4,
@@ -90,6 +95,7 @@ const INITIAL_MODELS = [
     version: "v0.8.5",
     type: "Classification",
     target: "Project Risk Level",
+    scopeBucket: "Small (<=5h) / Medium (5-12h) / Large (>12h)",
     algorithm: "Random Forest",
     status: "Needs Review",
     accuracy: "84.9%",
@@ -101,7 +107,7 @@ const INITIAL_MODELS = [
     predictions: "946",
     dataset: "2,180 Projects",
     description:
-      "Supports project risk analysis by classifying risk signals from historical project characteristics.",
+      "Supports project risk review by highlighting drift and error indicators.",
   },
 ];
 
@@ -137,9 +143,12 @@ const getStatusIcon = (status, size = 14) => {
 };
 
 function AdminModels() {
-  const [models, setModels] = useState(INITIAL_MODELS);
+  const [models] = useState(INITIAL_MODELS);
   const [selectedModel, setSelectedModel] = useState(null);
   const [showModelModal, setShowModelModal] = useState(false);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("All");
 
   const [sortBy, setSortBy] = useState("name");
   const [sortDirection, setSortDirection] = useState("asc");
@@ -148,14 +157,10 @@ function AdminModels() {
   const [comparisonIds, setComparisonIds] = useState([]);
   const [showComparison, setShowComparison] = useState(false);
 
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [refreshMessage, setRefreshMessage] = useState("");
-  const [lastUpdated, setLastUpdated] = useState("");
-
-  const [isRetraining, setIsRetraining] = useState(false);
+  const [statusNotice, setStatusNotice] = useState("");
   const [showRetrainingConfirm, setShowRetrainingConfirm] =
     useState(false);
-  const [retrainingMessage, setRetrainingMessage] = useState("");
+  const [retrainingNotice, setRetrainingNotice] = useState("");
 
   useEffect(() => {
     if (!showModelModal && !showComparison && !showRetrainingConfirm) {
@@ -163,12 +168,12 @@ function AdminModels() {
     }
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape" && !isRetraining) {
+      if (event.key === "Escape") {
         setShowRetrainingConfirm(false);
         setShowComparison(false);
         setShowModelModal(false);
         setSelectedModel(null);
-        setRetrainingMessage("");
+        setRetrainingNotice("");
       }
     };
 
@@ -177,14 +182,25 @@ function AdminModels() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [
-    showModelModal,
-    showComparison,
-    showRetrainingConfirm,
-    isRetraining,
-  ]);
+  }, [showModelModal, showComparison, showRetrainingConfirm]);
 
   const filteredModels = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+
+    const matched = models.filter((model) => {
+      const matchesStatus =
+        statusFilter === "All" || model.status === statusFilter;
+
+      const matchesSearch =
+        !normalizedQuery ||
+        model.name.toLowerCase().includes(normalizedQuery) ||
+        model.version.toLowerCase().includes(normalizedQuery) ||
+        model.algorithm.toLowerCase().includes(normalizedQuery) ||
+        model.type.toLowerCase().includes(normalizedQuery);
+
+      return matchesStatus && matchesSearch;
+    });
+
     const sortableFields = {
       name: (model) => model.name.toLowerCase(),
       accuracy: (model) => getNumericValue(model.accuracy),
@@ -197,7 +213,7 @@ function AdminModels() {
 
     const getValue = sortableFields[sortBy] || sortableFields.name;
 
-    return [...models].sort((a, b) => {
+    return [...matched].sort((a, b) => {
       const first = getValue(a);
       const second = getValue(b);
 
@@ -208,7 +224,7 @@ function AdminModels() {
 
       return sortDirection === "asc" ? comparison : -comparison;
     });
-  }, [models, sortBy, sortDirection]);
+  }, [models, searchQuery, statusFilter, sortBy, sortDirection]);
 
   const totalPages = Math.max(
     1,
@@ -290,34 +306,23 @@ function AdminModels() {
   const openModel = (model) => {
     setSelectedModel(model);
     setShowModelModal(true);
-    setRetrainingMessage("");
+    setRetrainingNotice("");
   };
 
   const closeModel = () => {
-    if (isRetraining || showRetrainingConfirm) {
+    if (showRetrainingConfirm) {
       return;
     }
 
     setShowModelModal(false);
     setSelectedModel(null);
-    setRetrainingMessage("");
+    setRetrainingNotice("");
   };
 
-  const handleRefreshMetrics = () => {
-    if (isRefreshing) return;
-
-    setIsRefreshing(true);
-    setRefreshMessage("");
-
-    window.setTimeout(() => {
-      setIsRefreshing(false);
-      setLastUpdated(
-        `Last updated at ${new Date().toLocaleTimeString()}`
-      );
-      setRefreshMessage("Metrics refreshed successfully.");
-
-      window.setTimeout(() => setRefreshMessage(""), 4000);
-    }, 800);
+  const handleRefreshAction = () => {
+    setStatusNotice(
+      "Backend is not connected yet; UI metrics remain in local mode."
+    );
   };
 
   const handleComparisonToggle = (modelId) => {
@@ -327,11 +332,11 @@ function AdminModels() {
       }
 
       if (current.length >= 3) {
-        setRefreshMessage("You can compare up to 3 models at a time.");
-        window.setTimeout(() => setRefreshMessage(""), 3000);
+        setStatusNotice("You can compare up to 3 models at a time.");
         return current;
       }
 
+      setStatusNotice("");
       return [...current, modelId];
     });
   };
@@ -346,6 +351,7 @@ function AdminModels() {
       ["Version", "version"],
       ["Type", "type"],
       ["Target", "target"],
+      ["Scope Rule", "scopeBucket"],
       ["Algorithm", "algorithm"],
       ["Status", "status"],
       ["Accuracy", "accuracy"],
@@ -384,46 +390,12 @@ function AdminModels() {
   };
 
   const confirmRetraining = () => {
-    if (!selectedModel || isRetraining) return;
-
-    const modelId = selectedModel.id;
+    if (!selectedModel) return;
 
     setShowRetrainingConfirm(false);
-    setIsRetraining(true);
-    setRetrainingMessage("");
-
-    setModels((currentModels) =>
-      currentModels.map((model) =>
-        model.id === modelId
-          ? { ...model, status: "Retraining" }
-          : model
-      )
+    setRetrainingNotice(
+      "Backend is not connected yet; retraining trigger will be wired once API integration begins."
     );
-
-    setSelectedModel((currentModel) =>
-      currentModel
-        ? { ...currentModel, status: "Retraining" }
-        : currentModel
-    );
-
-    window.setTimeout(() => {
-      setModels((currentModels) =>
-        currentModels.map((model) =>
-          model.id === modelId
-            ? { ...model, status: "Monitoring" }
-            : model
-        )
-      );
-
-      setSelectedModel((currentModel) =>
-        currentModel && currentModel.id === modelId
-          ? { ...currentModel, status: "Monitoring" }
-          : currentModel
-      );
-
-      setIsRetraining(false);
-      setRetrainingMessage("Retraining process completed.");
-    }, 1800);
   };
 
   const SortableHeading = ({ field, children }) => (
@@ -453,32 +425,28 @@ function AdminModels() {
           <span className="admin-models-eyebrow">INTELLIGENCE</span>
           <h1>Model Monitoring</h1>
           <p>
-            Monitor ML model performance, reliability, prediction
-            quality and operational health.
+            Monitor ML model performance, reliability, prediction quality,
+            and scope policy ({SCOPE_THRESHOLDS_LABEL}).
           </p>
         </div>
 
         <div className="admin-models-header-actions">
-          {refreshMessage && (
+          {statusNotice && (
             <span
               className="admin-models-refresh-message"
               role="status"
             >
-              {refreshMessage}
+              {statusNotice}
             </span>
           )}
 
           <button
             type="button"
             className="admin-models-refresh-btn"
-            onClick={handleRefreshMetrics}
-            disabled={isRefreshing}
+            onClick={handleRefreshAction}
           >
-            <RefreshCw
-              size={16}
-              className={isRefreshing ? "admin-models-refresh-spin" : ""}
-            />
-            {isRefreshing ? "Refreshing..." : "Refresh Metrics"}
+            <RefreshCw size={16} />
+            Refresh Metrics
           </button>
 
           <button
@@ -553,7 +521,7 @@ function AdminModels() {
 
           <div className="admin-models-health-status">
             <span className="admin-models-health-dot" />
-            Monitoring active
+            UI preview mode (backend disconnected)
           </div>
         </div>
 
@@ -709,11 +677,41 @@ function AdminModels() {
             </span>
             <h2>Model inventory</h2>
             <p>
-              {models.length} registered models
+              {filteredModels.length} of {models.length} models ·{" "}
+              {SCOPE_THRESHOLDS_LABEL}
             </p>
           </div>
 
           <div className="admin-models-inventory-actions">
+            <div className="admin-models-search-box">
+              <Search size={15} />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.target.value);
+                  resetPagination();
+                }}
+                placeholder="Search model or algorithm..."
+                aria-label="Search models"
+              />
+            </div>
+
+            <select
+              className="admin-models-status-select"
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                resetPagination();
+              }}
+              aria-label="Filter by status"
+            >
+              <option value="All">All Statuses</option>
+              <option value="Healthy">Healthy</option>
+              <option value="Monitoring">Monitoring</option>
+              <option value="Needs Review">Needs Review</option>
+            </select>
+
             <button
               type="button"
               className="admin-models-compare-btn"
@@ -881,8 +879,10 @@ function AdminModels() {
                   <td colSpan={11}>
                     <div className="admin-models-empty-state">
                       <BarChart3 size={28} />
-                      <strong>No models available</strong>
-                      <p>There are no registered models to display.</p>
+                      <strong>No matching models</strong>
+                      <p>
+                        Try clearing the search query or status filter.
+                      </p>
                     </div>
                   </td>
                 </tr>
@@ -937,12 +937,6 @@ function AdminModels() {
         </div>
       </section>
 
-      {lastUpdated && (
-        <div className="admin-models-last-updated">
-          {lastUpdated}
-        </div>
-      )}
-
       {showModelModal && selectedModel && (
         <div
           className="admin-models-modal-overlay"
@@ -972,7 +966,6 @@ function AdminModels() {
                 type="button"
                 className="admin-models-modal-close"
                 onClick={closeModel}
-                disabled={isRetraining}
                 aria-label="Close model details"
               >
                 <X size={18} />
@@ -989,6 +982,10 @@ function AdminModels() {
                 <div>
                   <span>Prediction Target</span>
                   <strong>{selectedModel.target}</strong>
+                </div>
+                <div>
+                  <span>Scope Rule</span>
+                  <strong>{selectedModel.scopeBucket}</strong>
                 </div>
                 <div>
                   <span>Algorithm</span>
@@ -1075,10 +1072,10 @@ function AdminModels() {
                 </div>
               )}
 
-              {retrainingMessage && (
+              {retrainingNotice && (
                 <div className="admin-model-retraining-message">
                   <Info size={17} />
-                  <span>{retrainingMessage}</span>
+                  <span>{retrainingNotice}</span>
                 </div>
               )}
             </div>
@@ -1088,7 +1085,7 @@ function AdminModels() {
                 type="button"
                 className="admin-models-modal-secondary"
                 onClick={closeModel}
-                disabled={isRetraining || showRetrainingConfirm}
+                disabled={showRetrainingConfirm}
               >
                 Close
               </button>
@@ -1097,15 +1094,9 @@ function AdminModels() {
                 type="button"
                 className="admin-models-modal-primary"
                 onClick={() => setShowRetrainingConfirm(true)}
-                disabled={isRetraining}
               >
-                <RefreshCw
-                  size={15}
-                  className={
-                    isRetraining ? "admin-models-refresh-spin" : ""
-                  }
-                />
-                {isRetraining ? "Retraining..." : "Retrain Model"}
+                <RefreshCw size={15} />
+                Retrain Model
               </button>
             </div>
           </div>
@@ -1115,9 +1106,7 @@ function AdminModels() {
       {showRetrainingConfirm && selectedModel && (
         <div
           className="admin-models-modal-overlay admin-models-confirm-overlay"
-          onClick={() => {
-            if (!isRetraining) setShowRetrainingConfirm(false);
-          }}
+          onClick={() => setShowRetrainingConfirm(false)}
         >
           <div
             className="admin-models-confirm-dialog"
@@ -1210,6 +1199,7 @@ function AdminModels() {
                     {[
                       ["Version", "version"],
                       ["Type", "type"],
+                      ["Scope Rule", "scopeBucket"],
                       ["Algorithm", "algorithm"],
                       ["Accuracy", "accuracy"],
                       ["Confidence", "confidence"],
@@ -1233,7 +1223,8 @@ function AdminModels() {
 
               <div className="admin-models-comparison-note">
                 <Info size={16} />
-                Compare model performance metrics side by side.
+                Compare model performance metrics and scope policy side by
+                side.
               </div>
             </div>
 

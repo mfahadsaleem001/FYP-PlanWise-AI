@@ -24,6 +24,8 @@ class PredictLogResponse(BaseModel):
     model_id: str
     model_version: str
     predicted_hours: float
+    task_scope: str | None = None
+    scope_thresholds_hours: dict[str, float] | None = None
     project_id: int | None = None
     requested_by_user_id: int | None = None
     created_at: str

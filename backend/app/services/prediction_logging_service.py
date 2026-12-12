@@ -16,8 +16,19 @@ MAX_INPUT_LENGTH = 20_000
 SEMANTIC_MODEL_ID = "semantic_minilm_ridge"
 SEMANTIC_ARTIFACT_PATH = Path("models/semantic_effort_minilm_ridge.joblib")
 
+SCOPE_SMALL_MAX_HOURS = 5.0
+SCOPE_MEDIUM_MAX_HOURS = 12.0
+
 _EMBEDDER_CACHE: dict[str, SentenceTransformer] = {}
 _SEMANTIC_BUNDLE_CACHE: dict[str, Any] | None = None
+
+
+def scope_from_hours(hours: float) -> str:
+    if hours <= SCOPE_SMALL_MAX_HOURS:
+        return "small"
+    if hours <= SCOPE_MEDIUM_MAX_HOURS:
+        return "medium"
+    return "large"
 
 
 def _normalize_input_text(text: str) -> str:
@@ -126,6 +137,8 @@ def predict_and_log_effort(
         raw_pred = estimator.predict([normalized])
         predicted_hours = float(max(np.asarray(raw_pred, dtype=float)[0], 0.0))
 
+    task_scope = scope_from_hours(predicted_hours)
+
     log_entry = PredictionLog(
         project_id=project_id,
         requested_by_user_id=requested_by_user_id,
@@ -144,6 +157,11 @@ def predict_and_log_effort(
         "model_id": log_entry.model_id,
         "model_version": log_entry.model_version,
         "predicted_hours": log_entry.predicted_hours,
+        "task_scope": task_scope,
+        "scope_thresholds_hours": {
+            "small_max": SCOPE_SMALL_MAX_HOURS,
+            "medium_max": SCOPE_MEDIUM_MAX_HOURS,
+        },
         "project_id": log_entry.project_id,
         "requested_by_user_id": log_entry.requested_by_user_id,
         "created_at": log_entry.created_at.isoformat(),
