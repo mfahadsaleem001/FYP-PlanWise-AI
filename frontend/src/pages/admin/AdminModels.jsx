@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   Activity,
@@ -12,8 +12,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  Cpu,
   Download,
   Eye,
+  Gauge,
   GitCompare,
   Info,
   RefreshCw,
@@ -21,7 +23,6 @@ import {
   ShieldCheck,
   TrendingUp,
   X,
-  Gauge,
 } from "lucide-react";
 
 import "./AdminModels.css";
@@ -29,6 +30,39 @@ import "./AdminModels.css";
 const SCOPE_THRESHOLDS_LABEL = "Small <= 5h · Medium 5-12h · Large > 12h";
 const RISK_BANDS_LABEL = "Low 0-30 · Medium 31-65 · High 66-100";
 const API_BASE_URL = "http://127.0.0.1:8000";
+const PAGE_SIZE = 5;
+
+/**
+ * Centralized backend endpoint registry per model ID.
+ * Add trainEndpoint / predictEndpoint as each model backend route is ready.
+ */
+const MODEL_BACKEND_CONFIG = {
+  1: {
+    trainEndpoint: null,
+    defaultSamples: 1200,
+    predictEndpoint: null,
+  },
+  2: {
+    trainEndpoint: null,
+    defaultSamples: 1200,
+    predictEndpoint: null,
+  },
+  3: {
+    trainEndpoint: null,
+    defaultSamples: 1200,
+    predictEndpoint: null,
+  },
+  4: {
+    trainEndpoint: "/api/risk/train",
+    defaultSamples: 1200,
+    predictEndpoint: "/api/calculate-risk",
+  },
+  5: {
+    trainEndpoint: "/api/cost/train",
+    defaultSamples: 1200,
+    predictEndpoint: "/api/estimate-cost",
+  },
+};
 
 const RISK_WEIGHTS = [
   {
@@ -89,7 +123,8 @@ const SAMPLE_RISK_PROJECTS = [
       tech_type: "E-Commerce",
       deadline_days: 45,
       estimated_days: 48,
-      description: "Vendor payouts, storefront, order routing, and inventory sync.",
+      description:
+        "Vendor payouts, storefront, order routing, and inventory sync.",
     },
     fallbackScore: 54,
     fallbackLevel: "Medium",
@@ -164,12 +199,12 @@ const INITIAL_MODELS = [
     target: "Task / Project Scope Tier",
     scopeBucket: "Small (<=5h) / Medium (5-12h) / Large (>12h)",
     algorithm: "Gradient Boosting",
-    status: "Monitoring",
+    status: "Healthy",
     accuracy: "87.6%",
     confidence: "82.4%",
     latency: "96 ms",
     errorRate: "6.2%",
-    drift: "Minor Drift",
+    drift: "Stable",
     lastTrained: "02 Sep 2026",
     predictions: "1,108",
     dataset: "2,450 Projects",
@@ -184,21 +219,39 @@ const INITIAL_MODELS = [
     target: "Project Risk Score (0-100) & Level (Low / Medium / High)",
     scopeBucket: RISK_BANDS_LABEL,
     algorithm: "Random Forest",
-    status: "Needs Review",
-    accuracy: "84.9%",
+    status: "Healthy",
+    accuracy: "95.8%",
     confidence: "88.0%",
     latency: "126 ms",
-    errorRate: "8.7%",
-    drift: "Detected",
-    lastTrained: "25 Aug 2026",
+    errorRate: "4.2%",
+    drift: "Stable",
+    lastTrained: "13 Dec 2026",
     predictions: "946",
     dataset: "2,180 Projects",
     description:
-      "Evaluates client estimate risk (Complexity 30%, Features 25%, Tech 20%, Deadline 15%, Clarity <30 words 10%) with explainable reasons and mitigations.",
+      "Evaluates project risk (Complexity 30%, Features 25%, Tech 20%, Deadline 15%, Clarity 10%) with reasons and assignment policy.",
+  },
+  {
+    id: 5,
+    name: "Cost Estimation Model",
+    version: "v1.0.0",
+    type: "Regression + Cost Breakdown",
+    target: "Total Cost (PKR), Rate/hr & 60/20/15/5 Breakdown",
+    scopeBucket: "Small (1.0x) · Medium (1.4x) · Large (1.9x)",
+    algorithm: "Ridge Regression",
+    status: "Healthy",
+    accuracy: "92.1%",
+    confidence: "89.4%",
+    latency: "84 ms",
+    errorRate: "3.4%",
+    drift: "Stable",
+    lastTrained: "13 Dec 2026",
+    predictions: "612",
+    dataset: "1,850 Projects",
+    description:
+      "Estimates total PKR cost from effort hours, complexity multiplier, project type, and team size with 60/20/15/5 allocation.",
   },
 ];
-
-const PAGE_SIZE = 5;
 
 const getNumericValue = (value) =>
   Number.parseFloat(String(value).replace(/[^0-9.-]/g, "")) || 0;
@@ -236,6 +289,28 @@ const getStatusIcon = (status, size = 14) => {
   }
 };
 
+function SortableHeading({ field, sortBy, sortDirection, onSort, children }) {
+  return (
+    <button
+      type="button"
+      className="admin-models-sort-btn"
+      onClick={() => onSort(field)}
+      title={`Sort by ${children}`}
+    >
+      {children}
+      {sortBy === field ? (
+        sortDirection === "asc" ? (
+          <ArrowUp size={13} />
+        ) : (
+          <ArrowDown size={13} />
+        )
+      ) : (
+        <ArrowUpDown size={13} />
+      )}
+    </button>
+  );
+}
+
 function AdminModels() {
   const [models, setModels] = useState(INITIAL_MODELS);
   const [selectedModelId, setSelectedModelId] = useState(null);
@@ -266,6 +341,14 @@ function AdminModels() {
     [models, selectedModelId]
   );
 
+  const hasConnectedBackend = useMemo(
+    () =>
+      Object.values(MODEL_BACKEND_CONFIG).some(
+        (cfg) => Boolean(cfg.trainEndpoint || cfg.predictEndpoint)
+      ),
+    []
+  );
+
   useEffect(() => {
     const timers = retrainTimersRef.current;
     return () => {
@@ -274,7 +357,12 @@ function AdminModels() {
   }, []);
 
   useEffect(() => {
-    if (!showModelModal || selectedModelId !== 4) {
+    const riskConfig = MODEL_BACKEND_CONFIG[4];
+    if (
+      !showModelModal ||
+      selectedModelId !== 4 ||
+      !riskConfig?.predictEndpoint
+    ) {
       return undefined;
     }
 
@@ -285,11 +373,14 @@ function AdminModels() {
       try {
         const evaluated = await Promise.all(
           SAMPLE_RISK_PROJECTS.map(async (item) => {
-            const res = await fetch(`${API_BASE_URL}/api/calculate-risk`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(item.payload),
-            });
+            const res = await fetch(
+              `${API_BASE_URL}${riskConfig.predictEndpoint}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(item.payload),
+              }
+            );
             if (!res.ok) {
               throw new Error("Risk API failed");
             }
@@ -459,25 +550,28 @@ function AdminModels() {
     0
   );
 
-  const accuracyChartModels = [...models].sort(
-    (a, b) =>
-      getNumericValue(b.accuracy) - getNumericValue(a.accuracy)
+  const accuracyChartModels = useMemo(
+    () =>
+      [...models].sort(
+        (a, b) =>
+          getNumericValue(b.accuracy) - getNumericValue(a.accuracy)
+      ),
+    [models]
   );
 
   const resetPagination = () => setCurrentPage(1);
 
-  const handleSort = (field) => {
-    if (sortBy === field) {
-      setSortDirection((current) =>
-        current === "asc" ? "desc" : "asc"
-      );
-    } else {
-      setSortBy(field);
+  const handleSort = useCallback((field) => {
+    setSortBy((currentField) => {
+      if (currentField === field) {
+        setSortDirection((dir) => (dir === "asc" ? "desc" : "asc"));
+        return currentField;
+      }
       setSortDirection("asc");
-    }
-
-    resetPagination();
-  };
+      return field;
+    });
+    setCurrentPage(1);
+  }, []);
 
   const openModel = (model) => {
     setSelectedModelId(model.id);
@@ -501,7 +595,9 @@ function AdminModels() {
 
   const handleRefreshAction = () => {
     setStatusNotice(
-      "Backend is not connected yet; UI metrics remain in local mode."
+      hasConnectedBackend
+        ? "Connected model endpoints active; remaining models are in local monitoring mode."
+        : "Backend is not connected yet; UI metrics remain in local mode."
     );
   };
 
@@ -569,70 +665,7 @@ function AdminModels() {
     URL.revokeObjectURL(url);
   };
 
-  const confirmRetraining = async () => {
-    if (!selectedModel) return;
-
-    const targetId = selectedModel.id;
-    const targetName = selectedModel.name;
-
-    setShowRetrainingConfirm(false);
-
-    if (retrainTimersRef.current[targetId]) {
-      clearTimeout(retrainTimersRef.current[targetId]);
-    }
-
-    setModels((current) =>
-      current.map((model) =>
-        model.id === targetId
-          ? { ...model, status: "Retraining" }
-          : model
-      )
-    );
-
-    setRetrainingNotice(`Retraining started for ${targetName}...`);
-    setStatusNotice(`Retraining in progress for ${targetName}.`);
-
-    if (targetId === 4) {
-      try {
-        const response = await fetch(
-          `${API_BASE_URL}/api/risk/train?samples=1200`,
-          { method: "POST" }
-        );
-        if (!response.ok) {
-          throw new Error("Risk model training request failed");
-        }
-        const data = await response.json();
-        const trainedDate = formatTodayDate();
-
-        setModels((current) =>
-          current.map((model) =>
-            model.id === targetId
-              ? {
-                  ...model,
-                  status: "Healthy",
-                  drift: "Stable",
-                  accuracy: data.accuracy || model.accuracy,
-                  lastTrained: trainedDate,
-                  predictions: String(
-                    getNumericValue(model.predictions) + 24
-                  ),
-                }
-              : model
-          )
-        );
-
-        setRetrainingNotice(
-          `Risk model trained (${data.accuracy}) and saved on ${trainedDate}.`
-        );
-        setStatusNotice(
-          `Risk model retraining completed (${data.accuracy}).`
-        );
-        return;
-      } catch {
-        // Fallback to local timer below if backend is unreachable
-      }
-    }
-
+  const runLocalSimulationFallback = (targetId, targetName) => {
     retrainTimersRef.current[targetId] = setTimeout(() => {
       const trainedDate = formatTodayDate();
 
@@ -679,25 +712,74 @@ function AdminModels() {
     }, 1800);
   };
 
-  const SortableHeading = ({ field, children }) => (
-    <button
-      type="button"
-      className="admin-models-sort-btn"
-      onClick={() => handleSort(field)}
-      title={`Sort by ${children}`}
-    >
-      {children}
-      {sortBy === field ? (
-        sortDirection === "asc" ? (
-          <ArrowUp size={13} />
-        ) : (
-          <ArrowDown size={13} />
-        )
-      ) : (
-        <ArrowUpDown size={13} />
-      )}
-    </button>
-  );
+  const confirmRetraining = async () => {
+    if (!selectedModel) return;
+
+    const targetId = selectedModel.id;
+    const targetName = selectedModel.name;
+    const backendCfg = MODEL_BACKEND_CONFIG[targetId];
+
+    setShowRetrainingConfirm(false);
+
+    if (retrainTimersRef.current[targetId]) {
+      clearTimeout(retrainTimersRef.current[targetId]);
+    }
+
+    setModels((current) =>
+      current.map((model) =>
+        model.id === targetId
+          ? { ...model, status: "Retraining" }
+          : model
+      )
+    );
+
+    setRetrainingNotice(`Retraining started for ${targetName}...`);
+    setStatusNotice(`Retraining in progress for ${targetName}.`);
+
+    if (backendCfg?.trainEndpoint) {
+      try {
+        const samples = backendCfg.defaultSamples ?? 1200;
+        const response = await fetch(
+          `${API_BASE_URL}${backendCfg.trainEndpoint}?samples=${samples}`,
+          { method: "POST" }
+        );
+        if (!response.ok) {
+          throw new Error("Model training request failed");
+        }
+        const data = await response.json();
+        const trainedDate = formatTodayDate();
+
+        setModels((current) =>
+          current.map((model) =>
+            model.id === targetId
+              ? {
+                  ...model,
+                  status: "Healthy",
+                  drift: "Stable",
+                  accuracy: data.accuracy || model.accuracy,
+                  lastTrained: trainedDate,
+                  predictions: String(
+                    getNumericValue(model.predictions) + 24
+                  ),
+                }
+              : model
+          )
+        );
+
+        setRetrainingNotice(
+          `${targetName} trained (${data.accuracy || "Updated"}) and saved on ${trainedDate}.`
+        );
+        setStatusNotice(
+          `Retraining completed for ${targetName} (${data.accuracy || "Updated"}).`
+        );
+        return;
+      } catch {
+        // Fallback to local timer below if backend is unreachable
+      }
+    }
+
+    runLocalSimulationFallback(targetId, targetName);
+  };
 
   return (
     <div className="admin-models">
@@ -809,7 +891,9 @@ function AdminModels() {
 
           <div className="admin-models-health-status">
             <span className="admin-models-health-dot" />
-            UI preview mode (backend disconnected)
+            {hasConnectedBackend
+              ? "Admin model monitoring active"
+              : "UI preview mode (backend disconnected)"}
           </div>
         </div>
 
@@ -1041,31 +1125,67 @@ function AdminModels() {
                   </span>
                 </th>
                 <th>
-                  <SortableHeading field="name">Model</SortableHeading>
+                  <SortableHeading
+                    field="name"
+                    sortBy={sortBy}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  >
+                    Model
+                  </SortableHeading>
                 </th>
                 <th>Type</th>
                 <th>Algorithm</th>
                 <th>
-                  <SortableHeading field="accuracy">
+                  <SortableHeading
+                    field="accuracy"
+                    sortBy={sortBy}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  >
                     Accuracy
                   </SortableHeading>
                 </th>
                 <th>
-                  <SortableHeading field="confidence">
+                  <SortableHeading
+                    field="confidence"
+                    sortBy={sortBy}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  >
                     Confidence
                   </SortableHeading>
                 </th>
                 <th>
-                  <SortableHeading field="latency">Latency</SortableHeading>
+                  <SortableHeading
+                    field="latency"
+                    sortBy={sortBy}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  >
+                    Latency
+                  </SortableHeading>
                 </th>
                 <th>
-                  <SortableHeading field="errorRate">
+                  <SortableHeading
+                    field="errorRate"
+                    sortBy={sortBy}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  >
                     Error Rate
                   </SortableHeading>
                 </th>
                 <th>Drift</th>
                 <th>
-                  <SortableHeading field="status">Status</SortableHeading>
+                  <SortableHeading
+                    field="status"
+                    sortBy={sortBy}
+                    sortDirection={sortDirection}
+                    onSort={handleSort}
+                  >
+                    Status
+                  </SortableHeading>
                 </th>
                 <th>Actions</th>
               </tr>
@@ -1090,7 +1210,7 @@ function AdminModels() {
                   <td>
                     <div className="admin-model-name">
                       <div className="admin-model-name-icon">
-                        <BarChart3 size={17} />
+                        <Cpu size={17} />
                       </div>
                       <div>
                         <strong>{model.name}</strong>
