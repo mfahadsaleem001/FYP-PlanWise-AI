@@ -2032,3 +2032,327 @@
     animation: none;
   }
 }
+
+.admin-risk-panel {
+  margin-top: 16px;
+  padding: 15px;
+  border: 1px solid #e5dbd2;
+  border-radius: 7px;
+  background: #fdfbf8;
+}
+
+.admin-risk-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.admin-risk-panel-head h3 {
+  margin: 0;
+  color: #2c1b1b;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.admin-risk-panel-head p {
+  margin: 4px 0 0;
+  color: #8d7b7b;
+  font-size: 10px;
+}
+
+.admin-risk-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #711d3c;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-risk-weights,
+.admin-risk-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-risk-alerts {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e9dfd6;
+}
+
+.admin-risk-weight-row,
+.admin-risk-alert-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid #e8ded4;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.admin-risk-weight-row strong,
+.admin-risk-alert-row strong {
+  display: block;
+  color: #2c1b1b;
+  font-size: 10px;
+}
+
+.admin-risk-weight-row span,
+.admin-risk-alert-row span {
+  color: #8d7b7b;
+  font-size: 9px;
+}
+
+.admin-risk-weight-pill {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f0e5e9;
+  color: #711d3c;
+  font-weight: 750;
+}
+
+.admin-risk-alert-meta {
+  text-align: right;
+}
+
+.admin-risk-alert-meta small {
+  display: block;
+  margin-top: 3px;
+  color: #8d7b7b;
+  font-size: 9px;
+}
+
+.admin-risk-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.admin-risk-badge.high {
+  background: #f8e8e5;
+  color: #a14c40;
+}
+
+.admin-risk-badge.medium {
+  background: #f6efdf;
+  color: #8a6a35;
+}
+
+.admin-risk-badge.low {
+  background: #eaf4ee;
+  color: #397555;
+}
+
+:root[data-theme="dark"] .admin-risk-panel {
+  border-color: #493b3b;
+  background: #352929;
+}
+
+:root[data-theme="dark"] .admin-risk-panel-head h3,
+:root[data-theme="dark"] .admin-risk-weight-row strong,
+:root[data-theme="dark"] .admin-risk-alert-row strong {
+  color: #f2e9df;
+}
+
+:root[data-theme="dark"] .admin-risk-weight-row,
+:root[data-theme="dark"] .admin-risk-alert-row {
+  border-color: #493839;
+  background: #2d2222;
+}
+
+/* ============================================================
+   RISK CLASSIFICATION MODAL PANEL
+   ============================================================ */
+
+.admin-risk-panel {
+  margin-top: 16px;
+  padding: 15px;
+  border: 1px solid #e5dbd2;
+  border-radius: 7px;
+  background: #fdfbf8;
+}
+
+.admin-risk-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.admin-risk-panel-head h3 {
+  margin: 0;
+  color: #2c1b1b;
+  font-size: 12px;
+  font-weight: 750;
+}
+
+.admin-risk-panel-head p {
+  margin: 4px 0 0;
+  color: #8d7b7b;
+  font-size: 10px;
+}
+
+.admin-risk-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #711d3c;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-risk-toggle input[type="checkbox"] {
+  accent-color: #711d3c;
+  cursor: pointer;
+}
+
+.admin-risk-weights,
+.admin-risk-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-risk-alerts {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e9dfd6;
+}
+
+.admin-risk-weight-row,
+.admin-risk-alert-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid #e8ded4;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.admin-risk-weight-row strong,
+.admin-risk-alert-row strong {
+  display: block;
+  color: #2c1b1b;
+  font-size: 10px;
+}
+
+.admin-risk-weight-row span,
+.admin-risk-alert-row span {
+  color: #8d7b7b;
+  font-size: 9px;
+}
+
+.admin-risk-weight-pill {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f0e5e9;
+  color: #711d3c;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.admin-risk-alert-meta {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.admin-risk-alert-meta small {
+  display: block;
+  margin-top: 3px;
+  color: #8d7b7b;
+  font-size: 9px;
+}
+
+.admin-risk-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.admin-risk-badge.high {
+  background: #f8e8e5;
+  color: #a14c40;
+}
+
+.admin-risk-badge.medium {
+  background: #f6efdf;
+  color: #8a6a35;
+}
+
+.admin-risk-badge.low {
+  background: #eaf4ee;
+  color: #397555;
+}
+
+/* ============================================================
+   RISK PANEL DARK MODE
+   ============================================================ */
+
+:root[data-theme="dark"] .admin-risk-panel {
+  border-color: #493b3b;
+  background: #352929;
+}
+
+:root[data-theme="dark"] .admin-risk-panel-head h3,
+:root[data-theme="dark"] .admin-risk-weight-row strong,
+:root[data-theme="dark"] .admin-risk-alert-row strong {
+  color: #f2e9df;
+}
+
+:root[data-theme="dark"] .admin-risk-panel-head p,
+:root[data-theme="dark"] .admin-risk-weight-row span,
+:root[data-theme="dark"] .admin-risk-alert-row span,
+:root[data-theme="dark"] .admin-risk-alert-meta small {
+  color: #b7a9a1;
+}
+
+:root[data-theme="dark"] .admin-risk-toggle {
+  color: #e0a9bc;
+}
+
+:root[data-theme="dark"] .admin-risk-alerts {
+  border-top-color: #493839;
+}
+
+:root[data-theme="dark"] .admin-risk-weight-row,
+:root[data-theme="dark"] .admin-risk-alert-row {
+  border-color: #493839;
+  background: #2d2222;
+}
+
+:root[data-theme="dark"] .admin-risk-weight-pill {
+  background: #432832;
+  color: #d99caf;
+}
+
+:root[data-theme="dark"] .admin-risk-badge.high {
+  background: #442b29;
+  color: #d58b80;
+}
+
+:root[data-theme="dark"] .admin-risk-badge.medium {
+  background: #413724;
+  color: #d1ae70;
+}
+
+:root[data-theme="dark"] .admin-risk-badge.low {
+  background: #263a2e;
+  color: #82ba96;
+}

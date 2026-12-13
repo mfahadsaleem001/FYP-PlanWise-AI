@@ -27,6 +27,93 @@ import {
 import "./AdminModels.css";
 
 const SCOPE_THRESHOLDS_LABEL = "Small <= 5h · Medium 5-12h · Large > 12h";
+const RISK_BANDS_LABEL = "Low 0-30 · Medium 31-65 · High 66-100";
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+const RISK_WEIGHTS = [
+  {
+    key: "complexity",
+    label: "Complexity",
+    weight: "30%",
+    rule: "Low=10 · Medium=50 · High=90",
+  },
+  {
+    key: "features",
+    label: "Features Count",
+    weight: "25%",
+    rule: "1-15=10 · 16-30=30 · 31-50=60 · 51-100=90",
+  },
+  {
+    key: "tech",
+    label: "Tech Difficulty",
+    weight: "20%",
+    rule: "Web=20 · Desktop=30 · Mobile=40 · E-com=50 · AI/ML=90 · Blockchain=95",
+  },
+  {
+    key: "deadline",
+    label: "Deadline Pressure",
+    weight: "15%",
+    rule: ">=Effort=10 · 0.7x-1x=50 · <0.7x=90",
+  },
+  {
+    key: "clarity",
+    label: "Requirement Clarity",
+    weight: "10%",
+    rule: ">80w=10 · 30-80w=40 · <30w=85",
+  },
+];
+
+const SAMPLE_RISK_PROJECTS = [
+  {
+    id: 101,
+    project: "AI Demand Forecasting",
+    payload: {
+      complexity: "High",
+      features_count: 42,
+      tech_type: "AI/ML",
+      deadline_days: 30,
+      estimated_days: 85,
+      description: "Forecast demand using ML pipeline.",
+    },
+    fallbackScore: 82,
+    fallbackLevel: "High",
+    fallbackReason: "AI/ML + Deadline (30d) < Effort (85d)",
+    fallbackAction: "Assign to Senior Employee Only",
+  },
+  {
+    id: 102,
+    project: "Multi-Vendor Store",
+    payload: {
+      complexity: "Medium",
+      features_count: 38,
+      tech_type: "E-Commerce",
+      deadline_days: 45,
+      estimated_days: 48,
+      description: "Vendor payouts, storefront, order routing, and inventory sync.",
+    },
+    fallbackScore: 54,
+    fallbackLevel: "Medium",
+    fallbackReason: "38 features & medium stack complexity",
+    fallbackAction: "Senior or Mid-Level Employee (after clarification)",
+  },
+  {
+    id: 103,
+    project: "Internal Leave Portal",
+    payload: {
+      complexity: "Low",
+      features_count: 10,
+      tech_type: "Web",
+      deadline_days: 35,
+      estimated_days: 20,
+      description:
+        "Employee leave requests, manager approvals, balance tracking, holiday calendar, role permissions, audit logs, and email notifications for internal staff across departments.",
+    },
+    fallbackScore: 20,
+    fallbackLevel: "Low",
+    fallbackReason: "Scope, deadline & clarity aligned",
+    fallbackAction: "Standard assignment eligible",
+  },
+];
 
 const INITIAL_MODELS = [
   {
@@ -93,13 +180,13 @@ const INITIAL_MODELS = [
     id: 4,
     name: "Risk Classification Model",
     version: "v0.8.5",
-    type: "Classification",
-    target: "Project Risk Level",
-    scopeBucket: "Small (<=5h) / Medium (5-12h) / Large (>12h)",
+    type: "Risk Assessment + Classification",
+    target: "Project Risk Score (0-100) & Level (Low / Medium / High)",
+    scopeBucket: RISK_BANDS_LABEL,
     algorithm: "Random Forest",
     status: "Needs Review",
     accuracy: "84.9%",
-    confidence: "79.3%",
+    confidence: "88.0%",
     latency: "126 ms",
     errorRate: "8.7%",
     drift: "Detected",
@@ -107,7 +194,7 @@ const INITIAL_MODELS = [
     predictions: "946",
     dataset: "2,180 Projects",
     description:
-      "Supports project risk review by highlighting drift and error indicators.",
+      "Evaluates client estimate risk (Complexity 30%, Features 25%, Tech 20%, Deadline 15%, Clarity <30 words 10%) with explainable reasons and mitigations.",
   },
 ];
 
@@ -156,6 +243,9 @@ function AdminModels() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [highRiskOnly, setHighRiskOnly] = useState(false);
+  const [liveRiskQueue, setLiveRiskQueue] = useState([]);
+  const [loadingRiskQueue, setLoadingRiskQueue] = useState(false);
 
   const [sortBy, setSortBy] = useState("name");
   const [sortDirection, setSortDirection] = useState("asc");
@@ -182,6 +272,71 @@ function AdminModels() {
       Object.values(timers).forEach((timerId) => clearTimeout(timerId));
     };
   }, []);
+
+  useEffect(() => {
+    if (!showModelModal || selectedModelId !== 4) {
+      return undefined;
+    }
+
+    let active = true;
+
+    const loadRiskEvaluations = async () => {
+      setLoadingRiskQueue(true);
+      try {
+        const evaluated = await Promise.all(
+          SAMPLE_RISK_PROJECTS.map(async (item) => {
+            const res = await fetch(`${API_BASE_URL}/api/calculate-risk`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(item.payload),
+            });
+            if (!res.ok) {
+              throw new Error("Risk API failed");
+            }
+            const data = await res.json();
+            return {
+              id: item.id,
+              project: item.project,
+              score: data.risk_score ?? item.fallbackScore,
+              level: data.risk_level ?? item.fallbackLevel,
+              reason:
+                (Array.isArray(data.reasons) && data.reasons[0]) ||
+                item.fallbackReason,
+              action: data.assignment_policy || item.fallbackAction,
+              confidence: data.confidence || "88.0%",
+            };
+          })
+        );
+        if (active) {
+          setLiveRiskQueue(evaluated);
+        }
+      } catch {
+        if (active) {
+          setLiveRiskQueue(
+            SAMPLE_RISK_PROJECTS.map((item) => ({
+              id: item.id,
+              project: item.project,
+              score: item.fallbackScore,
+              level: item.fallbackLevel,
+              reason: item.fallbackReason,
+              action: item.fallbackAction,
+              confidence: "88.0%",
+            }))
+          );
+        }
+      } finally {
+        if (active) {
+          setLoadingRiskQueue(false);
+        }
+      }
+    };
+
+    loadRiskEvaluations();
+
+    return () => {
+      active = false;
+    };
+  }, [showModelModal, selectedModelId]);
 
   useEffect(() => {
     if (!showModelModal && !showComparison && !showRetrainingConfirm) {
@@ -376,7 +531,7 @@ function AdminModels() {
       ["Version", "version"],
       ["Type", "type"],
       ["Target", "target"],
-      ["Scope Rule", "scopeBucket"],
+      ["Scoring / Scope Policy", "scopeBucket"],
       ["Algorithm", "algorithm"],
       ["Status", "status"],
       ["Accuracy", "accuracy"],
@@ -414,7 +569,7 @@ function AdminModels() {
     URL.revokeObjectURL(url);
   };
 
-  const confirmRetraining = () => {
+  const confirmRetraining = async () => {
     if (!selectedModel) return;
 
     const targetId = selectedModel.id;
@@ -436,6 +591,47 @@ function AdminModels() {
 
     setRetrainingNotice(`Retraining started for ${targetName}...`);
     setStatusNotice(`Retraining in progress for ${targetName}.`);
+
+    if (targetId === 4) {
+      try {
+        const response = await fetch(
+          `${API_BASE_URL}/api/risk/train?samples=1200`,
+          { method: "POST" }
+        );
+        if (!response.ok) {
+          throw new Error("Risk model training request failed");
+        }
+        const data = await response.json();
+        const trainedDate = formatTodayDate();
+
+        setModels((current) =>
+          current.map((model) =>
+            model.id === targetId
+              ? {
+                  ...model,
+                  status: "Healthy",
+                  drift: "Stable",
+                  accuracy: data.accuracy || model.accuracy,
+                  lastTrained: trainedDate,
+                  predictions: String(
+                    getNumericValue(model.predictions) + 24
+                  ),
+                }
+              : model
+          )
+        );
+
+        setRetrainingNotice(
+          `Risk model trained (${data.accuracy}) and saved on ${trainedDate}.`
+        );
+        setStatusNotice(
+          `Risk model retraining completed (${data.accuracy}).`
+        );
+        return;
+      } catch {
+        // Fallback to local timer below if backend is unreachable
+      }
+    }
 
     retrainTimersRef.current[targetId] = setTimeout(() => {
       const trainedDate = formatTodayDate();
@@ -1077,7 +1273,7 @@ function AdminModels() {
                   <strong>{selectedModel.target}</strong>
                 </div>
                 <div>
-                  <span>Scope Rule</span>
+                  <span>Scoring / Scope Rule</span>
                   <strong>{selectedModel.scopeBucket}</strong>
                 </div>
                 <div>
@@ -1129,6 +1325,78 @@ function AdminModels() {
                   {selectedModel.status}
                 </div>
               </div>
+
+              {selectedModel.id === 4 && (
+                <div className="admin-risk-panel">
+                  <div className="admin-risk-panel-head">
+                    <div>
+                      <h3>Risk Scoring Rules & High-Risk Queue</h3>
+                      <p>
+                        {RISK_BANDS_LABEL} · Confidence 85%-95%
+                      </p>
+                    </div>
+                    <label className="admin-risk-toggle">
+                      <input
+                        type="checkbox"
+                        checked={highRiskOnly}
+                        onChange={(event) =>
+                          setHighRiskOnly(event.target.checked)
+                        }
+                      />
+                      Show Only High Risk
+                    </label>
+                  </div>
+
+                  <div className="admin-risk-weights">
+                    {RISK_WEIGHTS.map((item) => (
+                      <div
+                        key={item.key}
+                        className="admin-risk-weight-row"
+                      >
+                        <div>
+                          <strong>{item.label}</strong>
+                          <span>{item.rule}</span>
+                        </div>
+                        <span className="admin-risk-weight-pill">
+                          {item.weight}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="admin-risk-alerts">
+                    {loadingRiskQueue && (
+                      <div className="admin-risk-alert-row">
+                        <span>Evaluating project risk scores...</span>
+                      </div>
+                    )}
+                    {!loadingRiskQueue &&
+                      liveRiskQueue
+                        .filter(
+                          (row) => !highRiskOnly || row.level === "High"
+                        )
+                        .map((row) => (
+                          <div
+                            key={row.id}
+                            className="admin-risk-alert-row"
+                          >
+                            <div>
+                              <strong>{row.project}</strong>
+                              <span>{row.reason}</span>
+                            </div>
+                            <div className="admin-risk-alert-meta">
+                              <span
+                                className={`admin-risk-badge ${row.level.toLowerCase()}`}
+                              >
+                                {row.level} ({row.score}/100)
+                              </span>
+                              <small>{row.action}</small>
+                            </div>
+                          </div>
+                        ))}
+                  </div>
+                </div>
+              )}
 
               <div className="admin-models-version-history">
                 <div>
@@ -1302,7 +1570,7 @@ function AdminModels() {
                     {[
                       ["Version", "version"],
                       ["Type", "type"],
-                      ["Scope Rule", "scopeBucket"],
+                      ["Scoring / Scope Policy", "scopeBucket"],
                       ["Algorithm", "algorithm"],
                       ["Accuracy", "accuracy"],
                       ["Confidence", "confidence"],
