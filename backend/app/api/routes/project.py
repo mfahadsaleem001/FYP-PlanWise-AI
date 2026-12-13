@@ -9,6 +9,7 @@ from app.models.employee import Employee
 from app.models.project import Project
 from app.models.project_employee_assignment import ProjectEmployeeAssignment
 from app.models.user import User
+from app.risk_model import predict_risk
 from app.schemas.project import ProjectCreate, ProjectResponse, ProjectUpdate
 from app.services.project_service import (
     create_project,
@@ -26,6 +27,42 @@ router = APIRouter(
 
 class ProjectEmployeeAssignmentRequest(BaseModel):
     employee_ids: list[int] = Field(default_factory=list)
+
+
+def _evaluate_project_risk(project_obj: Project, override_data: object = None) -> dict:
+    source = override_data if override_data is not None else project_obj
+    payload = {
+        "complexity": getattr(source, "complexity", None)
+        or getattr(project_obj, "complexity", None)
+        or "Medium",
+        "features_count": getattr(source, "features_count", None)
+        or getattr(project_obj, "features_count", None)
+        or 20,
+        "tech_type": getattr(source, "project_type", None)
+        or getattr(project_obj, "project_type", None)
+        or "Web",
+        "deadline_days": getattr(source, "deadline_days", None)
+        or getattr(project_obj, "deadline_days", None)
+        or 30,
+        "estimated_days": getattr(source, "estimated_days", None)
+        or getattr(project_obj, "estimated_days", None)
+        or 30,
+        "description": getattr(source, "description", None)
+        or getattr(project_obj, "description", None)
+        or "",
+    }
+    return predict_risk(payload)
+
+
+def _serialize_project_with_risk(project_obj: Project, override_data: object = None) -> dict:
+    base = ProjectResponse.model_validate(project_obj).model_dump()
+    risk = _evaluate_project_risk(project_obj, override_data=override_data)
+    return {
+        **base,
+        "risk_score": risk["risk_score"],
+        "risk_level": risk["risk_level"],
+        "risk": risk,
+    }
 
 
 # Admin: Get all projects, including their assigned employees
@@ -77,23 +114,30 @@ def get_all_admin_projects(
             }
         )
 
-    return [
-        {
-            "id": project.id,
-            "name": project.name,
-            "description": project.description,
-            "type": project.project_type,
-            "status": project.status,
-            "owner_id": project.owner_id,
-            "owner": owner.name,
-            "owner_email": owner.email,
-            "created_at": project.created_at,
-            "updated_at": project.updated_at,
-            "team": teams_by_project.get(project.id, []),
-            "teamSize": len(teams_by_project.get(project.id, [])),
-        }
-        for project, owner in results
-    ]
+    items = []
+    for project, owner in results:
+        risk = _evaluate_project_risk(project)
+        items.append(
+            {
+                "id": project.id,
+                "name": project.name,
+                "description": project.description,
+                "type": project.project_type,
+                "status": project.status,
+                "owner_id": project.owner_id,
+                "owner": owner.name,
+                "owner_email": owner.email,
+                "created_at": project.created_at,
+                "updated_at": project.updated_at,
+                "team": teams_by_project.get(project.id, []),
+                "teamSize": len(teams_by_project.get(project.id, [])),
+                "risk_score": risk["risk_score"],
+                "risk_level": risk["risk_level"],
+                "risk": risk,
+            }
+        )
+
+    return items
 
 
 # Admin: Assign or replace employees assigned to a project
@@ -172,7 +216,6 @@ def assign_project_employees(
 # Create a project
 @router.post(
     "",
-    response_model=ProjectResponse,
     status_code=status.HTTP_201_CREATED,
 )
 def create_new_project(
@@ -186,14 +229,11 @@ def create_new_project(
         owner_id=current_user.id,
     )
 
-    return project
+    return _serialize_project_with_risk(project, override_data=project_data)
 
 
 # Get projects belonging to the logged-in user
-@router.get(
-    "",
-    response_model=list[ProjectResponse],
-)
+@router.get("")
 def get_my_projects(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -203,14 +243,11 @@ def get_my_projects(
         owner_id=current_user.id,
     )
 
-    return projects
+    return [_serialize_project_with_risk(project) for project in projects]
 
 
 # Get a specific project
-@router.get(
-    "/{project_id}",
-    response_model=ProjectResponse,
-)
+@router.get("/{project_id}")
 def get_project(
     project_id: int,
     current_user: User = Depends(get_current_user),
@@ -228,14 +265,11 @@ def get_project(
             detail="Project not found",
         )
 
-    return project
+    return _serialize_project_with_risk(project)
 
 
 # Update a project
-@router.patch(
-    "/{project_id}",
-    response_model=ProjectResponse,
-)
+@router.patch("/{project_id}")
 def update_existing_project(
     project_id: int,
     project_data: ProjectUpdate,
@@ -260,7 +294,7 @@ def update_existing_project(
         project_data=project_data,
     )
 
-    return updated_project
+    return _serialize_project_with_risk(updated_project, override_data=project_data)
 
 
 # Delete a project

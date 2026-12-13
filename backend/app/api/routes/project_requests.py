@@ -7,6 +7,7 @@ from app.core.dependencies import get_current_user, require_admin
 from app.database.connection import get_db
 from app.models.project_request import ProjectRequest
 from app.models.user import User
+from app.risk_model import predict_risk
 from app.schemas.project_request import (
     ProjectRequestCreate,
     ProjectRequestResponse,
@@ -26,9 +27,52 @@ router = APIRouter(
 )
 
 
+def _evaluate_request_risk(
+    request_obj: ProjectRequest,
+    override_data: object = None,
+) -> dict:
+    source = override_data if override_data is not None else request_obj
+    payload = {
+        "complexity": getattr(source, "complexity", None)
+        or getattr(request_obj, "complexity", None)
+        or "Medium",
+        "features_count": getattr(source, "features_count", None)
+        or getattr(request_obj, "features_count", None)
+        or 20,
+        "tech_type": getattr(source, "project_type", None)
+        or getattr(source, "tech_type", None)
+        or getattr(request_obj, "project_type", None)
+        or getattr(request_obj, "tech_type", None)
+        or "Web",
+        "deadline_days": getattr(source, "deadline_days", None)
+        or getattr(request_obj, "deadline_days", None)
+        or 30,
+        "estimated_days": getattr(source, "estimated_days", None)
+        or getattr(request_obj, "estimated_days", None)
+        or 30,
+        "description": getattr(source, "description", None)
+        or getattr(request_obj, "description", None)
+        or "",
+    }
+    return predict_risk(payload)
+
+
+def _serialize_request_with_risk(
+    request_obj: ProjectRequest,
+    override_data: object = None,
+) -> dict:
+    base = ProjectRequestResponse.model_validate(request_obj).model_dump()
+    risk = _evaluate_request_risk(request_obj, override_data=override_data)
+    return {
+        **base,
+        "risk_score": risk["risk_score"],
+        "risk_level": risk["risk_level"],
+        "risk": risk,
+    }
+
+
 @router.post(
     "",
-    response_model=ProjectRequestResponse,
     status_code=status.HTTP_201_CREATED,
 )
 def submit_project_request(
@@ -36,31 +80,27 @@ def submit_project_request(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return create_project_request(
+    created = create_project_request(
         db=db,
         request_data=request_data,
         owner_id=current_user.id,
     )
+    return _serialize_request_with_risk(created, override_data=request_data)
 
 
-@router.get(
-    "/my",
-    response_model=list[ProjectRequestResponse],
-)
+@router.get("/my")
 def read_my_project_requests(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    return get_requests_by_owner(
+    requests_list = get_requests_by_owner(
         db=db,
         owner_id=current_user.id,
     )
+    return [_serialize_request_with_risk(item) for item in requests_list]
 
 
-@router.get(
-    "",
-    response_model=list[ProjectRequestResponse],
-)
+@router.get("")
 def read_all_project_requests(
     request_status: Literal["pending", "accepted", "rejected"] | None = Query(
         default=None,
@@ -69,16 +109,14 @@ def read_all_project_requests(
     db: Session = Depends(get_db),
     reviewer: User = Depends(require_admin),
 ):
-    return get_all_project_requests(
+    requests_list = get_all_project_requests(
         db=db,
         status_filter=request_status,
     )
+    return [_serialize_request_with_risk(item) for item in requests_list]
 
 
-@router.patch(
-    "/{request_id}/review",
-    response_model=ProjectRequestResponse,
-)
+@router.patch("/{request_id}/review")
 def review_request(
     request_id: int,
     review_data: ProjectRequestReview,
@@ -94,12 +132,13 @@ def review_request(
         )
 
     try:
-        return review_project_request(
+        reviewed = review_project_request(
             db=db,
             project_request=project_request,
             review_data=review_data,
             reviewer_id=reviewer.id,
         )
+        return _serialize_request_with_risk(reviewed)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

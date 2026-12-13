@@ -215,3 +215,48 @@ def predict_risk(payload: Dict) -> Dict:
         },
     }
     
+def train_risk_model_from_records(records: list[dict], fallback_samples: int = 1200) -> dict:
+    """
+    Trains the Random Forest risk classifier on real project records if available,
+    falling back to synthetic generation when records are empty.
+    """
+    if not records:
+        return train_risk_model(n_samples=fallback_samples)
+
+    X = []
+    y = []
+
+    for row in records:
+        result = predict_risk(row)
+        X.append(result["feature_vector"])
+        y.append(LEVEL_TO_CLASS.get(result["risk_level"], 1))
+
+    if len(set(y)) < 2:
+        return train_risk_model(n_samples=fallback_samples)
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, test_size=0.2, random_state=42
+    )
+
+    clf = RandomForestClassifier(
+        n_estimators=180,
+        max_depth=10,
+        random_state=42,
+        class_weight="balanced",
+    )
+    clf.fit(X_train, y_train)
+
+    preds = clf.predict(X_test)
+    acc = accuracy_score(y_test, preds) * 100.0
+
+    ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
+    joblib.dump(clf, ARTIFACT_PATH)
+
+    return {
+        "status": "trained_from_records",
+        "model_name": "Risk Classification Model",
+        "algorithm": "Random Forest",
+        "accuracy": f"{acc:.1f}%",
+        "samples": len(records),
+        "artifact_path": str(ARTIFACT_PATH),
+    }
