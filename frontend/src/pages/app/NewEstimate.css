@@ -3,10 +3,74 @@
    ============================================================ */
 
 .new-estimate-page {
+  --ne-accent: var(--color-primary);
+  --burgundy-accent: #7a1c34;
+  --pw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   min-height: 100vh;
   padding: 0;
   background: var(--color-background);
   color: var(--color-text);
+  transition:
+    background-color var(--transition),
+    color var(--transition);
+}
+
+.new-estimate-page.theme-dark,
+:root[data-theme="dark"] .new-estimate-page {
+  --ne-accent: var(--color-accent);
+  --burgundy-accent: #b83b5e;
+}
+
+
+/* ============================================================
+   UNIFIED PAGE ANIMATIONS (NO ICON ROTATION)
+   ============================================================ */
+
+@keyframes pwReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes customProjectTypeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.new-estimate-anim-enter,
+.new-estimate-anim-card {
+  animation: pwReveal 0.52s var(--pw-ease) both;
+}
+
+.new-estimate-anim-enter {
+  animation-delay: var(--section-delay, 0ms);
+}
+
+.new-estimate-anim-card {
+  animation-delay: var(--card-delay, 0ms);
+}
+
+.new-estimate-page svg,
+.new-estimate-page .estimate-info-mark {
+  transform: none;
+}
+
+.new-estimate-page *:hover svg,
+.new-estimate-page *:focus-visible svg,
+.new-estimate-page *:active svg {
+  transform: none;
 }
 
 
@@ -16,7 +80,12 @@
 
 .new-estimate-header {
   max-width: 1400px;
-  margin: 0 auto 2rem;
+  margin: 0 auto 1.5rem;
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
 }
 
 .new-estimate-label {
@@ -49,15 +118,222 @@
   line-height: 1.65;
 }
 
+.new-estimate-back-link {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0.55rem 0.9rem;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-decoration: none;
+
+  transition:
+    border-color var(--transition),
+    color var(--transition),
+    transform 0.22s var(--pw-ease),
+    box-shadow 0.22s var(--pw-ease);
+}
+
+.new-estimate-back-link:hover,
+.new-estimate-back-link:focus-visible {
+  border-color: var(--burgundy-accent);
+  color: var(--color-dark);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
 
 /* ============================================================
-   FORM CARD
+   QUICK SAMPLE INPUTS CARD (PROPER STRUCTURE)
    ============================================================ */
 
-.estimate-form-card {
-  max-width: 1400px;
+.estimate-templates-card {
+  position: relative;
+  overflow: hidden;
 
+  max-width: 1400px;
   margin: 0 auto 1.5rem;
+  padding: 1.15rem 1.35rem;
+
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+
+  transition:
+    border-color var(--transition),
+    box-shadow 0.25s var(--pw-ease);
+}
+
+.estimate-templates-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3.5px;
+  background: var(--burgundy-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--pw-ease);
+}
+
+.estimate-templates-card:hover {
+  border-color: var(--burgundy-accent);
+  box-shadow: var(--shadow-md);
+}
+
+.estimate-templates-card:hover::before {
+  transform: scaleX(1);
+}
+
+.estimate-templates-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.estimate-templates-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.estimate-templates-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  color: var(--burgundy-accent);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.estimate-templates-title-group h2 {
+  color: var(--color-dark);
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.estimate-templates-title-group p {
+  color: var(--color-text-muted);
+  font-size: 0.65rem;
+  line-height: 1.5;
+}
+
+.estimate-templates-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.estimate-template-card {
+  padding: 0.8rem 0.95rem;
+  text-align: left;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  cursor: pointer;
+  font-family: var(--font-body);
+
+  transition:
+    background-color 0.22s var(--pw-ease),
+    border-color 0.22s var(--pw-ease),
+    transform 0.22s var(--pw-ease),
+    box-shadow 0.22s var(--pw-ease);
+}
+
+.estimate-template-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.estimate-template-card strong {
+  color: var(--color-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.estimate-template-tag {
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--burgundy-accent);
+  font-size: 0.54rem;
+  font-weight: 800;
+}
+
+.estimate-template-category {
+  color: var(--color-text-muted);
+  font-size: 0.6rem;
+  font-weight: 600;
+}
+
+.estimate-template-card:hover,
+.estimate-template-card:focus-visible {
+  border-color: var(--burgundy-accent);
+  background: rgba(122, 28, 52, 0.06);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.estimate-template-card.is-active {
+  border-color: var(--burgundy-accent);
+  background: rgba(122, 28, 52, 0.1);
+}
+
+
+/* ============================================================
+   WORKSPACE GRID (MAIN FORM + SIDE SNAPSHOT)
+   ============================================================ */
+
+.estimate-workspace-grid {
+  max-width: 1400px;
+  margin: 0 auto;
+
+  display: grid;
+  grid-template-columns: 1.52fr 0.98fr;
+  align-items: start;
+  gap: 1.35rem;
+}
+
+.estimate-side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+
+/* ============================================================
+   FORM CARD & SIDE CARDS (BURGUNDY TOP LINE)
+   ============================================================ */
+
+.estimate-form-card,
+.estimate-snapshot-card,
+.estimate-result-card {
+  position: relative;
+  overflow: hidden;
+
   padding: 1.5rem;
 
   background: var(--color-surface);
@@ -66,6 +342,39 @@
   border-radius: var(--radius-lg);
 
   box-shadow: var(--shadow-sm);
+
+  transition:
+    transform 0.26s var(--pw-ease),
+    border-color var(--transition),
+    box-shadow 0.26s var(--pw-ease),
+    background-color var(--transition);
+}
+
+.estimate-form-card::before,
+.estimate-snapshot-card::before,
+.estimate-result-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3.5px;
+  background: var(--burgundy-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--pw-ease);
+}
+
+.estimate-form-card:hover,
+.estimate-snapshot-card:hover,
+.estimate-result-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--burgundy-accent);
+  box-shadow: var(--shadow-md);
+}
+
+.estimate-form-card:hover::before,
+.estimate-snapshot-card:hover::before,
+.estimate-result-card:hover::before {
+  transform: scaleX(1);
 }
 
 .estimate-form-heading {
@@ -102,7 +411,7 @@
 
 
 /* ============================================================
-   FORM FIELDS
+   FORM FIELDS & SELECTORS
    ============================================================ */
 
 .estimate-form {
@@ -117,12 +426,34 @@
   flex-direction: column;
 }
 
+.form-field-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
 .form-field label {
   margin-bottom: 0.5rem;
 
   color: var(--color-dark);
 
   font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.form-field-label-row label {
+  margin-bottom: 0;
+}
+
+.description-readiness-pill {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.58rem;
   font-weight: 700;
 }
 
@@ -146,12 +477,14 @@
 
   transition:
     border-color var(--transition),
-    box-shadow var(--transition);
+    box-shadow var(--transition),
+    background-color var(--transition);
 }
 
 .form-field input::placeholder,
 .form-field textarea::placeholder {
-  color: #a59a9a;
+  color: var(--color-text-muted);
+  opacity: 0.75;
 }
 
 .form-field textarea {
@@ -169,10 +502,10 @@
 .form-field input:focus,
 .form-field textarea:focus,
 .form-field select:focus {
-  border-color: var(--color-primary);
+  border-color: var(--burgundy-accent);
 
   box-shadow:
-    0 0 0 3px rgba(113, 29, 60, 0.08);
+    0 0 0 3px rgba(122, 28, 52, 0.12);
 }
 
 .field-help {
@@ -182,6 +515,90 @@
 
   font-size: 0.6rem;
   line-height: 1.5;
+}
+
+.estimate-option-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.65rem;
+}
+
+.estimate-choice-card {
+  padding: 0.75rem 0.85rem;
+  text-align: left;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  cursor: pointer;
+  font-family: var(--font-body);
+
+  transition:
+    border-color 0.22s var(--pw-ease),
+    background-color 0.22s var(--pw-ease),
+    transform 0.22s var(--pw-ease);
+}
+
+.estimate-choice-card strong {
+  color: var(--color-dark);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.estimate-choice-card small {
+  color: var(--color-text-muted);
+  font-size: 0.58rem;
+  line-height: 1.4;
+}
+
+.estimate-choice-card:hover {
+  border-color: var(--burgundy-accent);
+  transform: translateY(-2px);
+}
+
+.estimate-choice-card.is-selected {
+  background: rgba(122, 28, 52, 0.08);
+  border-color: var(--burgundy-accent);
+}
+
+.estimate-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.estimate-pace-pill {
+  padding: 0.45rem 0.85rem;
+
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+
+  font-family: var(--font-body);
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+
+  transition:
+    background-color 0.2s var(--pw-ease),
+    border-color 0.2s var(--pw-ease),
+    color 0.2s var(--pw-ease);
+}
+
+.estimate-pace-pill:hover {
+  border-color: var(--burgundy-accent);
+}
+
+.estimate-pace-pill.is-active {
+  background: var(--burgundy-accent);
+  border-color: var(--burgundy-accent);
+  color: #ffffff;
 }
 
 
@@ -203,7 +620,7 @@
 .estimate-submit-btn {
   min-height: 42px;
 
-  padding: 0.68rem 1rem;
+  padding: 0.68rem 1.05rem;
 
   display: inline-flex;
   align-items: center;
@@ -216,14 +633,15 @@
   font-family: var(--font-body);
   font-size: 0.7rem;
   font-weight: 700;
+  text-decoration: none;
 
   cursor: pointer;
 
   transition:
     background-color var(--transition),
     border-color var(--transition),
-    transform var(--transition),
-    box-shadow var(--transition);
+    transform 0.22s var(--pw-ease),
+    box-shadow 0.22s var(--pw-ease);
 }
 
 .estimate-cancel-btn {
@@ -234,7 +652,7 @@
 }
 
 .estimate-cancel-btn:hover {
-  border-color: var(--color-accent-light);
+  border-color: var(--burgundy-accent);
 }
 
 .estimate-submit-btn {
@@ -247,13 +665,134 @@
 .estimate-submit-btn:hover {
   background: var(--color-primary-dark);
 
-  transform: translateY(-1px);
+  transform: translateY(-2px);
 
   box-shadow: var(--shadow-sm);
 }
 
-.estimate-submit-btn span {
-  font-size: 0.9rem;
+.estimate-submit-btn:active {
+  transform: translateY(0);
+}
+
+
+/* ============================================================
+   SIDEBAR SNAPSHOT & GENERATED PREVIEW
+   ============================================================ */
+
+.estimate-snapshot-head h3,
+.estimate-result-top h3 {
+  color: var(--color-dark);
+  font-size: 0.88rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.estimate-snapshot-head p {
+  color: var(--color-text-muted);
+  font-size: 0.62rem;
+  line-height: 1.5;
+}
+
+.estimate-snapshot-metrics {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.65rem;
+}
+
+.snapshot-metric-box {
+  padding: 0.72rem 0.85rem;
+
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.snapshot-metric-box svg {
+  color: var(--burgundy-accent);
+  flex-shrink: 0;
+}
+
+.snapshot-metric-box small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: 0.58rem;
+}
+
+.snapshot-metric-box strong {
+  display: block;
+  color: var(--color-dark);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.estimate-result-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-bottom: 0.65rem;
+}
+
+.estimate-result-top svg {
+  color: var(--color-success);
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.estimate-result-copy {
+  color: var(--color-text-muted);
+  font-size: 0.65rem;
+  line-height: 1.6;
+  margin-bottom: 0.8rem;
+}
+
+.estimate-result-copy strong {
+  color: var(--color-dark);
+}
+
+.estimate-result-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 0.9rem;
+}
+
+.estimate-result-pills span {
+  padding: 0.24rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-dark);
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+.estimate-result-links {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.estimate-secondary-link {
+  flex: 1;
+  text-align: center;
+  padding: 0.52rem 0.7rem;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color var(--transition), background-color var(--transition);
+}
+
+.estimate-secondary-link:hover {
+  border-color: var(--burgundy-accent);
+  background: rgba(122, 28, 52, 0.06);
 }
 
 
@@ -262,11 +801,10 @@
    ============================================================ */
 
 .estimate-info {
-  max-width: 1400px;
+  position: relative;
+  overflow: hidden;
 
-  margin: 0 auto;
-
-  padding: 0.9rem 1rem;
+  padding: 0.95rem 1rem;
 
   display: flex;
   align-items: flex-start;
@@ -277,11 +815,22 @@
 
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  transition:
+    transform 0.24s var(--pw-ease),
+    border-color var(--transition),
+    box-shadow 0.24s var(--pw-ease);
+}
+
+.estimate-info:hover {
+  transform: translateY(-2px);
+  border-color: var(--burgundy-accent);
+  box-shadow: var(--shadow-sm);
 }
 
 .estimate-info-mark {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
 
   flex-shrink: 0;
 
@@ -289,13 +838,11 @@
   align-items: center;
   justify-content: center;
 
-  color: var(--color-primary);
+  color: var(--burgundy-accent);
+  background: var(--color-surface);
 
   border: 1px solid var(--color-accent-light);
   border-radius: 50%;
-
-  font-size: 0.7rem;
-  font-weight: 700;
 }
 
 .estimate-info strong {
@@ -317,19 +864,14 @@
 
 
 /* ============================================================
-   CUSTOM PROJECT TYPE
+   CUSTOM PROJECT TYPE & FORM ERROR
    ============================================================ */
 
 .custom-project-type-field {
   padding-top: 0.2rem;
 
-  animation: customProjectTypeIn 0.2s ease;
+  animation: customProjectTypeIn 0.22s var(--pw-ease);
 }
-
-
-/* ============================================================
-   FORM ERROR
-   ============================================================ */
 
 .estimate-form-error {
   padding: 0.7rem 0.85rem;
@@ -338,7 +880,7 @@
 
   background: rgba(163, 59, 59, 0.08);
 
-  border: 1px solid rgba(163, 59, 59, 0.2);
+  border: 1px solid rgba(163, 59, 59, 0.22);
   border-radius: var(--radius-md);
 
   font-size: 0.68rem;
@@ -347,36 +889,40 @@
 
 
 /* ============================================================
-   ANIMATION
+   RESPONSIVE & REDUCED MOTION
    ============================================================ */
 
-@keyframes customProjectTypeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
+@media (max-width: 1024px) {
+  .estimate-workspace-grid {
+    grid-template-columns: 1fr;
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .estimate-templates-grid,
+  .estimate-option-cards {
+    grid-template-columns: 1fr;
   }
 }
 
-
-/* ============================================================
-   RESPONSIVE
-   ============================================================ */
-
 @media (max-width: 700px) {
   .new-estimate-header {
-    margin-bottom: 1.75rem;
+    align-items: flex-start;
+    flex-direction: column;
+    margin-bottom: 1.5rem;
   }
 
   .new-estimate-header h1 {
     font-size: 1.9rem;
   }
 
-  .estimate-form-card {
+  .new-estimate-back-link {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .estimate-templates-card,
+  .estimate-form-card,
+  .estimate-snapshot-card,
+  .estimate-result-card {
     padding: 1.25rem;
   }
 
@@ -399,9 +945,11 @@
   }
 }
 
-
 @media (max-width: 450px) {
-  .estimate-form-card {
+  .estimate-templates-card,
+  .estimate-form-card,
+  .estimate-snapshot-card,
+  .estimate-result-card {
     padding: 1rem;
   }
 
@@ -419,4 +967,104 @@
   .estimate-info {
     gap: 0.65rem;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .new-estimate-anim-enter,
+  .new-estimate-anim-card,
+  .custom-project-type-field {
+    animation: none;
+  }
+
+  .estimate-templates-card,
+  .estimate-template-card,
+  .estimate-form-card,
+  .estimate-snapshot-card,
+  .estimate-result-card,
+  .estimate-choice-card,
+  .estimate-submit-btn,
+  .estimate-info {
+    transition: none;
+  }
+}
+
+
+/* ============================================================
+   PLANWISE AI - NEW ESTIMATE DARK THEME
+   ============================================================ */
+
+:root[data-theme="dark"] .new-estimate-page,
+.new-estimate-page.theme-dark {
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .new-estimate-header h1,
+:root[data-theme="dark"] .estimate-templates-title-group h2,
+:root[data-theme="dark"] .estimate-template-card strong,
+:root[data-theme="dark"] .estimate-form-heading h2,
+:root[data-theme="dark"] .form-field label,
+:root[data-theme="dark"] .estimate-choice-card strong,
+:root[data-theme="dark"] .estimate-snapshot-head h3,
+:root[data-theme="dark"] .estimate-result-top h3,
+:root[data-theme="dark"] .snapshot-metric-box strong,
+:root[data-theme="dark"] .estimate-result-copy strong,
+:root[data-theme="dark"] .estimate-result-pills span,
+:root[data-theme="dark"] .estimate-info strong {
+  color: var(--color-dark);
+}
+
+:root[data-theme="dark"] .new-estimate-header p,
+:root[data-theme="dark"] .estimate-templates-title-group p,
+:root[data-theme="dark"] .estimate-template-category,
+:root[data-theme="dark"] .estimate-form-heading p,
+:root[data-theme="dark"] .field-help,
+:root[data-theme="dark"] .description-readiness-pill,
+:root[data-theme="dark"] .estimate-choice-card small,
+:root[data-theme="dark"] .estimate-snapshot-head p,
+:root[data-theme="dark"] .snapshot-metric-box small,
+:root[data-theme="dark"] .estimate-result-copy,
+:root[data-theme="dark"] .estimate-info p {
+  color: var(--color-text-muted);
+}
+
+:root[data-theme="dark"] .estimate-templates-card,
+:root[data-theme="dark"] .estimate-form-card,
+:root[data-theme="dark"] .estimate-snapshot-card,
+:root[data-theme="dark"] .estimate-result-card,
+:root[data-theme="dark"] .new-estimate-back-link,
+:root[data-theme="dark"] .estimate-cancel-btn,
+:root[data-theme="dark"] .form-field input,
+:root[data-theme="dark"] .form-field textarea,
+:root[data-theme="dark"] .form-field select {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .estimate-template-card,
+:root[data-theme="dark"] .estimate-choice-card,
+:root[data-theme="dark"] .estimate-pace-pill,
+:root[data-theme="dark"] .snapshot-metric-box,
+:root[data-theme="dark"] .estimate-result-pills span,
+:root[data-theme="dark"] .estimate-secondary-link,
+:root[data-theme="dark"] .estimate-info {
+  background: var(--color-surface-muted);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .estimate-template-card.is-active,
+:root[data-theme="dark"] .estimate-choice-card.is-selected {
+  background: rgba(184, 59, 94, 0.14);
+  border-color: var(--burgundy-accent);
+}
+
+:root[data-theme="dark"] .estimate-pace-pill.is-active {
+  background: var(--burgundy-accent);
+  border-color: var(--burgundy-accent);
+  color: #ffffff;
+}
+
+:root[data-theme="dark"] .estimate-secondary-link {
+  color: var(--color-accent);
 }
