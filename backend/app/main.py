@@ -14,6 +14,7 @@ from app.api.routes.admin_model_registry import router as admin_model_registry_r
 from app.api.routes.admin_model_monitoring import router as admin_model_monitoring_router
 from app.api.routes.risk import router as risk_router
 from app.api.routes import admin_models
+from app.api.routes import model_monitoring
 
 app = FastAPI(
     title="PlanWise AI API",
@@ -45,6 +46,7 @@ app.include_router(admin_model_registry_router)
 app.include_router(admin_model_monitoring_router)
 app.include_router(risk_router)
 app.include_router(admin_models.router)
+app.include_router(model_monitoring.router)
 
 
 @app.get("/")

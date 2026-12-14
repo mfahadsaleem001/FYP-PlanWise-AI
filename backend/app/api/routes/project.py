@@ -1,3 +1,5 @@
+import time
+from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
@@ -6,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_current_user, require_admin
 from app.database.connection import get_db
 from app.models.employee import Employee
+from app.models.model_inference_log import ModelInferenceLog
 from app.models.project import Project
 from app.models.project_employee_assignment import ProjectEmployeeAssignment
 from app.models.user import User
@@ -52,6 +55,50 @@ def _evaluate_project_risk(project_obj: Project, override_data: object = None) -
         or "",
     }
     return predict_risk(payload)
+
+
+def _record_risk_inference_log(
+    db: Session,
+    project_obj: Project,
+    user_id: int,
+    risk: dict,
+    latency_ms: float,
+    had_error: bool = False,
+) -> None:
+    """
+    Records Risk Classification Model (#4) inference for a user's project run
+    into model_inference_logs without breaking the project workflow if logging fails.
+    """
+    confidence_raw = risk.get("confidence")
+    confidence_val = None
+    if confidence_raw is not None:
+        try:
+            confidence_val = Decimal(
+                str(str(confidence_raw).replace("%", "").strip())
+            )
+        except Exception:
+            confidence_val = None
+
+    summary = (
+        f"Risk: {risk.get('risk_level', 'Unknown')} "
+        f"({risk.get('risk_score', 0)}/100)"
+    )[:120]
+
+    log_entry = ModelInferenceLog(
+        model_id=4,
+        model_version="v0.8.5",
+        project_id=project_obj.id,
+        user_id=user_id,
+        prediction_summary=summary,
+        confidence_pct=confidence_val,
+        latency_ms=Decimal(str(round(max(latency_ms, 0.1), 2))),
+        had_error=had_error,
+    )
+    try:
+        db.add(log_entry)
+        db.commit()
+    except Exception:
+        db.rollback()
 
 
 def _serialize_project_with_risk(project_obj: Project, override_data: object = None) -> dict:
@@ -229,7 +276,25 @@ def create_new_project(
         owner_id=current_user.id,
     )
 
-    return _serialize_project_with_risk(project, override_data=project_data)
+    start_ts = time.perf_counter()
+    risk = _evaluate_project_risk(project, override_data=project_data)
+    elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
+    _record_risk_inference_log(
+        db=db,
+        project_obj=project,
+        user_id=current_user.id,
+        risk=risk,
+        latency_ms=elapsed_ms,
+        had_error=False,
+    )
+
+    base = ProjectResponse.model_validate(project).model_dump()
+    return {
+        **base,
+        "risk_score": risk["risk_score"],
+        "risk_level": risk["risk_level"],
+        "risk": risk,
+    }
 
 
 # Get projects belonging to the logged-in user
@@ -294,7 +359,25 @@ def update_existing_project(
         project_data=project_data,
     )
 
-    return _serialize_project_with_risk(updated_project, override_data=project_data)
+    start_ts = time.perf_counter()
+    risk = _evaluate_project_risk(updated_project, override_data=project_data)
+    elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
+    _record_risk_inference_log(
+        db=db,
+        project_obj=updated_project,
+        user_id=current_user.id,
+        risk=risk,
+        latency_ms=elapsed_ms,
+        had_error=False,
+    )
+
+    base = ProjectResponse.model_validate(updated_project).model_dump()
+    return {
+        **base,
+        "risk_score": risk["risk_score"],
+        "risk_level": risk["risk_level"],
+        "risk": risk,
+    }
 
 
 # Delete a project
