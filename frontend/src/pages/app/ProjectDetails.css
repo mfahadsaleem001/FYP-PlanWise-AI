@@ -1,161 +1,273 @@
 /* ============================================================
-   PROJECT DETAILS PAGE
+   PLANWISE AI - PROJECT DETAILS PAGE
    ============================================================ */
 
 .project-details-page {
+  --pw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --burgundy-accent: #7a1c34;
+
   width: 100%;
   max-width: 1400px;
+
   margin: 0 auto;
   padding: 0;
-  background: var(--color-background);
+
   color: var(--color-text);
+  background: transparent;
+
+  transition:
+    background-color var(--transition),
+    color var(--transition);
 }
 
+.project-details-page.theme-dark,
+:root[data-theme="dark"] .project-details-page {
+  --burgundy-accent: #b83b5e;
+}
+
+
 /* ============================================================
-   HEADER
+   UNIFIED PAGE ANIMATIONS (NO ICON ROTATION)
+   ============================================================ */
+
+@keyframes pwReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pd-anim-enter,
+.pd-anim-card {
+  animation: pwReveal 0.52s var(--pw-ease) both;
+}
+
+.pd-anim-enter {
+  animation-delay: var(--section-delay, 0ms);
+}
+
+.pd-anim-card {
+  animation-delay: var(--card-delay, 0ms);
+}
+
+.project-details-page svg,
+.project-details-page .estimate-detail-icon,
+.project-details-page .detail-insight-icon,
+.project-details-page .project-details-note-mark {
+  transform: none;
+}
+
+.project-details-page *:hover svg,
+.project-details-page *:focus-visible svg,
+.project-details-page *:active svg {
+  transform: none;
+}
+
+
+/* ============================================================
+   PAGE HEADER
    ============================================================ */
 
 .project-details-header {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 2rem;
-  margin-bottom: 2rem;
-}
 
-.project-details-header-left {
-  max-width: 850px;
-}
+  gap: 1.5rem;
 
-/* ============================================================
-   BACK TO PROJECTS
-   ============================================================ */
+  margin-bottom: 1.75rem;
+}
 
 .back-to-projects {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  width: fit-content;
-  margin-bottom: 1rem;
-  padding: 0.5rem 0.8rem;
-  color: var(--color-primary);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  box-shadow: var(--shadow-sm);
+
+  gap: 0.4rem;
+
+  margin-bottom: 0.7rem;
+
+  color: var(--color-text-muted);
+
   text-decoration: none;
-  font-size: 0.62rem;
+
+  font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.01em;
+
   transition:
     color var(--transition),
-    background-color var(--transition),
-    border-color var(--transition),
-    box-shadow var(--transition),
-    transform var(--transition);
+    transform 0.2s var(--pw-ease);
 }
 
 .back-to-projects svg {
   width: 15px;
   height: 15px;
-  stroke-width: 2;
-  transition: transform var(--transition);
+
+  stroke-width: 1.8;
 }
 
-.back-to-projects:hover {
-  color: #ffffff;
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  box-shadow: 0 5px 14px rgba(113, 29, 60, 0.18);
-  transform: translateY(-1px);
-}
-
-.back-to-projects:hover svg {
+.back-to-projects:hover,
+.back-to-projects:focus-visible {
+  color: var(--burgundy-accent);
   transform: translateX(-2px);
 }
 
 .project-details-label {
   display: block;
-  margin-bottom: 0.4rem;
+
+  margin-bottom: 0.45rem;
+
   color: var(--color-accent);
-  font-size: 0.62rem;
+
+  font-size: 0.65rem;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
 
 .project-details-header h1 {
   margin: 0;
+
   color: var(--color-dark);
   font-family: var(--font-heading);
-  font-size: 2rem;
-  line-height: 1.2;
+
+  font-size: 2.15rem;
+  line-height: 1.15;
 }
 
 .project-details-header p {
-  max-width: 720px;
-  margin: 0.6rem 0 0;
+  max-width: 680px;
+
+  margin: 0.5rem 0 0;
+
   color: var(--color-text-muted);
+
   font-size: 0.78rem;
-  line-height: 1.7;
+  line-height: 1.65;
 }
 
 .project-details-header-status {
   display: flex;
-  align-items: flex-end;
   flex-direction: column;
-  gap: 0.55rem;
+  align-items: flex-end;
+
+  gap: 0.45rem;
+
+  flex-shrink: 0;
 }
 
 .status-badge-detail {
-  padding: 0.38rem 0.7rem;
+  padding: 0.35rem 0.75rem;
+
   color: var(--color-success);
-  background: rgba(63, 115, 85, 0.1);
+  background: rgba(63, 115, 85, 0.12);
+
+  border: 1px solid rgba(63, 115, 85, 0.22);
   border-radius: 999px;
-  font-size: 0.6rem;
+
+  font-size: 0.62rem;
   font-weight: 700;
 }
 
 .project-id {
   color: var(--color-text-muted);
-  font-size: 0.6rem;
+
+  font-size: 0.64rem;
+  font-weight: 700;
 }
 
+
 /* ============================================================
-   COMMON CARD
+   CARD SURFACE & BURGUNDY TOP ACCENT
    ============================================================ */
 
 .project-info-card,
+.estimate-detail-card,
 .planning-card,
 .cost-planning-card,
 .detail-insight-card {
+  position: relative;
+  overflow: hidden;
+
   background: var(--color-surface);
+
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
+
   box-shadow: var(--shadow-sm);
+
+  transition:
+    transform 0.25s var(--pw-ease),
+    border-color var(--transition),
+    box-shadow 0.25s var(--pw-ease),
+    background-color var(--transition);
 }
 
+.project-info-card::before,
+.estimate-detail-card::before,
+.planning-card::before,
+.cost-planning-card::before,
+.detail-insight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3.5px;
+  background: var(--burgundy-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s var(--pw-ease);
+}
+
+.project-info-card:hover,
+.estimate-detail-card:hover,
+.planning-card:hover,
+.cost-planning-card:hover,
+.detail-insight-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--burgundy-accent);
+  box-shadow: var(--shadow-md);
+}
+
+.project-info-card:hover::before,
+.estimate-detail-card:hover::before,
+.planning-card:hover::before,
+.cost-planning-card:hover::before,
+.detail-insight-card:hover::before {
+  transform: scaleX(1);
+}
+
+
 /* ============================================================
-   PROJECT INFORMATION
+   PROJECT INFORMATION CARD
    ============================================================ */
 
 .project-info-card {
-  margin-bottom: 1.5rem;
+  padding: 1.25rem 1.35rem;
+  margin-bottom: 1.75rem;
 }
 
 .project-info-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.2rem 1.35rem;
+
+  padding-bottom: 0.9rem;
+  margin-bottom: 1rem;
+
   border-bottom: 1px solid var(--color-border);
 }
 
 .section-step {
   display: block;
-  margin-bottom: 0.3rem;
+
+  margin-bottom: 0.35rem;
+
   color: var(--color-accent);
-  font-size: 0.57rem;
+
+  font-size: 0.58rem;
   font-weight: 700;
   letter-spacing: 0.13em;
 }
@@ -164,67 +276,69 @@
 .details-section-heading h2,
 .planning-card-header h2 {
   margin: 0;
+
   color: var(--color-dark);
   font-family: var(--font-heading);
-  font-size: 1.15rem;
+
+  font-size: 1.2rem;
 }
 
 .project-type-detail {
-  padding: 0.38rem 0.65rem;
-  color: var(--color-primary);
-  background: rgba(113, 29, 60, 0.07);
+  padding: 0.3rem 0.65rem;
   border-radius: 999px;
-  font-size: 0.58rem;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--burgundy-accent);
+  font-size: 0.62rem;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .project-info-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  gap: 0.85rem;
 }
 
 .project-info-item {
-  padding: 1rem 1.35rem;
-  border-right: 1px solid var(--color-border);
-}
-
-.project-info-item:last-child {
-  border-right: none;
+  padding: 0.8rem 0.9rem;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .project-info-item span {
   display: block;
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.25rem;
   color: var(--color-text-muted);
-  font-size: 0.59rem;
+  font-size: 0.62rem;
+  font-weight: 600;
 }
 
 .project-info-item strong {
   color: var(--color-dark);
-  font-size: 0.68rem;
+  font-size: 0.74rem;
+  font-weight: 700;
 }
 
+
 /* ============================================================
-   SECTION
+   ESTIMATION SUMMARY
    ============================================================ */
 
 .details-section {
-  margin-bottom: 2rem;
+  margin-bottom: 1.75rem;
 }
 
 .details-section-heading {
-  margin-bottom: 0.9rem;
+  margin-bottom: 0.95rem;
 }
 
 .details-section-heading p {
-  margin: 0.3rem 0 0;
+  margin: 0.35rem 0 0;
   color: var(--color-text-muted);
-  font-size: 0.68rem;
+  font-size: 0.7rem;
 }
-
-/* ============================================================
-   ESTIMATE CARDS
-   ============================================================ */
 
 .estimate-summary-grid {
   display: grid;
@@ -235,540 +349,542 @@
 .estimate-detail-card {
   display: flex;
   align-items: flex-start;
-  gap: 0.8rem;
-  padding: 1rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  gap: 0.85rem;
+  padding: 1.05rem 1.1rem;
 }
 
 .estimate-detail-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  color: var(--color-primary);
-  background: rgba(113, 29, 60, 0.08);
-  border-radius: 9px;
-}
 
-.estimate-detail-icon svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.8;
+  color: var(--burgundy-accent);
+  background: rgba(122, 28, 52, 0.08);
+  border-radius: var(--radius-md);
 }
 
 .estimate-detail-card span {
   display: block;
-  margin-bottom: 0.25rem;
   color: var(--color-text-muted);
-  font-size: 0.59rem;
+  font-size: 0.62rem;
+  font-weight: 600;
 }
 
 .estimate-detail-card strong {
   display: block;
+  margin: 0.2rem 0;
   color: var(--color-dark);
-  font-size: 0.95rem;
+  font-size: 1.15rem;
+  line-height: 1.2;
 }
 
 .estimate-detail-card small {
   display: block;
-  margin-top: 0.22rem;
   color: var(--color-text-muted);
-  font-size: 0.54rem;
+  font-size: 0.58rem;
 }
 
+
 /* ============================================================
-   PLANNING GRID
+   MILESTONES & RESOURCE PLANNING
    ============================================================ */
 
 .planning-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-  margin-bottom: 2rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.15rem;
+  margin-bottom: 1.75rem;
 }
 
 .planning-card {
-  overflow: hidden;
+  padding: 1.25rem 1.3rem;
 }
 
 .planning-card-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1.2rem 1.3rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1rem;
   border-bottom: 1px solid var(--color-border);
 }
 
-.planning-card-header > svg {
-  width: 20px;
-  height: 20px;
-  color: var(--color-accent);
-  stroke-width: 1.7;
-}
-
 .planning-card-header p {
-  max-width: 650px;
   margin: 0.35rem 0 0;
   color: var(--color-text-muted);
-  font-size: 0.65rem;
-  line-height: 1.6;
+  font-size: 0.68rem;
+  line-height: 1.5;
 }
 
-/* ============================================================
-   MILESTONES
-   ============================================================ */
+.planning-card-header > svg {
+  color: var(--burgundy-accent);
+  flex-shrink: 0;
+}
 
 .milestone-list {
-  padding: 0.75rem 1.3rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
 }
 
 .milestone-item {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.7rem 0;
-}
-
-.milestone-item:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 38px;
-  left: 13px;
-  width: 1px;
-  height: calc(100% - 12px);
-  background: var(--color-border);
+  padding: 0.7rem 0.85rem;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .milestone-marker {
-  position: relative;
-  z-index: 1;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 27px;
-  height: 27px;
-  flex-shrink: 0;
-  color: var(--color-text-muted);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  font-size: 0.58rem;
-  font-weight: 700;
-}
 
-.milestone-marker svg {
-  width: 15px;
-  height: 15px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 0.66rem;
+  font-weight: 700;
 }
 
 .milestone-item.completed .milestone-marker {
   color: var(--color-success);
-  background: rgba(63, 115, 85, 0.08);
-  border-color: rgba(63, 115, 85, 0.2);
+  border-color: rgba(63, 115, 85, 0.35);
+  background: rgba(63, 115, 85, 0.1);
 }
 
 .milestone-item.active .milestone-marker {
-  color: var(--color-primary);
-  background: rgba(113, 29, 60, 0.08);
-  border-color: rgba(113, 29, 60, 0.2);
+  color: var(--burgundy-accent);
+  border-color: var(--burgundy-accent);
+  background: rgba(122, 28, 52, 0.1);
 }
 
 .milestone-item strong {
   display: block;
   color: var(--color-dark);
-  font-size: 0.67rem;
+  font-size: 0.7rem;
 }
 
 .milestone-item span {
   display: block;
-  margin-top: 0.15rem;
+  margin-top: 0.1rem;
   color: var(--color-text-muted);
-  font-size: 0.57rem;
+  font-size: 0.6rem;
 }
-
-/* ============================================================
-   RESOURCE PLANNING
-   ============================================================ */
 
 .resource-status {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 1rem 1.3rem;
+  gap: 0.75rem;
+  padding: 0.8rem 0.9rem;
+  margin-bottom: 0.9rem;
   background: var(--color-surface-muted);
-  border-bottom: 1px solid var(--color-border);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .resource-status-number strong {
   display: block;
   color: var(--color-dark);
-  font-size: 1.15rem;
+  font-size: 1.05rem;
 }
 
 .resource-status-number span {
   color: var(--color-text-muted);
-  font-size: 0.56rem;
+  font-size: 0.6rem;
 }
 
 .resource-status-badge {
-  padding: 0.35rem 0.6rem;
-  color: var(--color-warning);
-  background: rgba(168, 117, 42, 0.1);
+  padding: 0.28rem 0.6rem;
   border-radius: 999px;
-  font-size: 0.55rem;
+  background: rgba(168, 117, 42, 0.12);
+  color: var(--color-warning);
+  font-size: 0.6rem;
   font-weight: 700;
 }
 
 .resource-list {
-  padding: 0.6rem 1.3rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
 }
 
 .resource-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.resource-row:last-child {
-  border-bottom: none;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .resource-row strong {
   display: block;
   color: var(--color-dark);
-  font-size: 0.64rem;
+  font-size: 0.7rem;
 }
 
 .resource-row span {
-  display: block;
-  margin-top: 0.15rem;
   color: var(--color-text-muted);
-  font-size: 0.54rem;
-}
-
-.resource-available,
-.resource-gap {
-  padding: 0.3rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.52rem !important;
-  font-weight: 700;
+  font-size: 0.58rem;
 }
 
 .resource-available {
+  padding: 0.24rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(63, 115, 85, 0.12);
   color: var(--color-success) !important;
-  background: rgba(63, 115, 85, 0.1);
+  font-size: 0.58rem !important;
+  font-weight: 700;
 }
 
 .resource-gap {
+  padding: 0.24rem 0.55rem;
+  border-radius: 999px;
+  background: rgba(163, 59, 59, 0.1);
   color: var(--color-danger) !important;
-  background: rgba(163, 59, 59, 0.09);
+  font-size: 0.58rem !important;
+  font-weight: 700;
 }
 
+
 /* ============================================================
-   COST PLANNING
+   COST BREAKDOWN
    ============================================================ */
 
 .cost-planning-card {
-  margin-bottom: 2rem;
-}
-
-.cost-planning-card .planning-card-header {
-  align-items: flex-start;
+  padding: 1.25rem 1.35rem;
+  margin-bottom: 1.75rem;
 }
 
 .total-cost {
   text-align: right;
+  flex-shrink: 0;
 }
 
 .total-cost span {
   display: block;
-  margin-bottom: 0.2rem;
   color: var(--color-text-muted);
-  font-size: 0.55rem;
+  font-size: 0.6rem;
+  font-weight: 600;
 }
 
 .total-cost strong {
-  color: var(--color-primary);
+  color: var(--color-dark);
   font-size: 1.15rem;
 }
 
 .cost-breakdown {
-  padding: 0.9rem 1.3rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .cost-row {
   display: grid;
-  grid-template-columns: 190px 1fr 85px;
+  grid-template-columns: 190px 1fr 78px;
   align-items: center;
-  gap: 1rem;
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.cost-row:last-child {
-  border-bottom: none;
+  gap: 0.85rem;
 }
 
 .cost-row-info {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
 }
 
 .cost-row-info strong {
   color: var(--color-dark);
-  font-size: 0.62rem;
+  font-size: 0.68rem;
 }
 
 .cost-row-info span {
   color: var(--color-text-muted);
-  font-size: 0.56rem;
+  font-size: 0.62rem;
+  font-weight: 700;
 }
 
 .cost-bar {
-  height: 7px;
-  overflow: hidden;
-  background: var(--color-surface-muted);
+  height: 8px;
   border-radius: 999px;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
 }
 
 .cost-bar span {
   display: block;
   height: 100%;
-  background: var(--color-primary);
-  border-radius: inherit;
+  background: var(--burgundy-accent);
+  border-radius: 999px;
 }
 
 .cost-row > strong {
-  color: var(--color-dark);
-  font-size: 0.62rem;
   text-align: right;
+  color: var(--color-dark);
+  font-size: 0.68rem;
 }
 
+
 /* ============================================================
-   INSIGHTS
+   INSIGHTS & NOTE
    ============================================================ */
 
 .details-insights-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.25rem;
-  margin-bottom: 1.25rem;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.15rem;
+  margin-bottom: 1.2rem;
 }
 
 .detail-insight-card {
   display: flex;
   align-items: flex-start;
-  gap: 0.9rem;
-  padding: 1rem 1.1rem;
+  gap: 0.85rem;
+  padding: 1.2rem 1.25rem;
 }
 
 .detail-insight-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  border-radius: 9px;
-}
 
-.detail-insight-icon svg {
-  width: 18px;
-  height: 18px;
+  border-radius: var(--radius-md);
 }
 
 .detail-insight-card.risk .detail-insight-icon {
   color: var(--color-danger);
-  background: rgba(163, 59, 59, 0.08);
+  background: rgba(163, 59, 59, 0.1);
 }
 
 .detail-insight-card.recommendation .detail-insight-icon {
-  color: var(--color-accent);
-  background: rgba(177, 138, 82, 0.1);
+  color: var(--burgundy-accent);
+  background: rgba(122, 28, 52, 0.1);
 }
 
 .detail-insight-card span {
+  display: block;
   color: var(--color-accent);
-  font-size: 0.55rem;
+  font-size: 0.58rem;
   font-weight: 700;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
 }
 
 .detail-insight-card h3 {
-  margin: 0.25rem 0;
+  margin: 0.25rem 0 0.35rem;
   color: var(--color-dark);
-  font-size: 0.75rem;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
 }
 
 .detail-insight-card p {
-  margin: 0;
+  margin: 0 0 0.65rem;
   color: var(--color-text-muted);
-  font-size: 0.6rem;
-  line-height: 1.6;
+  font-size: 0.66rem;
+  line-height: 1.55;
 }
 
 .detail-insight-card a {
-  display: inline-block;
-  margin-top: 0.55rem;
-  color: var(--color-primary);
-  text-decoration: none;
-  font-size: 0.58rem;
+  color: var(--burgundy-accent);
+  font-size: 0.66rem;
   font-weight: 700;
+  text-decoration: none;
 }
 
 .detail-insight-card a:hover {
   text-decoration: underline;
 }
 
-/* ============================================================
-   NOTE
-   ============================================================ */
-
 .project-details-note {
+  position: relative;
+  overflow: hidden;
+
   display: flex;
   align-items: flex-start;
-  gap: 0.75rem;
-  padding: 0.9rem 1rem;
-  background: rgba(177, 138, 82, 0.07);
-  border: 1px solid rgba(177, 138, 82, 0.18);
+  gap: 0.7rem;
+
+  padding: 0.85rem 0.95rem;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
+
+  transition:
+    transform 0.24s var(--pw-ease),
+    border-color var(--transition),
+    box-shadow 0.24s var(--pw-ease);
+}
+
+.project-details-note:hover {
+  transform: translateY(-2px);
+  border-color: var(--burgundy-accent);
+  box-shadow: var(--shadow-sm);
 }
 
 .project-details-note-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
   width: 25px;
   height: 25px;
   flex-shrink: 0;
-  color: var(--color-accent);
-  border: 1px solid rgba(177, 138, 82, 0.4);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  color: var(--burgundy-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-accent-light);
   border-radius: 50%;
-  font-family: Georgia, serif;
-  font-size: 0.75rem;
-  font-weight: 700;
 }
 
 .project-details-note strong {
   display: block;
   margin-bottom: 0.2rem;
   color: var(--color-dark);
-  font-size: 0.65rem;
+  font-size: 0.67rem;
 }
 
 .project-details-note p {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 0.59rem;
+  font-size: 0.62rem;
   line-height: 1.6;
 }
 
+
 /* ============================================================
-   RESPONSIVE
+   RESPONSIVE & REDUCED MOTION
    ============================================================ */
 
-@media (max-width: 1050px) {
+@media (max-width: 1080px) {
   .estimate-summary-grid {
     grid-template-columns: repeat(2, 1fr);
   }
-
-  .planning-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .cost-row {
-    grid-template-columns: 180px 1fr 80px;
-  }
 }
 
-@media (max-width: 750px) {
-  .project-details-header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .project-details-header-status {
-    align-items: flex-start;
-  }
-
-  .project-info-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .project-info-item {
-    border-right: none;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .project-info-item:last-child {
-    border-bottom: none;
-  }
-
-  .estimate-summary-grid {
-    grid-template-columns: 1fr;
-  }
-
+@media (max-width: 900px) {
+  .project-info-grid,
+  .planning-grid,
   .details-insights-grid {
     grid-template-columns: 1fr;
   }
 
+  .project-details-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .project-details-header-status {
+    align-items: flex-start;
+    flex-direction: row;
+    align-items: center;
+  }
+
   .cost-row {
     grid-template-columns: 1fr;
-    gap: 0.45rem;
+    gap: 0.4rem;
   }
 
   .cost-row > strong {
     text-align: left;
   }
+}
 
-  .total-cost {
-    text-align: left;
+@media (max-width: 600px) {
+  .estimate-summary-grid {
+    grid-template-columns: 1fr;
   }
 
-  .cost-planning-card .planning-card-header {
-    flex-direction: column;
+  .project-details-header h1 {
+    font-size: 1.65rem;
+  }
+
+  .project-details-header p {
+    font-size: 0.75rem;
   }
 }
 
-@media (max-width: 520px) {
-  .project-details-header {
-    margin-bottom: 1.75rem;
+@media (prefers-reduced-motion: reduce) {
+  .pd-anim-enter,
+  .pd-anim-card {
+    animation: none;
   }
 
-  .project-info-heading,
-  .planning-card-header {
-    padding-left: 1rem;
-    padding-right: 1rem;
+  .project-info-card,
+  .estimate-detail-card,
+  .planning-card,
+  .cost-planning-card,
+  .detail-insight-card,
+  .project-details-note,
+  .back-to-projects {
+    transition: none;
   }
+}
 
-  .project-info-item {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
 
-  .milestone-list,
-  .resource-list,
-  .cost-breakdown {
-    padding-left: 1rem;
-    padding-right: 1rem;
-  }
+/* ============================================================
+   PLANWISE AI - PROJECT DETAILS DARK THEME
+   ============================================================ */
 
-  .details-section,
-  .planning-grid,
-  .cost-planning-card {
-    margin-bottom: 1.5rem;
-  }
+:root[data-theme="dark"] .project-details-page,
+.project-details-page.theme-dark {
+  color: var(--color-text);
+}
+
+:root[data-theme="dark"] .project-details-header h1,
+:root[data-theme="dark"] .project-info-heading h2,
+:root[data-theme="dark"] .details-section-heading h2,
+:root[data-theme="dark"] .planning-card-header h2,
+:root[data-theme="dark"] .project-info-item strong,
+:root[data-theme="dark"] .estimate-detail-card strong,
+:root[data-theme="dark"] .milestone-item strong,
+:root[data-theme="dark"] .resource-status-number strong,
+:root[data-theme="dark"] .resource-row strong,
+:root[data-theme="dark"] .total-cost strong,
+:root[data-theme="dark"] .cost-row-info strong,
+:root[data-theme="dark"] .cost-row > strong,
+:root[data-theme="dark"] .detail-insight-card h3,
+:root[data-theme="dark"] .project-details-note strong {
+  color: var(--color-dark);
+}
+
+:root[data-theme="dark"] .project-info-card,
+:root[data-theme="dark"] .estimate-detail-card,
+:root[data-theme="dark"] .planning-card,
+:root[data-theme="dark"] .cost-planning-card,
+:root[data-theme="dark"] .detail-insight-card {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .project-info-item,
+:root[data-theme="dark"] .milestone-item,
+:root[data-theme="dark"] .resource-status,
+:root[data-theme="dark"] .resource-row,
+:root[data-theme="dark"] .project-type-detail,
+:root[data-theme="dark"] .project-details-note {
+  background: var(--color-surface-muted);
+  border-color: var(--color-border);
+}
+
+:root[data-theme="dark"] .detail-insight-card a {
+  color: var(--color-accent);
 }
