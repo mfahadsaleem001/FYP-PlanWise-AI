@@ -30,6 +30,7 @@ import "./AdminModels.css";
 const SCOPE_THRESHOLDS_LABEL = "Small <= 5h · Medium 5-12h · Large > 12h";
 const RISK_BANDS_LABEL = "Low 0-30 · Medium 31-65 · High 66-100";
 const API_BASE_URL = "http://127.0.0.1:8000";
+const MONITORING_ENDPOINT = "/api/admin/models/monitoring";
 const PAGE_SIZE = 5;
 
 /**
@@ -269,6 +270,16 @@ const formatTodayDate = () =>
     year: "numeric",
   });
 
+const getAuthHeaders = () => {
+  const token =
+    localStorage.getItem("planwise_access_token") ||
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("token") ||
+    sessionStorage.getItem("access_token") ||
+    "";
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
 const getStatusIcon = (status, size = 14) => {
   switch (status) {
     case "Healthy":
@@ -313,6 +324,9 @@ function SortableHeading({ field, sortBy, sortDirection, onSort, children }) {
 
 function AdminModels() {
   const [models, setModels] = useState(INITIAL_MODELS);
+  const [recentLogs, setRecentLogs] = useState([]);
+  const [dbSynced, setDbSynced] = useState(false);
+
   const [selectedModelId, setSelectedModelId] = useState(null);
   const [showModelModal, setShowModelModal] = useState(false);
 
@@ -341,13 +355,93 @@ function AdminModels() {
     [models, selectedModelId]
   );
 
+  const selectedModelLogs = useMemo(() => {
+    if (!selectedModelId) return [];
+    return recentLogs.filter(
+      (log) => Number(log.model_id) === Number(selectedModelId)
+    );
+  }, [recentLogs, selectedModelId]);
+
   const hasConnectedBackend = useMemo(
     () =>
+      dbSynced ||
       Object.values(MODEL_BACKEND_CONFIG).some(
         (cfg) => Boolean(cfg.trainEndpoint || cfg.predictEndpoint)
       ),
-    []
+    [dbSynced]
   );
+
+  const syncMonitoringFromDb = useCallback(async (showBanner = false) => {
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}${MONITORING_ENDPOINT}?limit=100`,
+        {
+          headers: {
+            ...getAuthHeaders(),
+          },
+        }
+      );
+      if (!response.ok) {
+        throw new Error("Monitoring endpoint failed");
+      }
+      const data = await response.json();
+      const metricsMap = new Map(
+        (data.metrics_by_model || []).map((row) => [
+          Number(row.model_id),
+          row,
+        ])
+      );
+
+      setModels((prev) =>
+        prev.map((model) => {
+          const live = metricsMap.get(Number(model.id));
+          if (!live || Number(live.total_predictions || 0) === 0) {
+            return model;
+          }
+          return {
+            ...model,
+            predictions: Number(live.total_predictions).toLocaleString(),
+            confidence:
+              live.avg_confidence != null
+                ? `${Number(live.avg_confidence).toFixed(1)}%`
+                : model.confidence,
+            latency:
+              live.avg_latency_ms != null
+                ? `${Math.round(Number(live.avg_latency_ms))} ms`
+                : model.latency,
+            errorRate:
+              live.error_rate_pct != null
+                ? `${Number(live.error_rate_pct).toFixed(1)}%`
+                : model.errorRate,
+          };
+        })
+      );
+
+      setRecentLogs(
+        Array.isArray(data.recent_inference_logs)
+          ? data.recent_inference_logs
+          : []
+      );
+      setDbSynced(true);
+
+      if (showBanner) {
+        setStatusNotice(
+          "Synced model telemetry and user project inference logs from PostgreSQL."
+        );
+      }
+    } catch {
+      setDbSynced(false);
+      if (showBanner) {
+        setStatusNotice(
+          "Monitoring backend unreachable; showing local model telemetry."
+        );
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    syncMonitoringFromDb(false);
+  }, [syncMonitoringFromDb]);
 
   useEffect(() => {
     const timers = retrainTimersRef.current;
@@ -377,7 +471,10 @@ function AdminModels() {
               `${API_BASE_URL}${riskConfig.predictEndpoint}`,
               {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                  "Content-Type": "application/json",
+                  ...getAuthHeaders(),
+                },
                 body: JSON.stringify(item.payload),
               }
             );
@@ -594,11 +691,7 @@ function AdminModels() {
   };
 
   const handleRefreshAction = () => {
-    setStatusNotice(
-      hasConnectedBackend
-        ? "Connected model endpoints active; remaining models are in local monitoring mode."
-        : "Backend is not connected yet; UI metrics remain in local mode."
-    );
+    syncMonitoringFromDb(true);
   };
 
   const handleComparisonToggle = (modelId) => {
@@ -741,7 +834,12 @@ function AdminModels() {
         const samples = backendCfg.defaultSamples ?? 1200;
         const response = await fetch(
           `${API_BASE_URL}${backendCfg.trainEndpoint}?samples=${samples}`,
-          { method: "POST" }
+          {
+            method: "POST",
+            headers: {
+              ...getAuthHeaders(),
+            },
+          }
         );
         if (!response.ok) {
           throw new Error("Model training request failed");
@@ -1520,23 +1618,53 @@ function AdminModels() {
 
               <div className="admin-models-version-history">
                 <div>
-                  <h3>Version information</h3>
+                  <h3>Recent inference logs (all users)</h3>
                   <p>
-                    Current registered version and training information.
+                    Per-project runs recorded in PostgreSQL for this model.
                   </p>
                 </div>
-                <div className="admin-models-version-entry">
-                  <span className="admin-models-version-dot" />
-                  <div>
-                    <strong>{selectedModel.version}</strong>
-                    <span>
-                      Last trained: {selectedModel.lastTrained}
+                {selectedModelLogs.length > 0 ? (
+                  <div className="admin-models-logs-list">
+                    {selectedModelLogs.map((log) => (
+                      <div key={log.id} className="admin-models-log-row">
+                        <div>
+                          <strong>
+                            {log.project_name
+                              ? `${log.project_name} (#${log.project_id})`
+                              : `Project #${log.project_id}`}
+                          </strong>
+                          <span>
+                            {log.user_name
+                              ? `${log.user_name} (User #${log.user_id})`
+                              : `User #${log.user_id}`}{" "}
+                            · {log.prediction_summary}
+                          </span>
+                        </div>
+                        <div>
+                          <strong>
+                            {Number(log.latency_ms).toFixed(0)} ms
+                          </strong>
+                          <span>
+                            {log.had_error ? "Error" : "OK"}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="admin-models-version-entry">
+                    <span className="admin-models-version-dot" />
+                    <div>
+                      <strong>{selectedModel.version}</strong>
+                      <span>
+                        Last trained: {selectedModel.lastTrained} · No logged user runs yet
+                      </span>
+                    </div>
+                    <span className="admin-models-version-current">
+                      Current
                     </span>
                   </div>
-                  <span className="admin-models-version-current">
-                    Current
-                  </span>
-                </div>
+                )}
               </div>
 
               {selectedModel.drift !== "Stable" && (
