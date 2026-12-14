@@ -1,234 +1,273 @@
 import { useEffect, useState } from "react";
-
+import { useToast } from "../../components/common/ToastProvider";
 import {
-  Settings as SettingsIcon,
   Bell,
-  ShieldCheck,
-  Palette,
-  Database,
-  Mail,
   CheckCircle2,
+  Database,
+  FileSpreadsheet,
+  LayoutGrid,
+  Mail,
+  Palette,
+  RotateCcw,
   Save,
+  Settings as SettingsIcon,
+  ShieldCheck,
+  Trash2,
   X,
 } from "lucide-react";
-
 import "./Settings.css";
 
+const THEME_STORAGE_KEY = "planwise-theme";
+const ADMIN_THEME_STORAGE_KEY = "planwise-admin-theme";
+
+const STORAGE_KEYS = {
+  theme: THEME_STORAGE_KEY,
+  analysis: "planwise-project-analysis-notifications",
+  email: "planwise-email-notifications",
+  risks: "planwise-risk-alerts",
+  compactSpacing: "planwise-compact-spacing",
+  defaultReportFormat: "planwise-default-report-format",
+};
+
+function resolveInitialTheme() {
+  if (typeof window === "undefined") return "light";
+  const saved =
+    localStorage.getItem(THEME_STORAGE_KEY) ||
+    localStorage.getItem(ADMIN_THEME_STORAGE_KEY);
+  if (saved === "light" || saved === "dark" || saved === "system") {
+    return saved;
+  }
+  return "light";
+}
+
+function applyThemeToDocument(selectedTheme) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+
+  if (selectedTheme === "system") {
+    const prefersDark =
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    root.setAttribute("data-theme", prefersDark ? "dark" : "light");
+  } else {
+    root.setAttribute("data-theme", selectedTheme);
+  }
+}
+
 function Settings() {
+  const toastContext = useToast ? useToast() : null;
+  const notify = (message, type = "success") => {
+    if (toastContext && typeof toastContext.showToast === "function") {
+      toastContext.showToast(message, type);
+    }
+  };
+
   // ============================================================
-  // THEME STATE
+  // PREFERENCE STATES
   // ============================================================
 
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("planwise-theme") || "light";
+  const [theme, setTheme] = useState(resolveInitialTheme);
+
+  const [compactSpacing, setCompactSpacing] = useState(() => {
+    return localStorage.getItem(STORAGE_KEYS.compactSpacing) === "true";
   });
 
-  // ============================================================
-  // NOTIFICATION STATES
-  // ============================================================
+  const [defaultReportFormat, setDefaultReportFormat] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.defaultReportFormat);
+    return saved === "TXT" ? "TXT" : "PDF";
+  });
 
-  const [projectAnalysisUpdates, setProjectAnalysisUpdates] =
-    useState(() => {
-      const saved = localStorage.getItem(
-        "planwise-project-analysis-notifications"
-      );
-
-      return saved === null ? true : saved === "true";
-    });
-
-  const [emailNotifications, setEmailNotifications] =
-    useState(() => {
-      const saved = localStorage.getItem(
-        "planwise-email-notifications"
-      );
-
-      return saved === null ? true : saved === "true";
-    });
-
-  const [riskAlerts, setRiskAlerts] = useState(() => {
-    const saved = localStorage.getItem(
-      "planwise-risk-alerts"
-    );
-
+  const [projectAnalysisUpdates, setProjectAnalysisUpdates] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.analysis);
     return saved === null ? true : saved === "true";
   });
 
-  // ============================================================
-  // UI STATES
-  // ============================================================
+  const [emailNotifications, setEmailNotifications] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.email);
+    return saved === null ? true : saved === "true";
+  });
+
+  const [riskAlerts, setRiskAlerts] = useState(() => {
+    const saved = localStorage.getItem(STORAGE_KEYS.risks);
+    return saved === null ? true : saved === "true";
+  });
 
   const [showDataModal, setShowDataModal] = useState(false);
-  const [showSavedMessage, setShowSavedMessage] = useState(false);
 
   // ============================================================
-  // APPLY THEME
+  // THEME SYNC & ESCAPE KEY
   // ============================================================
 
   useEffect(() => {
-    const root = document.documentElement;
+    applyThemeToDocument(theme);
+    localStorage.setItem(STORAGE_KEYS.theme, theme);
 
-    if (theme === "system") {
-      const prefersDark = window.matchMedia(
-        "(prefers-color-scheme: dark)"
-      ).matches;
+    if (theme !== "system" || !window.matchMedia) return undefined;
 
-      root.setAttribute(
-        "data-theme",
-        prefersDark ? "dark" : "light"
-      );
-    } else {
-      root.setAttribute("data-theme", theme);
-    }
-
-    localStorage.setItem("planwise-theme", theme);
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleSystemChange = () => applyThemeToDocument("system");
+    mediaQuery.addEventListener("change", handleSystemChange);
+    return () => mediaQuery.removeEventListener("change", handleSystemChange);
   }, [theme]);
 
+  useEffect(() => {
+    if (!showDataModal) return undefined;
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setShowDataModal(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showDataModal]);
+
   // ============================================================
-  // SAVE SETTINGS
+  // ACTIONS
   // ============================================================
 
   const handleSaveChanges = () => {
     localStorage.setItem(
-      "planwise-project-analysis-notifications",
-      projectAnalysisUpdates
+      STORAGE_KEYS.analysis,
+      String(projectAnalysisUpdates)
     );
+    localStorage.setItem(STORAGE_KEYS.email, String(emailNotifications));
+    localStorage.setItem(STORAGE_KEYS.risks, String(riskAlerts));
+    localStorage.setItem(STORAGE_KEYS.compactSpacing, String(compactSpacing));
+    localStorage.setItem(STORAGE_KEYS.defaultReportFormat, defaultReportFormat);
+    localStorage.setItem(STORAGE_KEYS.theme, theme);
 
-    localStorage.setItem(
-      "planwise-email-notifications",
-      emailNotifications
-    );
+    notify("Settings saved successfully.", "success");
+  };
 
-    localStorage.setItem(
-      "planwise-risk-alerts",
-      riskAlerts
-    );
+  const handleResetDefaults = () => {
+    setTheme("light");
+    setCompactSpacing(false);
+    setDefaultReportFormat("PDF");
+    setProjectAnalysisUpdates(true);
+    setEmailNotifications(true);
+    setRiskAlerts(true);
 
-    localStorage.setItem("planwise-theme", theme);
+    localStorage.setItem(STORAGE_KEYS.theme, "light");
+    localStorage.setItem(STORAGE_KEYS.compactSpacing, "false");
+    localStorage.setItem(STORAGE_KEYS.defaultReportFormat, "PDF");
+    localStorage.setItem(STORAGE_KEYS.analysis, "true");
+    localStorage.setItem(STORAGE_KEYS.email, "true");
+    localStorage.setItem(STORAGE_KEYS.risks, "true");
 
-    setShowSavedMessage(true);
+    notify("Settings reset to defaults.", "success");
+  };
 
-    setTimeout(() => {
-      setShowSavedMessage(false);
-    }, 3000);
+  const handleClearSavedPreferences = () => {
+    Object.values(STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
+    setTheme("light");
+    setCompactSpacing(false);
+    setDefaultReportFormat("PDF");
+    setProjectAnalysisUpdates(true);
+    setEmailNotifications(true);
+    setRiskAlerts(true);
+    setShowDataModal(false);
+
+    notify("Saved workspace preferences cleared.", "success");
   };
 
   return (
-    <div className="settings-page">
-
-      {/* ========================================================
-          PAGE HEADER
-          ======================================================== */}
-
-      <div className="settings-header">
+    <div
+      className={`settings-page ${compactSpacing ? "is-compact" : ""}`}
+    >
+      {/* PAGE HEADER */}
+      <div
+        className="settings-header stg-anim-enter"
+        style={{ "--section-delay": "0ms" }}
+      >
         <div>
-          <span className="page-eyebrow">
-            ACCOUNT PREFERENCES
-          </span>
-
-          <h1>
-            Settings
-          </h1>
-
+          <span className="page-eyebrow">ACCOUNT PREFERENCES</span>
+          <h1>Settings</h1>
           <p>
-            Manage your account preferences, notifications,
-            security, and data settings.
+            Manage your workspace behavior, notifications, appearance, and
+            project data options.
           </p>
         </div>
 
-        <button
-          type="button"
-          className="settings-save-btn"
-          onClick={handleSaveChanges}
-        >
-          <Save size={16} />
-          Save Changes
-        </button>
+        <div className="settings-header-actions">
+          <button
+            type="button"
+            className="settings-reset-btn"
+            onClick={handleResetDefaults}
+          >
+            <RotateCcw size={15} />
+            <span>Reset</span>
+          </button>
+
+          <button
+            type="button"
+            className="settings-save-btn"
+            onClick={handleSaveChanges}
+          >
+            <Save size={16} />
+            <span>Save Changes</span>
+          </button>
+        </div>
       </div>
 
-
-      {/* ========================================================
-          ACCOUNT PREFERENCES
-          ======================================================== */}
-
-      <section className="settings-section">
+      {/* ACCOUNT PREFERENCES */}
+      <section
+        className="settings-section stg-anim-enter"
+        style={{ "--section-delay": "70ms" }}
+      >
         <div className="section-heading">
           <div>
-            <span className="section-eyebrow">
-              ACCOUNT
-            </span>
-
-            <h2>
-              Account Preferences
-            </h2>
-
-            <p>
-              Control how your PlanWise AI workspace behaves.
-            </p>
+            <span className="section-eyebrow">ACCOUNT</span>
+            <h2>Account Preferences</h2>
+            <p>Control how your PlanWise AI workspace operates.</p>
           </div>
         </div>
 
-        <div className="settings-card">
+        <div
+          className="settings-card stg-anim-card"
+          style={{ "--card-delay": "90ms" }}
+        >
           <div className="settings-card-icon">
             <SettingsIcon size={20} />
           </div>
 
           <div className="settings-card-content">
-            <h3>
-              Workspace Experience
-            </h3>
-
+            <h3>Workspace Experience</h3>
             <p>
-              Keep your project planning workspace focused on
-              estimation, analysis, and project planning.
+              Keep your workspace focused on project estimation, risk
+              identification, recommendations, and planning reports.
             </p>
           </div>
 
           <span className="settings-status">
             <CheckCircle2 size={14} />
-            Active
+            <span>Active</span>
           </span>
         </div>
       </section>
 
-
-      {/* ========================================================
-          NOTIFICATION PREFERENCES
-          ======================================================== */}
-
-      <section className="settings-section">
+      {/* NOTIFICATION PREFERENCES */}
+      <section
+        className="settings-section stg-anim-enter"
+        style={{ "--section-delay": "140ms" }}
+      >
         <div className="section-heading">
           <div>
-            <span className="section-eyebrow">
-              NOTIFICATIONS
-            </span>
-
-            <h2>
-              Notification Preferences
-            </h2>
-
-            <p>
-              Choose which project updates you want to receive.
-            </p>
+            <span className="section-eyebrow">NOTIFICATIONS</span>
+            <h2>Notification Preferences</h2>
+            <p>Choose which estimation and project alerts you receive.</p>
           </div>
         </div>
 
         <div className="settings-options-card">
-
-          {/* Project Analysis Updates */}
-
           <div className="settings-option">
             <div className="settings-option-icon">
               <Bell size={18} />
             </div>
 
             <div className="settings-option-content">
-              <strong>
-                Project Analysis Updates
-              </strong>
-
+              <strong>Project Analysis Updates</strong>
               <span>
-                Receive notifications when project analysis
-                or estimation is completed.
+                Get notified when project estimation or analysis finishes.
               </span>
             </div>
 
@@ -236,19 +275,13 @@ function Settings() {
               <input
                 type="checkbox"
                 checked={projectAnalysisUpdates}
-                onChange={(event) => {
-                  setProjectAnalysisUpdates(
-                    event.target.checked
-                  );
-                }}
+                onChange={(event) =>
+                  setProjectAnalysisUpdates(event.target.checked)
+                }
               />
-
-              <span></span>
+              <span />
             </label>
           </div>
-
-
-          {/* Email Notifications */}
 
           <div className="settings-option">
             <div className="settings-option-icon">
@@ -256,33 +289,19 @@ function Settings() {
             </div>
 
             <div className="settings-option-content">
-              <strong>
-                Email Notifications
-              </strong>
-
-              <span>
-                Receive important project and account updates
-                through email.
-              </span>
+              <strong>Email Notifications</strong>
+              <span>Receive summary updates and account notices by email.</span>
             </div>
 
             <label className="settings-toggle">
               <input
                 type="checkbox"
                 checked={emailNotifications}
-                onChange={(event) => {
-                  setEmailNotifications(
-                    event.target.checked
-                  );
-                }}
+                onChange={(event) => setEmailNotifications(event.target.checked)}
               />
-
-              <span></span>
+              <span />
             </label>
           </div>
-
-
-          {/* Risk Alerts */}
 
           <div className="settings-option">
             <div className="settings-option-icon">
@@ -290,13 +309,10 @@ function Settings() {
             </div>
 
             <div className="settings-option-content">
-              <strong>
-                Risk Alerts
-              </strong>
-
+              <strong>Risk Alerts</strong>
               <span>
-                Get notified when important project risks or
-                resource gaps are detected.
+                Alert when high-severity risks or resource capacity gaps are
+                detected.
               </span>
             </div>
 
@@ -304,366 +320,264 @@ function Settings() {
               <input
                 type="checkbox"
                 checked={riskAlerts}
-                onChange={(event) => {
-                  setRiskAlerts(
-                    event.target.checked
-                  );
-                }}
+                onChange={(event) => setRiskAlerts(event.target.checked)}
               />
-
-              <span></span>
+              <span />
             </label>
           </div>
-
         </div>
       </section>
 
-
-      {/* ========================================================
-          APPEARANCE
-          ======================================================== */}
-
-      <section className="settings-section">
+      {/* APPEARANCE */}
+      <section
+        className="settings-section stg-anim-enter"
+        style={{ "--section-delay": "210ms" }}
+      >
         <div className="section-heading">
           <div>
-            <span className="section-eyebrow">
-              APPEARANCE
-            </span>
-
-            <h2>
-              Interface Preferences
-            </h2>
-
-            <p>
-              Customize the visual experience of your workspace.
-            </p>
+            <span className="section-eyebrow">APPEARANCE</span>
+            <h2>Interface Preferences</h2>
+            <p>Customize visual theme, layout spacing, and export defaults.</p>
           </div>
         </div>
 
         <div className="settings-options-card">
-
           <div className="settings-option">
-
             <div className="settings-option-icon">
               <Palette size={18} />
             </div>
 
             <div className="settings-option-content">
-              <strong>
-                Interface Theme
-              </strong>
-
-              <span>
-                Choose your preferred workspace theme.
-              </span>
+              <strong>Interface Theme</strong>
+              <span>Switch between Light, Dark, or System appearance.</span>
             </div>
 
             <select
-              className="settings-select"
+              className="settings-select settings-select-compact"
               value={theme}
-              onChange={(event) => {
-                setTheme(event.target.value);
-              }}
+              onChange={(event) => setTheme(event.target.value)}
+              aria-label="Interface Theme"
             >
-              <option value="light">
-                Light
-              </option>
-
-              <option value="dark">
-                Dark
-              </option>
-
-              <option value="system">
-                System
-              </option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="system">System</option>
             </select>
-
           </div>
 
+          <div className="settings-option">
+            <div className="settings-option-icon">
+              <LayoutGrid size={18} />
+            </div>
+
+            <div className="settings-option-content">
+              <strong>Compact Card Spacing</strong>
+              <span>Tighten vertical spacing across settings sections.</span>
+            </div>
+
+            <label className="settings-toggle">
+              <input
+                type="checkbox"
+                checked={compactSpacing}
+                onChange={(event) => setCompactSpacing(event.target.checked)}
+              />
+              <span />
+            </label>
+          </div>
+
+          <div className="settings-option">
+            <div className="settings-option-icon">
+              <FileSpreadsheet size={18} />
+            </div>
+
+            <div className="settings-option-content">
+              <strong>Default Report Format</strong>
+              <span>Preferred file format when exporting planning reports.</span>
+            </div>
+
+            <select
+              className="settings-select settings-select-compact"
+              value={defaultReportFormat}
+              onChange={(event) => setDefaultReportFormat(event.target.value)}
+              aria-label="Default Report Format"
+            >
+              <option value="PDF">PDF</option>
+              <option value="TXT">TXT</option>
+            </select>
+          </div>
         </div>
       </section>
 
-
-      {/* ========================================================
-          SECURITY
-          ======================================================== */}
-
-      <section className="settings-section">
+      {/* SECURITY & DATA */}
+      <section
+        className="settings-section stg-anim-enter"
+        style={{ "--section-delay": "280ms" }}
+      >
         <div className="section-heading">
           <div>
-            <span className="section-eyebrow">
-              SECURITY
-            </span>
-
-            <h2>
-              Security Settings
-            </h2>
-
+            <span className="section-eyebrow">SECURITY &amp; DATA</span>
+            <h2>Account Protection &amp; Data</h2>
             <p>
-              Review the security status of your PlanWise AI
-              account.
+              Review account protection status and manage saved workspace data.
             </p>
           </div>
         </div>
 
         <div className="settings-security-grid">
-
-          {/* Account Protection */}
-
-          <div className="settings-security-card">
-
+          <div
+            className="settings-security-card stg-anim-card"
+            style={{ "--card-delay": "300ms" }}
+          >
             <div className="security-setting-icon">
               <ShieldCheck size={19} />
             </div>
 
             <div>
-              <h3>
-                Account Protection
-              </h3>
-
+              <h3>Account Protection</h3>
               <p>
-                Your account security will be managed through
-                authenticated backend services.
+                Session and workspace preferences are protected with standard
+                account security controls.
               </p>
 
               <span className="security-active">
                 <CheckCircle2 size={14} />
-                Protected
+                <span>Protected</span>
               </span>
             </div>
-
-          </div>
-
-        </div>
-      </section>
-
-
-      {/* ========================================================
-          DATA & PRIVACY
-          ======================================================== */}
-
-      <section className="settings-section">
-        <div className="section-heading">
-          <div>
-            <span className="section-eyebrow">
-              DATA & PRIVACY
-            </span>
-
-            <h2>
-              Data Management
-            </h2>
-
-            <p>
-              Review how your project information and analysis
-              data are associated with your account.
-            </p>
           </div>
         </div>
 
-        <div className="settings-data-card">
-
+        <div
+          className="settings-data-card stg-anim-card"
+          style={{ "--card-delay": "330ms" }}
+        >
           <div className="settings-data-icon">
             <Database size={20} />
           </div>
 
           <div className="settings-data-content">
-            <h3>
-              Project Data
-            </h3>
-
+            <h3>Project Data</h3>
             <p>
-              Saved projects, estimates, risks,
-              recommendations, reports, and planning results
-              are associated with your account.
+              Saved projects, cost and effort estimates, risks, recommendations,
+              and exported reports linked to your workspace.
             </p>
           </div>
 
           <button
             type="button"
             className="settings-secondary-btn"
-            onClick={() => {
-              setShowDataModal(true);
-            }}
+            onClick={() => setShowDataModal(true)}
           >
             Manage Data
           </button>
-
         </div>
       </section>
 
-
-      {/* ========================================================
-          INFORMATION NOTE
-          ======================================================== */}
-
-      <div className="settings-info-note">
+      {/* INFORMATION NOTE */}
+      <div
+        className="settings-info-note stg-anim-enter"
+        style={{ "--section-delay": "340ms" }}
+      >
         <ShieldCheck size={20} />
 
         <div>
-          <strong>
-            Secure & Personalized Workspace
-          </strong>
-
+          <strong>Consistent Workspace Preferences</strong>
           <p>
-            Your preferences are currently stored locally
-            while the authenticated backend is being developed.
-            Notification settings and project data controls will
-            later be connected to the secure backend.
+            Theme, alert toggles, and preference choices stay synchronized
+            across your PlanWise session.
           </p>
         </div>
       </div>
 
-
-      {/* ========================================================
-          SAVE SUCCESS MESSAGE
-          ======================================================== */}
-
-      {showSavedMessage && (
-        <div className="settings-save-message">
-          <CheckCircle2 size={17} />
-
-          <div>
-            <strong>
-              Settings Saved
-            </strong>
-
-            <span>
-              Your preferences have been saved successfully.
-            </span>
-          </div>
-        </div>
-      )}
-
-
-      {/* ========================================================
-          MANAGE DATA MODAL
-          ======================================================== */}
-
+      {/* MANAGE DATA MODAL */}
       {showDataModal && (
         <div
           className="settings-modal-overlay"
-          onClick={() => {
-            setShowDataModal(false);
-          }}
+          onClick={() => setShowDataModal(false)}
         >
           <div
             className="settings-modal"
-            onClick={(event) => {
-              event.stopPropagation();
-            }}
+            onClick={(event) => event.stopPropagation()}
           >
-
             <div className="settings-modal-header">
-
               <div>
-                <span className="section-eyebrow">
-                  DATA & PRIVACY
-                </span>
-
-                <h2>
-                  Manage Project Data
-                </h2>
+                <span className="section-eyebrow">DATA &amp; PRIVACY</span>
+                <h2>Manage Project Data</h2>
               </div>
 
               <button
                 type="button"
                 className="settings-modal-close"
-                onClick={() => {
-                  setShowDataModal(false);
-                }}
-                aria-label="Close"
+                onClick={() => setShowDataModal(false)}
+                aria-label="Close modal"
               >
                 <X size={18} />
               </button>
-
             </div>
 
-
             <div className="settings-modal-body">
-
               <div className="settings-modal-icon">
                 <Database size={22} />
               </div>
 
-              <h3>
-                Your PlanWise Project Data
-              </h3>
-
+              <h3>Your PlanWise Project Data</h3>
               <p>
-                Your saved projects can include project
-                descriptions, estimates, risks, recommendations,
-                resources, milestones, reports, and planning
-                results.
+                Your workspace organizes estimation inputs and generated outputs
+                across these areas:
               </p>
 
               <div className="settings-data-list">
+                <div>
+                  <strong>Projects</strong>
+                  <span>Saved project briefs, scope notes, and timelines.</span>
+                </div>
 
                 <div>
-                  <strong>
-                    Projects
-                  </strong>
-
+                  <strong>Estimates</strong>
                   <span>
-                    Saved project information and analysis.
+                    Cost, effort, duration, complexity, and team planning
+                    breakdowns.
                   </span>
                 </div>
 
                 <div>
-                  <strong>
-                    Estimates
-                  </strong>
-
+                  <strong>Risks &amp; Recommendations</strong>
                   <span>
-                    Cost, effort, duration, complexity, and
-                    team planning results.
+                    Identified project risks, mitigation steps, and planning
+                    guidance.
                   </span>
                 </div>
 
                 <div>
-                  <strong>
-                    Reports
-                  </strong>
-
+                  <strong>Reports</strong>
                   <span>
-                    Generated project reports and planning
-                    information.
+                    Formatted PDF and TXT planning reports ready for review or
+                    export.
                   </span>
                 </div>
-
-                <div>
-                  <strong>
-                    Security
-                  </strong>
-
-                  <span>
-                    Data access will be protected through
-                    authenticated backend services.
-                  </span>
-                </div>
-
               </div>
-
             </div>
 
-
-            <div className="settings-modal-footer">
+            <div className="settings-modal-footer settings-modal-footer-split">
+              <button
+                type="button"
+                className="settings-danger-btn"
+                onClick={handleClearSavedPreferences}
+              >
+                <Trash2 size={15} />
+                <span>Clear Saved Preferences</span>
+              </button>
 
               <button
                 type="button"
                 className="settings-secondary-btn"
-                onClick={() => {
-                  setShowDataModal(false);
-                }}
+                onClick={() => setShowDataModal(false)}
               >
                 Close
               </button>
-
             </div>
-
           </div>
         </div>
       )}
-
     </div>
   );
 }

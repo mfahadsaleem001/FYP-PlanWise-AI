@@ -1,2062 +1,816 @@
-import { useState } from "react";
-
+import { useEffect, useMemo, useState } from "react";
 import {
-  FileText,
+  CheckCircle2,
   Download,
   Eye,
-  CalendarDays,
+  FileSpreadsheet,
+  FileText,
   FolderKanban,
-  FileBarChart,
-  CheckCircle2,
+  Layers,
+  Search,
+  ShieldCheck,
   X,
-  Clock3,
-  Users,
-  CircleDollarSign,
-  ShieldAlert,
-  Lightbulb,
-  Cpu,
-  Layers3,
-  Milestone,
-  UserRoundCheck,
-  MessageSquare,
-  FileDown,
 } from "lucide-react";
-
-import jsPDF from "jspdf";
 
 import "./Reports.css";
 
-function Reports() {
-  const [selectedReport, setSelectedReport] = useState(null);
-  const [isGenerating, setIsGenerating] = useState(false);
+const THEME_STORAGE_KEY = "planwise-theme";
+const ADMIN_THEME_STORAGE_KEY = "planwise-admin-theme";
 
-  /*
-   * ============================================================
-   * COMPLETE DEMO REPORT DATA
-   * ============================================================
-   *
-   * Later this entire object will come from the backend/API.
-   */
+const INITIAL_REPORTS = [
+  {
+    id: "rpt-ai-lms",
+    title: "AI Learning Platform - Project Report",
+    formatHint: "3-Page PDF + Text Report",
+    project: "AI Learning Platform",
+    projectType: "AI / Machine Learning",
+    type: "Complete Project Report",
+    generatedDate: "Sep 10, 2026",
+    status: "Generated",
+    estimatedDuration: "18 Weeks",
+    estimatedCost: "PKR 1,200,000",
+    confidence: "89%",
+    teamCount: 6,
+    teamBreakdown: [
+      "2 Backend & ML Engineers — Model serving APIs, data pipelines, auth & RBAC",
+      "1 Frontend Developer — Interactive learning UI, dashboards & progress views",
+      "1 UI/UX Designer — Learner journey wireframes, design tokens & accessibility",
+      "1 Data Specialist — Historical dataset validation, cleaning & feature quality",
+      "1 QA Engineer — Functional testing, API/ML integration & release sign-off",
+    ],
+    topRisks: [
+      "ML Model Integration Complexity (Medium) — Define strict inference API contracts early",
+      "Data Quality Risk (Medium) — Run automated validation & drift checks on training data",
+      "Capacity Bottleneck on ML Pipeline (High) — Stagger sprint tasks & pair reviews",
+    ],
+    techStack: ["React.js", "FastAPI", "PostgreSQL", "PyTorch Inference", "JWT Auth"],
+    milestones: [
+      "Phase 1 (Weeks 1–3): Requirements lock, data audit & system architecture sign-off",
+      "Phase 2 (Weeks 4–9): Core backend services, database schema & ML model pipeline",
+      "Phase 3 (Weeks 10–15): Frontend modules, analytics dashboards & service integration",
+      "Phase 4 (Weeks 16–18): Load/regression QA, security review & production launch",
+    ],
+    financialBreakdown: [
+      "Engineering & ML Development (55%): PKR 660,000",
+      "UI/UX Design & Product Architecture (15%): PKR 180,000",
+      "QA, Testing & Deployment Hardening (15%): PKR 180,000",
+      "Contingency & Risk Buffer (15%): PKR 180,000",
+    ],
+    devRequestStatus: "Approved for Planning Review — Pending Final Admin Assignment",
+    summary:
+      "Comprehensive project report covering ML estimation accuracy, resource allocation, risk mitigation matrix, system architecture, delivery phases, financial breakdown, and governance.",
+  },
+  {
+    id: "rpt-ecom",
+    title: "E-Commerce Marketplace - Estimation Report",
+    formatHint: "3-Page PDF + Text Report",
+    project: "E-Commerce Marketplace",
+    projectType: "Web Application",
+    type: "Estimation Report",
+    generatedDate: "Sep 08, 2026",
+    status: "Generated",
+    estimatedDuration: "14 Weeks",
+    estimatedCost: "PKR 850,000",
+    confidence: "92%",
+    teamCount: 5,
+    teamBreakdown: [
+      "2 Backend Developers — Catalog, order engine, checkout APIs & payment webhooks",
+      "1 Frontend Developer — Storefront, search/filters, cart state & seller portal",
+      "1 UI/UX Designer — Mobile-first shopping flow, product cards & design system",
+      "1 QA Engineer — Checkout end-to-end tests, edge cases & release validation",
+    ],
+    topRisks: [
+      "Requirement Changes (Medium) — Freeze core checkout & vendor scope before Sprint 2",
+      "Insufficient Development Capacity (High) — Prioritize high-impact storefront flows",
+      "Payment Gateway Sandbox Latency (Low) — Mock webhook retries in staging tests",
+    ],
+    techStack: ["React.js", "FastAPI", "PostgreSQL", "JWT Auth", "Payment Gateway"],
+    milestones: [
+      "Phase 1 (Weeks 1–2): Scope baseline, catalog schema & API contract review",
+      "Phase 2 (Weeks 3–7): Storefront UI, search/cart & order management backend",
+      "Phase 3 (Weeks 8–11): Checkout, notifications & seller/admin workflows",
+      "Phase 4 (Weeks 12–14): Performance testing, UAT sign-off & production rollout",
+    ],
+    financialBreakdown: [
+      "Backend & Frontend Build (58%): PKR 493,000",
+      "UI/UX Design System (14%): PKR 119,000",
+      "QA Automation & Security Checks (15%): PKR 127,500",
+      "Contingency & Release Buffer (13%): PKR 110,500",
+    ],
+    devRequestStatus: "Pending Admin Resource Review",
+    summary:
+      "Detailed effort and cost estimation report breaking down sprint duration, team roles, checkout security, milestone targets, and budget allocation.",
+  },
+  {
+    id: "rpt-health",
+    title: "Healthcare Mobile App - Planning Report",
+    formatHint: "3-Page PDF + Text Report",
+    project: "Healthcare Mobile App",
+    projectType: "Mobile Application",
+    type: "Planning Report",
+    generatedDate: "Sep 05, 2026",
+    status: "Generated",
+    estimatedDuration: "16 Weeks",
+    estimatedCost: "PKR 1,050,000",
+    confidence: "86%",
+    teamCount: 5,
+    teamBreakdown: [
+      "2 Backend / API Engineers — Appointment scheduling, records API & encryption",
+      "1 Frontend / Mobile Developer — Patient & clinician screens, reminders & sync",
+      "1 UI/UX Designer — Accessible high-contrast flows & calm clinical interface",
+      "1 QA Engineer — Workflow verification, permission checks & release QA",
+    ],
+    topRisks: [
+      "Data Privacy & Access Controls (High) — Enforce strict role permissions & audit logs",
+      "Schedule Shift on Booking Module (Medium) — Deliver scheduling in two increments",
+      "Notification Delivery Delays (Low) — Add fallback alerts & status tracking",
+    ],
+    techStack: ["React", "FastAPI", "PostgreSQL", "JWT & RBAC", "Audit Logging"],
+    milestones: [
+      "Phase 1 (Weeks 1–3): Clinical workflows, compliance checklist & data model",
+      "Phase 2 (Weeks 4–9): Appointment engine, user profiles & API endpoints",
+      "Phase 3 (Weeks 10–13): Patient/doctor views, reminders & integration testing",
+      "Phase 4 (Weeks 14–16): Security audit, UAT & staged production release",
+    ],
+    financialBreakdown: [
+      "Application & API Engineering (56%): PKR 588,000",
+      "Clinical UI/UX & Accessibility (15%): PKR 157,500",
+      "Compliance, QA & Testing (16%): PKR 168,000",
+      "Contingency Reserve (13%): PKR 136,500",
+    ],
+    devRequestStatus: "Draft — Ready for Development Request Submission",
+    summary:
+      "Execution and resource planning report outlining phased delivery windows, UX accessibility, data privacy guardrails, and budget distribution.",
+  },
+  {
+    id: "rpt-portal",
+    title: "Company Management Portal - Project Report",
+    formatHint: "3-Page PDF + Text Report",
+    project: "Company Management Portal",
+    projectType: "Enterprise Web System",
+    type: "Complete Project Report",
+    generatedDate: "Sep 02, 2026",
+    status: "Generated",
+    estimatedDuration: "12 Weeks",
+    estimatedCost: "PKR 720,000",
+    confidence: "90%",
+    teamCount: 4,
+    teamBreakdown: [
+      "2 Backend Developers — RBAC policies, reporting APIs & database transactions",
+      "1 Frontend Developer — Admin/HR tables, filters, forms & report views",
+      "1 QA Engineer — Role permission matrix testing & regression verification",
+    ],
+    topRisks: [
+      "Role Permission Overlap (Medium) — Centralize RBAC checks across endpoints",
+      "Legacy Spreadsheet Import (Low) — Validate CSV schemas before import commit",
+      "Report Query Slowdown (Low) — Add proper indexes on PostgreSQL tables",
+    ],
+    techStack: ["React.js", "FastAPI", "PostgreSQL", "RBAC JWT Auth"],
+    milestones: [
+      "Phase 1 (Weeks 1–2): RBAC matrix, database schema & module specifications",
+      "Phase 2 (Weeks 3–7): Core portal modules, CRUD APIs & reporting views",
+      "Phase 3 (Weeks 8–10): Admin controls, export workflows & integration tests",
+      "Phase 4 (Weeks 11–12): Final UAT sign-off, migration & deployment",
+    ],
+    financialBreakdown: [
+      "Core System Engineering (57%): PKR 410,400",
+      "Interface & Reporting Views (14%): PKR 100,800",
+      "QA & Permission Verification (16%): PKR 115,200",
+      "Contingency Buffer (13%): PKR 93,600",
+    ],
+    devRequestStatus: "Completed & Archived in Workspace",
+    summary:
+      "Comprehensive project summary covering internal operations modules, RBAC architecture, team sizing, 12-week timeline, and financial baseline.",
+  },
+];
 
-  const reports = [
-    {
-      id: 1,
-      name: "AI Learning Platform - Project Report",
-      project: "AI Learning Platform",
-      type: "Complete Project Report",
-      date: "Sep 10, 2026",
-      status: "Generated",
+function resolveGlobalTheme() {
+  const docTheme = document.documentElement.getAttribute("data-theme");
+  if (docTheme === "dark" || docTheme === "light") {
+    return docTheme;
+  }
 
-      description:
-        "An AI-powered learning platform designed to provide personalized learning experiences, intelligent recommendations, progress tracking, and analytics for learners.",
+  const saved =
+    localStorage.getItem(THEME_STORAGE_KEY) ||
+    localStorage.getItem(ADMIN_THEME_STORAGE_KEY);
 
-      projectType: "AI / Machine Learning",
+  if (saved === "dark" || saved === "light") {
+    return saved;
+  }
 
-      estimation: {
-        cost: "PKR 1.20M",
-        effort: "960 person-hours",
-        duration: "6 months",
-        teamSize: "5 resources",
-        complexity: "High",
-        confidence: "86%",
-      },
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+  ) {
+    return "dark";
+  }
 
-      resources: [
-        {
-          role: "Backend Developer",
-          quantity: 2,
-          purpose:
-            "Build APIs, authentication, business logic, database integration, and backend services.",
-          status: "Partial Gap",
-        },
-        {
-          role: "Frontend Developer",
-          quantity: 1,
-          purpose:
-            "Develop the learning interface, dashboards, learner workflows, and responsive UI.",
-          status: "Available",
-        },
-        {
-          role: "UI/UX Designer",
-          quantity: 1,
-          purpose:
-            "Design user journeys, learning screens, dashboards, and interaction patterns.",
-          status: "Available",
-        },
-        {
-          role: "QA Engineer",
-          quantity: 1,
-          purpose:
-            "Validate functionality, integrations, usability, performance, and release quality.",
-          status: "Available",
-        },
-      ],
+  return "light";
+}
 
-      risks: [
-        {
-          title: "Insufficient Development Capacity",
-          category: "Resource Availability",
-          severity: "High",
-          probability: "High",
-          impact:
-            "Limited development capacity may increase the project timeline and delay planned milestones.",
-          mitigation:
-            "Allocate additional backend capacity or adjust the delivery schedule.",
-        },
-        {
-          title: "ML Model Integration Complexity",
-          category: "Technical",
-          severity: "Medium",
-          probability: "Medium",
-          impact:
-            "Integrating the trained ML model with application services may require additional development and testing effort.",
-          mitigation:
-            "Define a stable ML inference interface and perform integration testing early.",
-        },
-        {
-          title: "Requirement Changes",
-          category: "Requirements",
-          severity: "Medium",
-          probability: "Medium",
-          impact:
-            "Changes to core learning requirements can increase effort and affect milestones.",
-          mitigation:
-            "Finalize core requirements early and apply controlled change management.",
-        },
-        {
-          title: "Data Quality Risk",
-          category: "Data / ML",
-          severity: "Medium",
-          probability: "Low",
-          impact:
-            "Poor historical or learner data can reduce the reliability of intelligent predictions.",
-          mitigation:
-            "Clean, validate, and continuously monitor the quality of project data.",
-        },
-      ],
+function sanitizePdfText(input) {
+  return String(input ?? "")
+    .replace(/—/g, "-")
+    .replace(/–/g, "-")
+    .replace(/•/g, "*")
+    .replace(/[’‘]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[^\x20-\x7E]/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\(/g, "\\(")
+    .replace(/\)/g, "\\)");
+}
 
-      technologies: [
-        {
-          category: "Frontend",
-          name: "React.js",
-          reason:
-            "Suitable for building a responsive component-based learning interface.",
-        },
-        {
-          category: "Backend",
-          name: "FastAPI",
-          reason:
-            "Provides a structured API layer for application services and ML inference.",
-        },
-        {
-          category: "Database",
-          name: "PostgreSQL",
-          reason:
-            "Suitable for structured application data, users, learning records, and analytics.",
-        },
-        {
-          category: "Machine Learning",
-          name: "Scikit-learn",
-          reason:
-            "Can support trained estimation and recommendation models.",
-        },
-        {
-          category: "Data Processing",
-          name: "Pandas / NumPy",
-          reason:
-            "Useful for data preparation, feature engineering, and numerical processing.",
-        },
-        {
-          category: "AI Analysis",
-          name: "Gemini API",
-          reason:
-            "Can support requirement interpretation, explanations, recommendations, and planning assistance.",
-        },
-      ],
+function wrapPdfLine(text, maxChars = 86) {
+  const clean = String(text ?? "").trim();
+  if (!clean) return [""];
+  const words = clean.split(/\s+/);
+  const lines = [];
+  let current = "";
 
-      architecture: [
-        "User Interface",
-        "FastAPI Services",
-        "ML Inference",
-        "PostgreSQL",
-        "AI Analysis",
-      ],
-
-      planning: [
-        {
-          title: "Requirements & Discovery",
-          description:
-            "Finalize functional requirements, user journeys, project scope, and acceptance criteria.",
-        },
-        {
-          title: "Architecture & UI Design",
-          description:
-            "Design system architecture, database structure, API boundaries, and user interface flows.",
-        },
-        {
-          title: "Core Development",
-          description:
-            "Implement frontend workflows, backend services, authentication, database operations, and integrations.",
-        },
-        {
-          title: "ML Integration",
-          description:
-            "Prepare model inference, connect prediction services, and validate model outputs inside the application.",
-        },
-        {
-          title: "Testing & QA",
-          description:
-            "Perform functional, API, integration, usability, and regression testing.",
-        },
-        {
-          title: "Deployment",
-          description:
-            "Prepare production configuration, deployment environment, monitoring, and release validation.",
-        },
-      ],
-
-      milestones: [
-        {
-          phase: "Requirements",
-          duration: "3 weeks",
-          cost: "PKR 120K",
-          percentage: "10%",
-        },
-        {
-          phase: "Design & Architecture",
-          duration: "4 weeks",
-          cost: "PKR 144K",
-          percentage: "12%",
-        },
-        {
-          phase: "Development",
-          duration: "12 weeks",
-          cost: "PKR 576K",
-          percentage: "48%",
-        },
-        {
-          phase: "ML Integration",
-          duration: "4 weeks",
-          cost: "PKR 144K",
-          percentage: "12%",
-        },
-        {
-          phase: "Testing & QA",
-          duration: "4 weeks",
-          cost: "PKR 120K",
-          percentage: "10%",
-        },
-        {
-          phase: "Deployment",
-          duration: "2 weeks",
-          cost: "PKR 96K",
-          percentage: "8%",
-        },
-      ],
-
-      developmentRequest: {
-        status: "Pending Admin Review",
-        submitted: "Sep 10, 2026",
-        description:
-          "The user has requested development support for this project. The request requires administrative resource review before actual employee assignment.",
-      },
-
-      communication: {
-        status: "Active discussion",
-        description:
-          "Project-specific communication with the administration is available for resource clarification, assignment questions, and development coordination.",
-      },
-    },
-
-    {
-      id: 2,
-      name: "E-Commerce Marketplace - Estimation Report",
-      project: "E-Commerce Marketplace",
-      type: "Estimation Report",
-      date: "Sep 08, 2026",
-      status: "Generated",
-
-      description:
-        "A scalable e-commerce marketplace for product discovery, shopping, customer accounts, order management, and administrative operations.",
-
-      projectType: "E-Commerce",
-
-      estimation: {
-        cost: "PKR 850K",
-        effort: "680 person-hours",
-        duration: "5 months",
-        teamSize: "4 resources",
-        complexity: "Medium",
-        confidence: "88%",
-      },
-
-      resources: [
-        {
-          role: "Backend Developer",
-          quantity: 1,
-          purpose:
-            "Develop APIs, authentication, order processing, product management, and backend services.",
-          status: "Available",
-        },
-        {
-          role: "Frontend Developer",
-          quantity: 1,
-          purpose:
-            "Build storefront, product browsing, cart, checkout, and account interfaces.",
-          status: "Available",
-        },
-        {
-          role: "UI/UX Designer",
-          quantity: 1,
-          purpose:
-            "Design customer shopping journeys and responsive interface layouts.",
-          status: "Available",
-        },
-        {
-          role: "QA Engineer",
-          quantity: 1,
-          purpose:
-            "Validate shopping workflows, payments, orders, APIs, and release quality.",
-          status: "Available",
-        },
-      ],
-
-      risks: [
-        {
-          title: "Payment Integration Risk",
-          category: "Technical",
-          severity: "Medium",
-          probability: "Medium",
-          impact:
-            "Third-party payment integration issues may affect checkout completion.",
-          mitigation:
-            "Use sandbox testing, clear API contracts, and transaction failure handling.",
-        },
-        {
-          title: "Requirement Changes",
-          category: "Requirements",
-          severity: "Medium",
-          probability: "Medium",
-          impact:
-            "Changes to shopping or order workflows may increase development effort.",
-          mitigation:
-            "Finalize core commerce workflows before development begins.",
-        },
-      ],
-
-      technologies: [
-        {
-          category: "Frontend",
-          name: "React.js",
-          reason:
-            "Component-based architecture is suitable for a dynamic marketplace interface.",
-        },
-        {
-          category: "Backend",
-          name: "FastAPI",
-          reason:
-            "Provides structured APIs for users, products, carts, and orders.",
-        },
-        {
-          category: "Database",
-          name: "PostgreSQL",
-          reason:
-            "Suitable for relational commerce and transaction data.",
-        },
-        {
-          category: "Security",
-          name: "JWT Authentication",
-          reason:
-            "Supports secure authenticated access to customer and administrative resources.",
-        },
-      ],
-
-      architecture: [
-        "Customer Interface",
-        "FastAPI API",
-        "Commerce Services",
-        "PostgreSQL",
-        "Payment Service",
-      ],
-
-      planning: [
-        {
-          title: "Commerce Requirements",
-          description:
-            "Define catalog, customer, cart, checkout, order, and administration requirements.",
-        },
-        {
-          title: "UI & Architecture",
-          description:
-            "Design customer experience and define application architecture.",
-        },
-        {
-          title: "Marketplace Development",
-          description:
-            "Implement catalog, shopping cart, checkout, customer accounts, and management APIs.",
-        },
-        {
-          title: "Testing",
-          description:
-            "Validate core shopping flows, APIs, security, and edge cases.",
-        },
-        {
-          title: "Deployment",
-          description:
-            "Prepare production deployment and operational configuration.",
-        },
-      ],
-
-      milestones: [
-        {
-          phase: "Requirements",
-          duration: "3 weeks",
-          cost: "PKR 85K",
-          percentage: "10%",
-        },
-        {
-          phase: "Design",
-          duration: "3 weeks",
-          cost: "PKR 102K",
-          percentage: "12%",
-        },
-        {
-          phase: "Development",
-          duration: "12 weeks",
-          cost: "PKR 408K",
-          percentage: "48%",
-        },
-        {
-          phase: "Testing",
-          duration: "5 weeks",
-          cost: "PKR 170K",
-          percentage: "20%",
-        },
-        {
-          phase: "Deployment",
-          duration: "2 weeks",
-          cost: "PKR 85K",
-          percentage: "10%",
-        },
-      ],
-
-      developmentRequest: {
-        status: "Not Requested",
-        submitted: "—",
-        description:
-          "Development has not yet been requested for this project.",
-      },
-
-      communication: {
-        status: "No active discussion",
-        description:
-          "No project-specific administrative communication has been initiated.",
-      },
-    },
-
-    {
-      id: 3,
-      name: "Healthcare Mobile App - Planning Report",
-      project: "Healthcare Mobile App",
-      type: "Planning Report",
-      date: "Sep 05, 2026",
-      status: "Generated",
-
-      description:
-        "A mobile healthcare application focused on patient interaction, appointment workflows, healthcare information, and secure user access.",
-
-      projectType: "Mobile Application",
-
-      estimation: {
-        cost: "PKR 1.05M",
-        effort: "840 person-hours",
-        duration: "7 months",
-        teamSize: "4 resources",
-        complexity: "High",
-        confidence: "84%",
-      },
-
-      resources: [
-        {
-          role: "Mobile Developer",
-          quantity: 2,
-          purpose:
-            "Develop mobile application workflows, navigation, API integration, and device-specific functionality.",
-          status: "Partial Gap",
-        },
-        {
-          role: "UI/UX Designer",
-          quantity: 1,
-          purpose:
-            "Design accessible healthcare workflows and mobile user interfaces.",
-          status: "Available",
-        },
-        {
-          role: "QA Engineer",
-          quantity: 1,
-          purpose:
-            "Test mobile workflows, usability, compatibility, and release quality.",
-          status: "Available",
-        },
-      ],
-
-      risks: [
-        {
-          title: "Healthcare Data Security",
-          category: "Security",
-          severity: "High",
-          probability: "Medium",
-          impact:
-            "Security weaknesses could expose sensitive application data.",
-          mitigation:
-            "Apply strong authentication, authorization, encryption, validation, and security testing.",
-        },
-        {
-          title: "Mobile Compatibility",
-          category: "Technical",
-          severity: "Medium",
-          probability: "Medium",
-          impact:
-            "Differences between mobile devices and operating-system versions may affect usability.",
-          mitigation:
-            "Use device compatibility testing and maintain supported platform versions.",
-        },
-      ],
-
-      technologies: [
-        {
-          category: "Mobile",
-          name: "React Native",
-          reason:
-            "Supports cross-platform mobile application development.",
-        },
-        {
-          category: "Backend",
-          name: "FastAPI",
-          reason:
-            "Provides structured APIs for mobile application services.",
-        },
-        {
-          category: "Database",
-          name: "PostgreSQL",
-          reason:
-            "Suitable for structured healthcare application data.",
-        },
-        {
-          category: "Security",
-          name: "JWT + Role-Based Access",
-          reason:
-            "Supports controlled access to protected healthcare functionality.",
-        },
-      ],
-
-      architecture: [
-        "Mobile Application",
-        "FastAPI API",
-        "Application Services",
-        "PostgreSQL",
-        "Security Layer",
-      ],
-
-      planning: [
-        {
-          title: "Healthcare Requirements",
-          description:
-            "Define patient workflows, appointments, access rules, and core application requirements.",
-        },
-        {
-          title: "Mobile UX",
-          description:
-            "Create accessible mobile-first user flows and interface designs.",
-        },
-        {
-          title: "Application Development",
-          description:
-            "Develop mobile features, backend APIs, authentication, and data services.",
-        },
-        {
-          title: "Security & QA",
-          description:
-            "Validate access control, data protection, functionality, and device compatibility.",
-        },
-        {
-          title: "Release",
-          description:
-            "Prepare production configuration and mobile release processes.",
-        },
-      ],
-
-      milestones: [
-        {
-          phase: "Requirements",
-          duration: "4 weeks",
-          cost: "PKR 105K",
-          percentage: "10%",
-        },
-        {
-          phase: "UX & Architecture",
-          duration: "5 weeks",
-          cost: "PKR 158K",
-          percentage: "15%",
-        },
-        {
-          phase: "Development",
-          duration: "18 weeks",
-          cost: "PKR 525K",
-          percentage: "50%",
-        },
-        {
-          phase: "Security & QA",
-          duration: "7 weeks",
-          cost: "PKR 158K",
-          percentage: "15%",
-        },
-        {
-          phase: "Release",
-          duration: "4 weeks",
-          cost: "PKR 104K",
-          percentage: "10%",
-        },
-      ],
-
-      developmentRequest: {
-        status: "Not Requested",
-        submitted: "—",
-        description:
-          "Development has not yet been requested for this project.",
-      },
-
-      communication: {
-        status: "No active discussion",
-        description:
-          "No project-specific administrative communication has been initiated.",
-      },
-    },
-
-    {
-      id: 4,
-      name: "Company Management Portal - Project Report",
-      project: "Company Management Portal",
-      type: "Complete Project Report",
-      date: "Sep 02, 2026",
-      status: "Generated",
-
-      description:
-        "A centralized business management portal for internal operations, employee workflows, reporting, and administrative management.",
-
-      projectType: "Web Application",
-
-      estimation: {
-        cost: "PKR 620K",
-        effort: "496 person-hours",
-        duration: "4 months",
-        teamSize: "4 resources",
-        complexity: "Medium",
-        confidence: "90%",
-      },
-
-      resources: [
-        {
-          role: "Backend Developer",
-          quantity: 1,
-          purpose:
-            "Develop business APIs, authentication, data operations, and administrative services.",
-          status: "Available",
-        },
-        {
-          role: "Frontend Developer",
-          quantity: 1,
-          purpose:
-            "Build management dashboards and business workflows.",
-          status: "Available",
-        },
-        {
-          role: "UI/UX Designer",
-          quantity: 1,
-          purpose:
-            "Design internal management interfaces and workflows.",
-          status: "Available",
-        },
-        {
-          role: "QA Engineer",
-          quantity: 1,
-          purpose:
-            "Validate functionality, permissions, workflows, and reporting.",
-          status: "Available",
-        },
-      ],
-
-      risks: [
-        {
-          title: "Access Control Risk",
-          category: "Security",
-          severity: "Medium",
-          probability: "Medium",
-          impact:
-            "Incorrect permissions could expose administrative functionality.",
-          mitigation:
-            "Implement role-based authorization and backend permission checks.",
-        },
-        {
-          title: "Workflow Complexity",
-          category: "Technical",
-          severity: "Low",
-          probability: "Low",
-          impact:
-            "Complex internal workflows may require additional refinement.",
-          mitigation:
-            "Validate workflows with stakeholders before implementation.",
-        },
-      ],
-
-      technologies: [
-        {
-          category: "Frontend",
-          name: "React.js",
-          reason:
-            "Suitable for responsive dashboards and reusable management components.",
-        },
-        {
-          category: "Backend",
-          name: "FastAPI",
-          reason:
-            "Provides a clean API architecture for business services.",
-        },
-        {
-          category: "Database",
-          name: "PostgreSQL",
-          reason:
-            "Suitable for structured organizational data.",
-        },
-        {
-          category: "Security",
-          name: "JWT + RBAC",
-          reason:
-            "Supports authenticated and role-controlled access.",
-        },
-      ],
-
-      architecture: [
-        "Management Portal",
-        "FastAPI Services",
-        "Business Logic",
-        "PostgreSQL",
-        "Authentication",
-      ],
-
-      planning: [
-        {
-          title: "Business Requirements",
-          description:
-            "Define internal workflows, roles, reporting requirements, and acceptance criteria.",
-        },
-        {
-          title: "System Design",
-          description:
-            "Define application structure, database design, API boundaries, and UI workflows.",
-        },
-        {
-          title: "Development",
-          description:
-            "Implement management features, dashboards, APIs, authentication, and database operations.",
-        },
-        {
-          title: "Testing",
-          description:
-            "Validate business workflows, permissions, reports, and integrations.",
-        },
-        {
-          title: "Deployment",
-          description:
-            "Prepare production deployment and administrative configuration.",
-        },
-      ],
-
-      milestones: [
-        {
-          phase: "Requirements",
-          duration: "2 weeks",
-          cost: "PKR 62K",
-          percentage: "10%",
-        },
-        {
-          phase: "Design",
-          duration: "3 weeks",
-          cost: "PKR 93K",
-          percentage: "15%",
-        },
-        {
-          phase: "Development",
-          duration: "10 weeks",
-          cost: "PKR 310K",
-          percentage: "50%",
-        },
-        {
-          phase: "Testing",
-          duration: "4 weeks",
-          cost: "PKR 93K",
-          percentage: "15%",
-        },
-        {
-          phase: "Deployment",
-          duration: "3 weeks",
-          cost: "PKR 62K",
-          percentage: "10%",
-        },
-      ],
-
-      developmentRequest: {
-        status: "Not Requested",
-        submitted: "—",
-        description:
-          "Development has not yet been requested for this project.",
-      },
-
-      communication: {
-        status: "No active discussion",
-        description:
-          "No project-specific administrative communication has been initiated.",
-      },
-    },
-  ];
-
-  /*
-   * ============================================================
-   * VIEW REPORT
-   * ============================================================
-   */
-
-  const handleViewReport = (report) => {
-    setSelectedReport(report);
-  };
-
-  const closeReport = () => {
-    setSelectedReport(null);
-  };
-
-  /*
-   * ============================================================
-   * PDF HELPERS
-   * ============================================================
-   */
-
-  const addWrappedText = (
-    doc,
-    text,
-    x,
-    y,
-    maxWidth,
-    lineHeight = 5.5,
-    fontSize = 9
-  ) => {
-    doc.setFontSize(fontSize);
-
-    const lines = doc.splitTextToSize(
-      String(text || ""),
-      maxWidth
-    );
-
-    doc.text(lines, x, y);
-
-    return y + lines.length * lineHeight;
-  };
-
-  const ensureSpace = (doc, y, requiredSpace = 25) => {
-    const pageHeight = doc.internal.pageSize.getHeight();
-
-    if (y + requiredSpace > pageHeight - 18) {
-      doc.addPage();
-      return 20;
+  for (const word of words) {
+    if (!current) {
+      current = word;
+    } else if ((current + " " + word).length <= maxChars) {
+      current += " " + word;
+    } else {
+      lines.push(current);
+      current = word;
     }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
 
+function generateThreePagePdfBlob(report) {
+  const PAGE_W = 595.28;
+  const PAGE_H = 841.89;
+  const MARGIN_X = 42;
+  const CONTENT_W = PAGE_W - MARGIN_X * 2;
+
+  const pages = [[], [], []];
+
+  const addBanner = (pageIdx, kicker, title, subtitle) => {
+    const ops = pages[pageIdx];
+    ops.push(`0.478 0.110 0.204 rg`);
+    ops.push(`${MARGIN_X} ${PAGE_H - 122} ${CONTENT_W} 82 re f`);
+    ops.push(`0.722 0.231 0.369 rg`);
+    ops.push(`${MARGIN_X} ${PAGE_H - 126} ${CONTENT_W} 4 re f`);
+
+    ops.push(
+      `BT /F2 8.5 Tf 1 0.85 0.89 rg ${MARGIN_X + 16} ${PAGE_H - 60} Td (${sanitizePdfText(kicker)}) Tj ET`
+    );
+    ops.push(
+      `BT /F2 16 Tf 1 1 1 rg ${MARGIN_X + 16} ${PAGE_H - 82} Td (${sanitizePdfText(title)}) Tj ET`
+    );
+    ops.push(
+      `BT /F1 9.5 Tf 0.96 0.90 0.92 rg ${MARGIN_X + 16} ${PAGE_H - 102} Td (${sanitizePdfText(subtitle)}) Tj ET`
+    );
+  };
+
+  const addSectionHeader = (pageIdx, yTop, label) => {
+    const ops = pages[pageIdx];
+    ops.push(`0.976 0.945 0.953 rg`);
+    ops.push(`${MARGIN_X} ${yTop - 18} ${CONTENT_W} 20 re f`);
+    ops.push(`0.478 0.110 0.204 rg`);
+    ops.push(`${MARGIN_X} ${yTop - 18} 4 20 re f`);
+    ops.push(
+      `BT /F2 10 Tf 0.478 0.110 0.204 rg ${MARGIN_X + 12} ${yTop - 11} Td (${sanitizePdfText(label)}) Tj ET`
+    );
+    return yTop - 30;
+  };
+
+  const addParagraphs = (pageIdx, startY, paragraphs, fontSize = 10, maxChars = 86) => {
+    const ops = pages[pageIdx];
+    let y = startY;
+    for (const p of paragraphs) {
+      const wrapped = wrapPdfLine(p, maxChars);
+      for (const line of wrapped) {
+        ops.push(
+          `BT /F1 ${fontSize} Tf 0.14 0.10 0.12 rg ${MARGIN_X + 4} ${y} Td (${sanitizePdfText(line)}) Tj ET`
+        );
+        y -= fontSize + 5;
+      }
+      y -= 4;
+    }
     return y;
   };
 
-  const addSectionTitle = (doc, title, y) => {
-    y = ensureSpace(doc, y, 18);
-
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(13);
-    doc.setTextColor(113, 29, 60);
-    doc.text(title, 18, y);
-
-    doc.setDrawColor(177, 138, 82);
-    doc.setLineWidth(0.5);
-    doc.line(18, y + 3, 192, y + 3);
-
-    return y + 11;
-  };
-
-  const addLabelValue = (
-    doc,
-    label,
-    value,
-    x,
-    y,
-    width = 82
-  ) => {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(8);
-    doc.setTextColor(120, 100, 100);
-    doc.text(label, x, y);
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(9);
-    doc.setTextColor(44, 27, 27);
-
-    const lines = doc.splitTextToSize(
-      String(value || "—"),
-      width
-    );
-
-    doc.text(lines, x, y + 5);
-
-    return y + Math.max(12, lines.length * 4.5 + 5);
-  };
-
-  const addBullet = (
-    doc,
-    text,
-    x,
-    y,
-    width
-  ) => {
-    y = ensureSpace(doc, y, 12);
-
-    doc.setFillColor(177, 138, 82);
-    doc.circle(x + 1.5, y - 1.2, 1, "F");
-
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(8.5);
-    doc.setTextColor(70, 55, 55);
-
-    const lines = doc.splitTextToSize(
-      text,
-      width - 8
-    );
-
-    doc.text(lines, x + 6, y);
-
-    return y + lines.length * 4.7 + 4;
-  };
-
-  /*
-   * ============================================================
-   * GENERATE PDF
-   * ============================================================
-   */
-
-  const generatePdf = (report) => {
-    setIsGenerating(true);
-
-    setTimeout(() => {
-      const doc = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: "a4",
+  const addBulletList = (pageIdx, startY, items, fontSize = 9.8, maxChars = 82) => {
+    const ops = pages[pageIdx];
+    let y = startY;
+    for (const item of items) {
+      const wrapped = wrapPdfLine(item, maxChars);
+      wrapped.forEach((line, idx) => {
+        const prefix = idx === 0 ? "- " : "  ";
+        const font = idx === 0 ? "/F2" : "/F1";
+        ops.push(
+          `BT ${font} ${fontSize} Tf 0.16 0.12 0.14 rg ${MARGIN_X + 8} ${y} Td (${sanitizePdfText(prefix + line)}) Tj ET`
+        );
+        y -= fontSize + 4.8;
       });
-
-      const pageWidth =
-        doc.internal.pageSize.getWidth();
-
-      /*
-       * HEADER
-       */
-
-      doc.setFillColor(44, 27, 27);
-      doc.rect(0, 0, pageWidth, 30, "F");
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(18);
-      doc.setTextColor(255, 255, 255);
-      doc.text("PLANWISE AI", 18, 13);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
-      doc.setTextColor(218, 198, 180);
-      doc.text(
-        "PROJECT ESTIMATION & PLANNING REPORT",
-        18,
-        20
-      );
-
-      doc.setFontSize(7);
-      doc.text(
-        `Generated: ${report.date}`,
-        pageWidth - 18,
-        20,
-        { align: "right" }
-      );
-
-      /*
-       * REPORT TITLE
-       */
-
-      let y = 43;
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(21);
-      doc.setTextColor(44, 27, 27);
-
-      const titleLines = doc.splitTextToSize(
-        report.project,
-        170
-      );
-
-      doc.text(titleLines, 18, y);
-
-      y += titleLines.length * 8 + 3;
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(9);
-      doc.setTextColor(113, 90, 90);
-
-      doc.text(
-        report.type,
-        18,
-        y
-      );
-
-      y += 12;
-
-      /*
-       * PROJECT OVERVIEW BOX
-       */
-
-      doc.setFillColor(250, 246, 239);
-      doc.setDrawColor(225, 215, 204);
-      doc.roundedRect(
-        18,
-        y,
-        174,
-        43,
-        3,
-        3,
-        "FD"
-      );
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
-      doc.setTextColor(113, 29, 60);
-      doc.text(
-        "PROJECT OVERVIEW",
-        24,
-        y + 9
-      );
-
-      y += 16;
-
-      const col1 = 24;
-      const col2 = 108;
-
-      y = addLabelValue(
-        doc,
-        "PROJECT TYPE",
-        report.projectType,
-        col1,
-        y,
-        70
-      );
-
-      addLabelValue(
-        doc,
-        "REPORT STATUS",
-        report.status,
-        col2,
-        y - 12,
-        70
-      );
-
-      y += 2;
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8.5);
-      doc.setTextColor(70, 55, 55);
-
-      const descriptionLines =
-        doc.splitTextToSize(
-          report.description,
-          162
-        );
-
-      doc.text(
-        descriptionLines,
-        24,
-        y + 2
-      );
-
-      y +=
-        descriptionLines.length * 4.5 +
-        16;
-
-      /*
-       * ESTIMATION
-       */
-
-      y = addSectionTitle(
-        doc,
-        "1. Estimation Summary",
-        y
-      );
-
-      const estimate = report.estimation;
-
-      const estimateItems = [
-        ["Estimated Cost", estimate.cost],
-        ["Estimated Effort", estimate.effort],
-        ["Estimated Duration", estimate.duration],
-        ["Required Team", estimate.teamSize],
-        ["Complexity", estimate.complexity],
-        ["Confidence", estimate.confidence],
-      ];
-
-      for (let i = 0; i < estimateItems.length; i += 2) {
-        y = ensureSpace(doc, y, 22);
-
-        doc.setFillColor(255, 252, 247);
-        doc.setDrawColor(230, 220, 210);
-
-        doc.roundedRect(
-          18,
-          y - 5,
-          83,
-          17,
-          2,
-          2,
-          "FD"
-        );
-
-        doc.roundedRect(
-          109,
-          y - 5,
-          83,
-          17,
-          2,
-          2,
-          "FD"
-        );
-
-        addLabelValue(
-          doc,
-          estimateItems[i][0],
-          estimateItems[i][1],
-          23,
-          y,
-          72
-        );
-
-        if (estimateItems[i + 1]) {
-          addLabelValue(
-            doc,
-            estimateItems[i + 1][0],
-            estimateItems[i + 1][1],
-            114,
-            y,
-            72
-          );
-        }
-
-        y += 20;
-      }
-
-      doc.setFontSize(7.5);
-      doc.setTextColor(125, 108, 108);
-
-      y = addWrappedText(
-        doc,
-        "These values represent intelligent estimates based on the current project analysis. They should be treated as planning ranges rather than guaranteed delivery commitments.",
-        18,
-        y + 1,
-        174,
-        4.3,
-        7.5
-      );
-
-      y += 8;
-
-      /*
-       * RESOURCES
-       */
-
-      y = addSectionTitle(
-        doc,
-        "2. Resource Planning",
-        y
-      );
-
-      for (const resource of report.resources) {
-        y = ensureSpace(doc, y, 28);
-
-        doc.setFillColor(250, 246, 239);
-        doc.setDrawColor(225, 215, 204);
-
-        doc.roundedRect(
-          18,
-          y - 5,
-          174,
-          25,
-          2,
-          2,
-          "FD"
-        );
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(44, 27, 27);
-
-        doc.text(
-          resource.role,
-          23,
-          y + 2
-        );
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8);
-        doc.setTextColor(113, 29, 60);
-
-        doc.text(
-          `Required: ${resource.quantity}`,
-          188,
-          y + 2,
-          { align: "right" }
-        );
-
-        y = addWrappedText(
-          doc,
-          resource.purpose,
-          23,
-          y + 8,
-          120,
-          4.2,
-          7.8
-        );
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(7.5);
-        doc.setTextColor(134, 102, 49);
-
-        doc.text(
-          `Status: ${resource.status}`,
-          188,
-          y - 1,
-          { align: "right" }
-        );
-
-        y += 8;
-      }
-
-      /*
-       * RISKS
-       */
-
-      y = addSectionTitle(
-        doc,
-        "3. Risk Analysis",
-        y
-      );
-
-      for (const risk of report.risks) {
-        y = ensureSpace(doc, y, 42);
-
-        doc.setFillColor(255, 251, 246);
-        doc.setDrawColor(229, 217, 204);
-
-        doc.roundedRect(
-          18,
-          y - 5,
-          174,
-          36,
-          2,
-          2,
-          "FD"
-        );
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(44, 27, 27);
-
-        doc.text(
-          risk.title,
-          23,
-          y + 2
-        );
-
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(7.5);
-        doc.setTextColor(120, 100, 100);
-
-        doc.text(
-          `${risk.category} • Severity: ${risk.severity} • Probability: ${risk.probability}`,
-          23,
-          y + 7
-        );
-
-        y = addWrappedText(
-          doc,
-          `Potential Impact: ${risk.impact}`,
-          23,
-          y + 14,
-          164,
-          4.2,
-          7.6
-        );
-
-        y = addWrappedText(
-          doc,
-          `Mitigation: ${risk.mitigation}`,
-          23,
-          y + 3,
-          164,
-          4.2,
-          7.6
-        );
-
-        y += 8;
-      }
-
-      /*
-       * TECHNOLOGY
-       */
-
-      y = addSectionTitle(
-        doc,
-        "4. Technology Recommendations",
-        y
-      );
-
-      for (const technology of report.technologies) {
-        y = ensureSpace(doc, y, 24);
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(8.5);
-        doc.setTextColor(113, 29, 60);
-
-        doc.text(
-          technology.category.toUpperCase(),
-          18,
-          y
-        );
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(44, 27, 27);
-
-        doc.text(
-          technology.name,
-          60,
-          y
-        );
-
-        y = addWrappedText(
-          doc,
-          technology.reason,
-          60,
-          y + 5,
-          132,
-          4.3,
-          7.8
-        );
-
-        y += 5;
-      }
-
-      /*
-       * ARCHITECTURE
-       */
-
-      y = addSectionTitle(
-        doc,
-        "5. Recommended Architecture",
-        y
-      );
-
-      y = addWrappedText(
-        doc,
-        "The recommended high-level architecture separates the user interface, application services, machine-learning inference, persistent storage, and AI-assisted analysis responsibilities.",
-        18,
-        y,
-        174,
-        4.5,
-        8
-      );
-
-      y += 7;
-
-      report.architecture.forEach(
-        (node, index) => {
-          y = ensureSpace(doc, y, 16);
-
-          doc.setFillColor(250, 246, 239);
-          doc.setDrawColor(225, 215, 204);
-
-          doc.roundedRect(
-            18,
-            y - 5,
-            174,
-            12,
-            2,
-            2,
-            "FD"
-          );
-
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(8.5);
-          doc.setTextColor(44, 27, 27);
-
-          doc.text(
-            `${index + 1}. ${node}`,
-            24,
-            y + 2
-          );
-
-          y += 16;
-        }
-      );
-
-      /*
-       * PLANNING
-       */
-
-      y = addSectionTitle(
-        doc,
-        "6. Project Planning Recommendations",
-        y
-      );
-
-      for (const item of report.planning) {
-        y = ensureSpace(doc, y, 28);
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(44, 27, 27);
-
-        doc.text(
-          item.title,
-          18,
-          y
-        );
-
-        y = addWrappedText(
-          doc,
-          item.description,
-          18,
-          y + 5,
-          174,
-          4.4,
-          8
-        );
-
-        y += 5;
-      }
-
-      /*
-       * MILESTONES + FINANCIAL PLANNING
-       */
-
-      y = addSectionTitle(
-        doc,
-        "7. Milestones & Financial Cost Planning",
-        y
-      );
-
-      y = addWrappedText(
-        doc,
-        "The estimated project cost is distributed across major delivery phases for planning purposes. This represents estimated financial allocation, not actual project spending.",
-        18,
-        y,
-        174,
-        4.4,
-        8
-      );
-
-      y += 8;
-
-      /*
-       * Table Header
-       */
-
-      y = ensureSpace(doc, y, 20);
-
-      doc.setFillColor(44, 27, 27);
-      doc.rect(
-        18,
-        y - 5,
-        174,
-        9,
-        "F"
-      );
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(7.5);
-      doc.setTextColor(255, 255, 255);
-
-      doc.text("PHASE", 22, y + 1);
-      doc.text("DURATION", 70, y + 1);
-      doc.text("EST. COST", 113, y + 1);
-      doc.text("SHARE", 164, y + 1);
-
-      y += 11;
-
-      report.milestones.forEach(
-        (milestone, index) => {
-          y = ensureSpace(doc, y, 15);
-
-          if (index % 2 === 0) {
-            doc.setFillColor(250, 246, 239);
-            doc.rect(
-              18,
-              y - 5,
-              174,
-              10,
-              "F"
-            );
-          }
-
-          doc.setFont("helvetica", "normal");
-          doc.setFontSize(7.8);
-          doc.setTextColor(60, 48, 48);
-
-          doc.text(
-            milestone.phase,
-            22,
-            y + 1
-          );
-
-          doc.text(
-            milestone.duration,
-            70,
-            y + 1
-          );
-
-          doc.text(
-            milestone.cost,
-            113,
-            y + 1
-          );
-
-          doc.text(
-            milestone.percentage,
-            164,
-            y + 1
-          );
-
-          y += 10;
-        }
-      );
-
-      /*
-       * DEVELOPMENT REQUEST
-       */
-
-      y += 5;
-
-      y = addSectionTitle(
-        doc,
-        "8. Development Request",
-        y
-      );
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(9);
-      doc.setTextColor(44, 27, 27);
-
-      doc.text(
-        `Status: ${report.developmentRequest.status}`,
-        18,
-        y
-      );
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
-      doc.setTextColor(100, 82, 82);
-
-      doc.text(
-        `Submitted: ${report.developmentRequest.submitted}`,
-        18,
-        y + 6
-      );
-
-      y = addWrappedText(
-        doc,
-        report.developmentRequest.description,
-        18,
-        y + 13,
-        174,
-        4.4,
-        8
-      );
-
-      y += 7;
-
-      /*
-       * COMMUNICATION
-       */
-
-      y = addSectionTitle(
-        doc,
-        "9. Project Communication",
-        y
-      );
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8.5);
-      doc.setTextColor(44, 27, 27);
-
-      doc.text(
-        `Communication Status: ${report.communication.status}`,
-        18,
-        y
-      );
-
-      y = addWrappedText(
-        doc,
-        report.communication.description,
-        18,
-        y + 7,
-        174,
-        4.4,
-        8
-      );
-
-      y += 8;
-
-      /*
-       * FINAL NOTE
-       */
-
-      y = ensureSpace(doc, y, 32);
-
-      doc.setFillColor(250, 246, 239);
-      doc.setDrawColor(177, 138, 82);
-
-      doc.roundedRect(
-        18,
-        y,
-        174,
-        24,
-        2,
-        2,
-        "FD"
-      );
-
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8);
-      doc.setTextColor(113, 29, 60);
-
-      doc.text(
-        "REPORT NOTE",
-        24,
-        y + 8
-      );
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(7.5);
-      doc.setTextColor(85, 70, 70);
-
-      const noteLines =
-        doc.splitTextToSize(
-          "This report combines the currently available project estimation, risk, resource, technology, architecture, planning, milestone, and development-request information.",
-          158
-        );
-
-      doc.text(
-        noteLines,
-        24,
-        y + 14
-      );
-
-      /*
-       * FOOTER ON EVERY PAGE
-       */
-
-      const totalPages =
-        doc.internal.getNumberOfPages();
-
-      for (
-        let page = 1;
-        page <= totalPages;
-        page++
-      ) {
-        doc.setPage(page);
-
-        const pageHeight =
-          doc.internal.pageSize.getHeight();
-
-        doc.setDrawColor(225, 215, 204);
-        doc.setLineWidth(0.3);
-
-        doc.line(
-          18,
-          pageHeight - 13,
-          192,
-          pageHeight - 13
-        );
-
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(6.5);
-        doc.setTextColor(130, 115, 115);
-
-        doc.text(
-          "PlanWise AI • Intelligent Project Estimation & Planning",
-          18,
-          pageHeight - 7
-        );
-
-        doc.text(
-          `Page ${page} of ${totalPages}`,
-          192,
-          pageHeight - 7,
-          { align: "right" }
-        );
-      }
-
-      const safeName =
-        report.project
-          .replace(/[^a-z0-9]+/gi, "-")
-          .replace(/^-+|-+$/g, "")
-          .toLowerCase();
-
-      doc.save(
-        `${safeName}-planwise-report.pdf`
-      );
-
-      setIsGenerating(false);
-    }, 250);
+      y -= 3;
+    }
+    return y;
   };
 
-  /*
-   * ============================================================
-   * TEXT DOWNLOAD
-   * ============================================================
-   */
+  const addKpiRow = (pageIdx, yTop, cards) => {
+    const ops = pages[pageIdx];
+    const gap = 10;
+    const cardW = (CONTENT_W - gap * (cards.length - 1)) / cards.length;
+    const cardH = 52;
+    const boxY = yTop - cardH;
 
-  const generateTextReport = (report) => {
-    const lines = [];
+    cards.forEach((c, idx) => {
+      const x = MARGIN_X + idx * (cardW + gap);
+      ops.push(`0.992 0.976 0.980 rg`);
+      ops.push(`${x.toFixed(2)} ${boxY.toFixed(2)} ${cardW.toFixed(2)} ${cardH} re f`);
+      ops.push(`0.85 0.72 0.76 RG 0.8 w`);
+      ops.push(`${x.toFixed(2)} ${boxY.toFixed(2)} ${cardW.toFixed(2)} ${cardH} re S`);
 
-    lines.push("PLANWISE AI");
-    lines.push(
-      "INTELLIGENT PROJECT ESTIMATION & PLANNING REPORT"
+      ops.push(
+        `BT /F2 7.5 Tf 0.478 0.110 0.204 rg ${(x + 10).toFixed(2)} ${(boxY + 34).toFixed(2)} Td (${sanitizePdfText(c.label.toUpperCase())}) Tj ET`
+      );
+      ops.push(
+        `BT /F2 11.5 Tf 0.12 0.08 0.10 rg ${(x + 10).toFixed(2)} ${(boxY + 14).toFixed(2)} Td (${sanitizePdfText(c.value)}) Tj ET`
+      );
+    });
+
+    return boxY - 18;
+  };
+
+  addBanner(
+    0,
+    "PLANWISE AI - PROJECT PLANNING WORKSPACE",
+    report.title,
+    `Project: ${report.project} (${report.projectType})  |  Type: ${report.type}  |  Generated: ${report.generatedDate}`
+  );
+
+  let y1 = PAGE_H - 144;
+  y1 = addKpiRow(0, y1, [
+    { label: "Estimated Duration", value: report.estimatedDuration },
+    { label: "Estimated Budget", value: report.estimatedCost },
+    { label: "Required Team", value: `${report.teamCount} Members` },
+    { label: "ML Confidence", value: report.confidence },
+  ]);
+
+  y1 = addSectionHeader(0, y1, "1. EXECUTIVE SUMMARY & ESTIMATION OVERVIEW");
+  y1 = addParagraphs(
+    0,
+    y1,
+    [
+      report.summary,
+      `Report Status: ${report.status}  |  Governance & Request Workflow: ${report.devRequestStatus}.`,
+    ],
+    10,
+    86
+  );
+
+  y1 = addSectionHeader(0, y1 - 4, "2. TEAM & RESOURCE ALLOCATION PLAN");
+  y1 = addParagraphs(
+    0,
+    y1,
+    [
+      "Role sizing reflects project workload and complexity. Final developer assignments are confirmed by the PlanWise Admin after reviewing availability, skills, and active allocations.",
+    ],
+    9.5,
+    88
+  );
+  addBulletList(0, y1, report.teamBreakdown, 9.6, 82);
+
+  addBanner(
+    1,
+    "PLANWISE AI - TECHNICAL & RISK ANALYSIS (PART 2)",
+    `${report.project} - Architecture & Risk Matrix`,
+    `Report Reference: ${report.title}  |  Confidence Score: ${report.confidence}`
+  );
+
+  let y2 = PAGE_H - 144;
+  y2 = addSectionHeader(1, y2, "3. RECOMMENDED TECHNOLOGY STACK & ARCHITECTURE");
+  y2 = addParagraphs(
+    1,
+    y2,
+    [
+      `Selected Stack: ${report.techStack.join("  •  ")}.`,
+      "Architecture follows a modular separation of presentation layer, structured API layer, relational/analytical storage, and AI/ML estimation services.",
+    ],
+    9.8,
+    86
+  );
+
+  y2 = addSectionHeader(1, y2 - 6, "4. IDENTIFIED PROJECT RISKS & MITIGATION STRATEGIES");
+  y2 = addParagraphs(
+    1,
+    y2,
+    [
+      "Each risk item below highlights potential schedule or quality impact alongside a concrete mitigation step for proactive tracking.",
+    ],
+    9.5,
+    88
+  );
+  y2 = addBulletList(1, y2, report.topRisks, 9.8, 82);
+
+  y2 = addSectionHeader(1, y2 - 6, "5. RISK GOVERNANCE & MONITORING NOTES");
+  addParagraphs(
+    1,
+    y2,
+    [
+      "High-severity items should be reviewed weekly during sprint planning and updated in the Project Risks module as mitigation actions are completed.",
+      "Scope changes after milestone freeze should be evaluated against timeline and resource capacity before approval.",
+    ],
+    9.6,
+    86
+  );
+
+  addBanner(
+    2,
+    "PLANWISE AI - ROADMAP & FINANCIAL SUMMARY (PART 3)",
+    `${report.project} - Milestones & Budget Breakdown`,
+    `Estimated Duration: ${report.estimatedDuration}  |  Estimated Budget: ${report.estimatedCost}`
+  );
+
+  let y3 = PAGE_H - 144;
+  y3 = addSectionHeader(2, y3, "6. PHASED EXECUTION ROADMAP & MILESTONES");
+  y3 = addParagraphs(
+    2,
+    y3,
+    [
+      "Phased delivery ensures early validation of core requirements, steady engineering velocity, and structured quality assurance prior to production release.",
+    ],
+    9.5,
+    88
+  );
+  y3 = addBulletList(2, y3, report.milestones, 9.8, 82);
+
+  y3 = addSectionHeader(2, y3 - 6, "7. FINANCIAL PLANNING & BUDGET ALLOCATION");
+  y3 = addParagraphs(
+    2,
+    y3,
+    [
+      `Total Estimated Project Budget: ${report.estimatedCost} across ${report.estimatedDuration}.`,
+    ],
+    9.8,
+    86
+  );
+  y3 = addBulletList(2, y3, report.financialBreakdown, 9.8, 82);
+
+  y3 = addSectionHeader(2, y3 - 6, "8. DEVELOPMENT REQUEST & WORKSPACE SIGN-OFF");
+  addParagraphs(
+    2,
+    y3,
+    [
+      `Current Request Status: ${report.devRequestStatus}.`,
+      "Prepared via PlanWise AI Project Planning Workspace for stakeholder review, resource coordination, and execution planning.",
+    ],
+    9.6,
+    86
+  );
+
+  pages.forEach((ops, idx) => {
+    const pageNum = idx + 1;
+    ops.push(`0.85 0.72 0.76 RG 0.6 w`);
+    ops.push(
+      `${MARGIN_X} ${PAGE_H - 28} ${PAGE_W - MARGIN_X} ${PAGE_H - 28} m ${PAGE_W - MARGIN_X} ${PAGE_H - 28} l S`
     );
-    lines.push("=".repeat(72));
-    lines.push("");
-
-    lines.push(`PROJECT: ${report.project}`);
-    lines.push(`REPORT TYPE: ${report.type}`);
-    lines.push(`PROJECT TYPE: ${report.projectType}`);
-    lines.push(`GENERATED: ${report.date}`);
-    lines.push(`STATUS: ${report.status}`);
-    lines.push("");
-
-    lines.push("PROJECT DESCRIPTION");
-    lines.push("-".repeat(72));
-    lines.push(report.description);
-    lines.push("");
-
-    lines.push("1. ESTIMATION SUMMARY");
-    lines.push("-".repeat(72));
-    lines.push(
-      `Estimated Cost: ${report.estimation.cost}`
+    ops.push(
+      `BT /F1 8 Tf 0.45 0.36 0.40 rg ${MARGIN_X} ${PAGE_H - 21} Td (PlanWise AI Official Report - ${sanitizePdfText(report.project)}) Tj ET`
     );
-    lines.push(
-      `Estimated Effort: ${report.estimation.effort}`
-    );
-    lines.push(
-      `Estimated Duration: ${report.estimation.duration}`
-    );
-    lines.push(
-      `Required Team: ${report.estimation.teamSize}`
-    );
-    lines.push(
-      `Complexity: ${report.estimation.complexity}`
-    );
-    lines.push(
-      `Confidence: ${report.estimation.confidence}`
-    );
-    lines.push("");
-
-    lines.push("2. RESOURCE PLANNING");
-    lines.push("-".repeat(72));
-
-    report.resources.forEach(
-      (resource, index) => {
-        lines.push(
-          `${index + 1}. ${resource.role}`
-        );
-        lines.push(
-          `   Required: ${resource.quantity}`
-        );
-        lines.push(
-          `   Status: ${resource.status}`
-        );
-        lines.push(
-          `   Purpose: ${resource.purpose}`
-        );
-        lines.push("");
-      }
-    );
-
-    lines.push("3. RISK ANALYSIS");
-    lines.push("-".repeat(72));
-
-    report.risks.forEach(
-      (risk, index) => {
-        lines.push(
-          `${index + 1}. ${risk.title}`
-        );
-        lines.push(
-          `   Category: ${risk.category}`
-        );
-        lines.push(
-          `   Severity: ${risk.severity}`
-        );
-        lines.push(
-          `   Probability: ${risk.probability}`
-        );
-        lines.push(
-          `   Potential Impact: ${risk.impact}`
-        );
-        lines.push(
-          `   Mitigation: ${risk.mitigation}`
-        );
-        lines.push("");
-      }
-    );
-
-    lines.push("4. TECHNOLOGY RECOMMENDATIONS");
-    lines.push("-".repeat(72));
-
-    report.technologies.forEach(
-      (technology, index) => {
-        lines.push(
-          `${index + 1}. ${technology.name}`
-        );
-        lines.push(
-          `   Category: ${technology.category}`
-        );
-        lines.push(
-          `   Reason: ${technology.reason}`
-        );
-        lines.push("");
-      }
-    );
-
-    lines.push("5. RECOMMENDED ARCHITECTURE");
-    lines.push("-".repeat(72));
-
-    report.architecture.forEach(
-      (node, index) => {
-        lines.push(
-          `${index + 1}. ${node}`
-        );
-      }
-    );
-
-    lines.push("");
-
-    lines.push(
-      "6. PROJECT PLANNING RECOMMENDATIONS"
-    );
-    lines.push("-".repeat(72));
-
-    report.planning.forEach(
-      (item, index) => {
-        lines.push(
-          `${index + 1}. ${item.title}`
-        );
-        lines.push(
-          `   ${item.description}`
-        );
-        lines.push("");
-      }
-    );
-
-    lines.push(
-      "7. MILESTONES & FINANCIAL COST PLANNING"
-    );
-    lines.push("-".repeat(72));
-
-    report.milestones.forEach(
-      (milestone, index) => {
-        lines.push(
-          `${index + 1}. ${milestone.phase}`
-        );
-        lines.push(
-          `   Duration: ${milestone.duration}`
-        );
-        lines.push(
-          `   Estimated Cost: ${milestone.cost}`
-        );
-        lines.push(
-          `   Cost Share: ${milestone.percentage}`
-        );
-        lines.push("");
-      }
+    ops.push(
+      `BT /F1 8 Tf 0.45 0.36 0.40 rg ${PAGE_W - MARGIN_X - 68} ${PAGE_H - 21} Td (Page ${pageNum} of 3) Tj ET`
     );
 
-    lines.push("8. DEVELOPMENT REQUEST");
-    lines.push("-".repeat(72));
-    lines.push(
-      `Status: ${report.developmentRequest.status}`
+    ops.push(`${MARGIN_X} 34 m ${PAGE_W - MARGIN_X} 34 l S`);
+    ops.push(
+      `BT /F1 8 Tf 0.45 0.36 0.40 rg ${MARGIN_X} 21 Td (Generated by PlanWise AI  |  ${sanitizePdfText(report.generatedDate)}) Tj ET`
     );
-    lines.push(
-      `Submitted: ${report.developmentRequest.submitted}`
+    ops.push(
+      `BT /F2 8 Tf 0.478 0.110 0.204 rg ${PAGE_W - MARGIN_X - 68} 21 Td (Page ${pageNum} of 3) Tj ET`
     );
-    lines.push(
-      report.developmentRequest.description
+  });
+
+  const objects = [];
+  const addObject = (body) => {
+    objects.push(body);
+    return objects.length;
+  };
+
+  const catalogId = addObject("");
+  const pagesId = addObject("");
+  const fontRegularId = addObject(
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+  );
+  const fontBoldId = addObject(
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"
+  );
+
+  const pageObjectIds = pages.map((ops) => {
+    const streamData = ops.join("\n");
+    const contentId = addObject(
+      `<< /Length ${streamData.length} >>\nstream\n${streamData}\nendstream`
     );
-    lines.push("");
-
-    lines.push("9. PROJECT COMMUNICATION");
-    lines.push("-".repeat(72));
-    lines.push(
-      `Status: ${report.communication.status}`
+    return addObject(
+      `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${PAGE_W.toFixed(2)} ${PAGE_H.toFixed(2)}] /Resources << /Font << /F1 ${fontRegularId} 0 R /F2 ${fontBoldId} 0 R >> >> /Contents ${contentId} 0 R >>`
     );
-    lines.push(
-      report.communication.description
-    );
-    lines.push("");
+  });
 
-    lines.push("REPORT NOTE");
-    lines.push("-".repeat(72));
-    lines.push(
-      "This report combines the currently available project estimation, risk, resource, technology, architecture, planning, milestone, and development-request information."
-    );
-    lines.push("");
-    lines.push("Generated by PlanWise AI.");
+  objects[pagesId - 1] = `<< /Type /Pages /Kids [${pageObjectIds.map((id) => `${id} 0 R`).join(" ")}] /Count ${pageObjectIds.length} >>`;
+  objects[catalogId - 1] = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
 
-    const text = lines.join("\n");
+  let pdf = "%PDF-1.4\n";
+  const offsets = [0];
 
-    const blob = new Blob(
-      [text],
-      {
-        type: "text/plain;charset=utf-8",
-      }
-    );
+  objects.forEach((objBody, index) => {
+    offsets.push(pdf.length);
+    pdf += `${index + 1} 0 obj\n${objBody}\nendobj\n`;
+  });
 
-    const url =
-      URL.createObjectURL(blob);
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n`;
+  pdf += "0000000000 65535 f \n";
+  for (let i = 1; i <= objects.length; i++) {
+    const padded = String(offsets[i]).padStart(10, "0");
+    pdf += `${padded} 00000 n \n`;
+  }
 
-    const anchor =
-      document.createElement("a");
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
 
-    const safeName =
-      report.project
-        .replace(/[^a-z0-9]+/gi, "-")
-        .replace(/^-+|-+$/g, "")
-        .toLowerCase();
+  return new Blob([pdf], { type: "application/pdf" });
+}
 
-    anchor.href = url;
-    anchor.download =
-      `${safeName}-planwise-report.txt`;
-
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-
+function triggerFileDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.rel = "noopener";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => {
     URL.revokeObjectURL(url);
-  };
+  }, 2000);
+}
 
-  /*
-   * ============================================================
-   * RENDER
-   * ============================================================
-   */
+function downloadPdfReport(report) {
+  const blob = generateThreePagePdfBlob(report);
+  const slug = report.project.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  triggerFileDownload(blob, `${slug}-planwise-3page-report.pdf`);
+}
+
+function buildTextReport(report) {
+  const lines = [
+    "====================================================================",
+    "PLANWISE AI — STRUCTURED PROJECT REPORT",
+    "====================================================================",
+    `Report Title      : ${report.title}`,
+    `Project Name      : ${report.project} (${report.projectType})`,
+    `Report Type       : ${report.type}`,
+    `Generated Date    : ${report.generatedDate}`,
+    `Status            : ${report.status}`,
+    `Estimated Duration: ${report.estimatedDuration}`,
+    `Estimated Budget  : ${report.estimatedCost}`,
+    `ML Confidence     : ${report.confidence}`,
+    `Required Team     : ${report.teamCount} Resources`,
+    `Dev Request Status: ${report.devRequestStatus}`,
+    "--------------------------------------------------------------------",
+    "1. EXECUTIVE SUMMARY",
+    "--------------------------------------------------------------------",
+    report.summary,
+    "",
+    "--------------------------------------------------------------------",
+    "2. TEAM & RESOURCE ALLOCATION",
+    "--------------------------------------------------------------------",
+    ...report.teamBreakdown.map((item) => `  • ${item}`),
+    "",
+    "--------------------------------------------------------------------",
+    "3. RECOMMENDED TECHNOLOGY STACK",
+    "--------------------------------------------------------------------",
+    `  • ${report.techStack.join(" | ")}`,
+    "",
+    "--------------------------------------------------------------------",
+    "4. KEY RISKS & MITIGATION",
+    "--------------------------------------------------------------------",
+    ...report.topRisks.map((item) => `  • ${item}`),
+    "",
+    "--------------------------------------------------------------------",
+    "5. DELIVERY MILESTONES",
+    "--------------------------------------------------------------------",
+    ...report.milestones.map((item) => `  • ${item}`),
+    "",
+    "--------------------------------------------------------------------",
+    "6. FINANCIAL BREAKDOWN",
+    "--------------------------------------------------------------------",
+    ...report.financialBreakdown.map((item) => `  • ${item}`),
+    "====================================================================",
+    "Generated by PlanWise AI — Project Planning & Estimation Workspace",
+    "====================================================================",
+  ];
+
+  return lines.join("\n");
+}
+
+function downloadTextReport(report) {
+  const content = buildTextReport(report);
+  const blob = new Blob([content], { type: "text/plain;charset=utf-8;" });
+  const slug = report.project.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  triggerFileDownload(blob, `${slug}-planwise-report.txt`);
+}
+
+function Reports() {
+  const [globalTheme, setGlobalTheme] = useState(() => resolveGlobalTheme());
+  const [reports] = useState(INITIAL_REPORTS);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [typeFilter, setTypeFilter] = useState("All");
+  const [activeReport, setActiveReport] = useState(null);
+
+  useEffect(() => {
+    const syncGlobalTheme = () => {
+      setGlobalTheme(resolveGlobalTheme());
+    };
+
+    syncGlobalTheme();
+
+    const observer = new MutationObserver(syncGlobalTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class"],
+    });
+
+    window.addEventListener("storage", syncGlobalTheme);
+
+    const mediaQuery = window.matchMedia
+      ? window.matchMedia("(prefers-color-scheme: dark)")
+      : null;
+    if (mediaQuery) {
+      mediaQuery.addEventListener("change", syncGlobalTheme);
+    }
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("storage", syncGlobalTheme);
+      if (mediaQuery) {
+        mediaQuery.removeEventListener("change", syncGlobalTheme);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!activeReport) return undefined;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setActiveReport(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeReport]);
+
+  const totalReports = reports.length;
+
+  const projectsCovered = useMemo(
+    () => new Set(reports.map((item) => item.project)).size,
+    [reports]
+  );
+
+  const reportTypesCount = useMemo(
+    () => new Set(reports.map((item) => item.type)).size,
+    [reports]
+  );
+
+  const reportTypes = useMemo(
+    () => ["All", ...new Set(reports.map((item) => item.type))],
+    [reports]
+  );
+
+  const filteredReports = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+
+    return reports.filter((item) => {
+      const matchesType = typeFilter === "All" || item.type === typeFilter;
+      const matchesQuery =
+        !q ||
+        item.title.toLowerCase().includes(q) ||
+        item.project.toLowerCase().includes(q) ||
+        item.type.toLowerCase().includes(q) ||
+        item.generatedDate.toLowerCase().includes(q);
+
+      return matchesType && matchesQuery;
+    });
+  }, [reports, searchQuery, typeFilter]);
 
   return (
-    <div className="reports-page">
-      {/* =====================================================
-          PAGE HEADER
-          ===================================================== */}
-
-      <div className="reports-header">
+    <div
+      className={`reports-page theme-${globalTheme}`}
+      data-theme={globalTheme}
+    >
+      {/* PAGE HEADER */}
+      <header
+        className="reports-header rpt-anim-enter"
+        style={{ "--section-delay": "0ms" }}
+      >
         <div>
-          <span className="page-eyebrow">
-            PROJECT REPORTS
-          </span>
-
+          <span className="reports-eyebrow">PROJECT REPORTS</span>
           <h1>Reports</h1>
-
           <p>
-            View, review, and download complete project
-            estimation, risk, planning, resource, and
-            financial reports.
+            View, review, and download complete project estimation, risk,
+            planning, resource, and financial reports.
           </p>
         </div>
-      </div>
+      </header>
 
-      {/* =====================================================
-          REPORT SUMMARY
-          ===================================================== */}
-
-      <div className="reports-summary">
-        <div className="report-summary-card">
-          <div className="report-summary-icon">
-            <FileText size={21} />
+      {/* SUMMARY STATS */}
+      <section className="reports-summary-grid">
+        <div
+          className="reports-stat-card rpt-anim-card"
+          style={{ "--card-delay": "60ms" }}
+        >
+          <div className="reports-stat-icon">
+            <FileText size={20} />
           </div>
-
           <div>
             <span>Total Reports</span>
-            <strong>{reports.length}</strong>
+            <strong>{totalReports}</strong>
           </div>
         </div>
 
-        <div className="report-summary-card">
-          <div className="report-summary-icon">
-            <FolderKanban size={21} />
+        <div
+          className="reports-stat-card rpt-anim-card"
+          style={{ "--card-delay": "110ms" }}
+        >
+          <div className="reports-stat-icon">
+            <FolderKanban size={20} />
           </div>
-
           <div>
             <span>Projects Covered</span>
-            <strong>
-              {new Set(
-                reports.map(
-                  (report) => report.project
-                )
-              ).size}
-            </strong>
+            <strong>{projectsCovered}</strong>
           </div>
         </div>
 
-        <div className="report-summary-card">
-          <div className="report-summary-icon">
-            <FileBarChart size={21} />
+        <div
+          className="reports-stat-card rpt-anim-card"
+          style={{ "--card-delay": "160ms" }}
+        >
+          <div className="reports-stat-icon">
+            <Layers size={20} />
           </div>
-
           <div>
             <span>Report Types</span>
-            <strong>
-              {new Set(
-                reports.map(
-                  (report) => report.type
-                )
-              ).size}
-            </strong>
+            <strong>{reportTypesCount}</strong>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* =====================================================
-          REPORT LIST
-          ===================================================== */}
-
-      <section className="reports-section">
-        <div className="section-heading">
+      {/* GENERATED REPORTS TABLE SECTION */}
+      <section
+        className="reports-table-card rpt-anim-enter"
+        style={{ "--section-delay": "180ms" }}
+      >
+        <div className="reports-card-top">
           <div>
-            <span className="section-eyebrow">
-              GENERATED REPORTS
-            </span>
-
+            <span className="reports-section-label">GENERATED REPORTS</span>
             <h2>Available Reports</h2>
-
             <p>
-              Each report contains the available project
-              estimation, planning, risk, resource,
-              technology, milestone, and financial information.
+              Each report contains the available project estimation, planning,
+              risk, resource, technology, milestone, and financial information.
             </p>
           </div>
+
+          <span className="reports-count-pill">
+            {filteredReports.length}{" "}
+            {filteredReports.length === 1 ? "Report" : "Reports"}
+          </span>
         </div>
 
-        <div className="reports-table-wrapper">
+        <div className="reports-toolbar">
+          <div className="reports-search-box">
+            <Search size={16} />
+            <input
+              type="text"
+              placeholder="Search report title, project, or type..."
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </div>
+
+          <select
+            className="reports-type-select"
+            value={typeFilter}
+            onChange={(event) => setTypeFilter(event.target.value)}
+            aria-label="Filter reports by type"
+          >
+            {reportTypes.map((type) => (
+              <option key={type} value={type}>
+                {type === "All" ? "All Report Types" : type}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="reports-table-scroll">
           <table className="reports-table">
             <thead>
               <tr>
@@ -2065,657 +819,246 @@ function Reports() {
                 <th>Type</th>
                 <th>Generated</th>
                 <th>Status</th>
-                <th>Actions</th>
+                <th className="actions-col">Actions</th>
               </tr>
             </thead>
 
             <tbody>
-              {reports.map((report) => (
-                <tr key={report.id}>
-                  <td>
-                    <div className="report-name-cell">
-                      <div className="report-file-icon">
-                        <FileText size={18} />
+              {filteredReports.length > 0 ? (
+                filteredReports.map((report) => (
+                  <tr key={report.id}>
+                    <td>
+                      <div className="report-name-cell">
+                        <div className="report-file-badge">
+                          <FileSpreadsheet size={16} />
+                        </div>
+                        <div>
+                          <strong>{report.title}</strong>
+                          <span>{report.formatHint}</span>
+                        </div>
                       </div>
+                    </td>
 
-                      <div>
-                        <strong>
-                          {report.name}
-                        </strong>
-
-                        <span>
-                          PDF + Text Report
-                        </span>
-                      </div>
-                    </div>
-                  </td>
-
-                  <td>
-                    <span className="report-project">
-                      {report.project}
-                    </span>
-                  </td>
-
-                  <td>
-                    <span className="report-type">
-                      {report.type}
-                    </span>
-                  </td>
-
-                  <td>
-                    <div className="report-date">
-                      <CalendarDays size={15} />
-
-                      <span>
-                        {report.date}
+                    <td>
+                      <span className="report-project-text">
+                        {report.project}
                       </span>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td>
-                    <span className="report-status">
-                      <CheckCircle2 size={14} />
-                      Generated
-                    </span>
-                  </td>
+                    <td>
+                      <span className="report-type-pill">{report.type}</span>
+                    </td>
 
-                  <td>
-                    <div className="report-actions">
-                      <button
-                        type="button"
-                        className="report-action-btn"
-                        title="View complete report"
-                        onClick={() =>
-                          handleViewReport(report)
-                        }
-                      >
-                        <Eye size={16} />
-                        <span>View</span>
-                      </button>
+                    <td>
+                      <span className="report-date-text">
+                        {report.generatedDate}
+                      </span>
+                    </td>
 
-                      <button
-                        type="button"
-                        className="report-action-btn primary"
-                        title="Download PDF report"
-                        disabled={isGenerating}
-                        onClick={() =>
-                          generatePdf(report)
-                        }
-                      >
-                        <Download size={16} />
+                    <td>
+                      <span className="report-status-badge">
+                        <CheckCircle2 size={13} />
+                        <span>{report.status}</span>
+                      </span>
+                    </td>
 
-                        <span>
-                          {isGenerating
-                            ? "Preparing..."
-                            : "PDF"}
-                        </span>
-                      </button>
+                    <td>
+                      <div className="report-actions-group">
+                        <button
+                          type="button"
+                          className="rpt-action-btn rpt-btn-view"
+                          onClick={() => setActiveReport(report)}
+                        >
+                          <Eye size={14} />
+                          <span>View</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        className="report-action-btn text"
-                        title="Download text report"
-                        onClick={() =>
-                          generateTextReport(report)
-                        }
-                      >
-                        <FileDown size={16} />
-                        <span>TXT</span>
-                      </button>
-                    </div>
+                        <button
+                          type="button"
+                          className="rpt-action-btn rpt-btn-pdf"
+                          onClick={() => downloadPdfReport(report)}
+                          title="Download 3-page PDF report"
+                        >
+                          <Download size={14} />
+                          <span>Download PDF</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="rpt-action-btn rpt-btn-txt"
+                          onClick={() => downloadTextReport(report)}
+                        >
+                          <FileText size={14} />
+                          <span>Download TXT</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="reports-empty-cell">
+                    No matching reports found. Try clearing your search or type
+                    filter.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
       </section>
 
-      {/* =====================================================
-          REPORT INFORMATION
-          ===================================================== */}
-
-      <div className="reports-info">
-        <div className="reports-info-icon">
-          <FileBarChart size={20} />
+      {/* COMPLETE PROJECT REPORTING NOTICE */}
+      <section
+        className="reports-footer-note rpt-anim-card"
+        style={{ "--card-delay": "240ms" }}
+      >
+        <div className="reports-footer-icon">
+          <ShieldCheck size={20} />
         </div>
 
         <div>
-          <strong>
-            Complete project reporting
-          </strong>
-
+          <h3>Complete project reporting</h3>
           <p>
-            Downloadable reports combine estimation results,
-            resource planning, risks, recommendations,
-            architecture, milestones, financial planning,
-            and development-request information into a
-            structured project document.
+            Downloadable reports combine estimation results, resource planning,
+            risks, recommendations, architecture, milestones, financial
+            planning, and development-request information into a structured
+            3-page project document.
           </p>
         </div>
-      </div>
+      </section>
 
-      {/* =====================================================
-          REPORT VIEW MODAL
-          ===================================================== */}
-
-      {selectedReport && (
+      {/* CLEAN REPORT PREVIEW MODAL */}
+      {activeReport && (
         <div
           className="report-modal-overlay"
-          onClick={closeReport}
+          onClick={() => setActiveReport(null)}
         >
           <div
-            className="report-modal"
-            onClick={(event) =>
-              event.stopPropagation()
-            }
+            className="report-modal-card"
+            onClick={(event) => event.stopPropagation()}
           >
-            <div className="report-modal-header">
-              <div className="report-modal-heading">
-                <div className="report-modal-icon">
-                  <FileBarChart size={21} />
-                </div>
-
-                <div>
-                  <span>PROJECT REPORT</span>
-
-                  <h2>
-                    {selectedReport.project}
-                  </h2>
-
-                  <p>
-                    {selectedReport.type}
-                  </p>
-                </div>
+            <div className="report-modal-head">
+              <div>
+                <span className="reports-section-label">
+                  {activeReport.type.toUpperCase()} · {activeReport.generatedDate}
+                </span>
+                <h2>{activeReport.title}</h2>
+                <p>
+                  {activeReport.project} · {activeReport.projectType}
+                </p>
               </div>
 
               <button
                 type="button"
-                className="report-modal-close"
-                onClick={closeReport}
-                aria-label="Close report"
+                className="report-modal-x"
+                onClick={() => setActiveReport(null)}
+                aria-label="Close report preview"
               >
-                <X size={19} />
+                <X size={18} />
               </button>
             </div>
 
-            <div className="report-modal-body">
-              {/* PROJECT OVERVIEW */}
+            <div className="report-modal-metrics">
+              <div>
+                <span>Estimated Duration</span>
+                <strong>{activeReport.estimatedDuration}</strong>
+              </div>
+              <div>
+                <span>Estimated Budget</span>
+                <strong>{activeReport.estimatedCost}</strong>
+              </div>
+              <div>
+                <span>Required Team</span>
+                <strong>{activeReport.teamCount} Members</strong>
+              </div>
+              <div>
+                <span>Confidence</span>
+                <strong>{activeReport.confidence}</strong>
+              </div>
+            </div>
 
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <FolderKanban size={17} />
+            <div className="report-modal-block">
+              <h4>Executive Summary</h4>
+              <p>{activeReport.summary}</p>
+            </div>
 
-                  <div>
-                    <span>PROJECT OVERVIEW</span>
-                    <h3>Project Information</h3>
-                  </div>
-                </div>
+            <div className="report-modal-two-col">
+              <div className="report-modal-block">
+                <h4>Team &amp; Role Allocation</h4>
+                <ul>
+                  {activeReport.teamBreakdown.map((role) => (
+                    <li key={role}>{role}</li>
+                  ))}
+                </ul>
+              </div>
 
-                <div className="report-detail-grid">
-                  <div>
-                    <span>Project Name</span>
-                    <strong>
-                      {selectedReport.project}
-                    </strong>
-                  </div>
+              <div className="report-modal-block">
+                <h4>Key Risks &amp; Mitigation</h4>
+                <ul>
+                  {activeReport.topRisks.map((risk) => (
+                    <li key={risk}>{risk}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
 
-                  <div>
-                    <span>Project Type</span>
-                    <strong>
-                      {selectedReport.projectType}
-                    </strong>
-                  </div>
+            <div className="report-modal-two-col">
+              <div className="report-modal-block">
+                <h4>Delivery Milestones</h4>
+                <ul>
+                  {activeReport.milestones.map((ms) => (
+                    <li key={ms}>{ms}</li>
+                  ))}
+                </ul>
+              </div>
 
-                  <div>
-                    <span>Report Type</span>
-                    <strong>
-                      {selectedReport.type}
-                    </strong>
-                  </div>
+              <div className="report-modal-block">
+                <h4>Financial Allocation</h4>
+                <ul>
+                  {activeReport.financialBreakdown.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
 
-                  <div>
-                    <span>Generated</span>
-                    <strong>
-                      {selectedReport.date}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className="report-description-box">
-                  <span>DESCRIPTION</span>
-
-                  <p>
-                    {selectedReport.description}
-                  </p>
-                </div>
-              </section>
-
-              {/* ESTIMATION */}
-
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <CircleDollarSign size={17} />
-
-                  <div>
-                    <span>ESTIMATION</span>
-                    <h3>Intelligent Estimate</h3>
-                  </div>
-                </div>
-
-                <div className="report-estimate-grid">
-                  <div>
-                    <Clock3 size={17} />
-                    <span>Duration</span>
-                    <strong>
-                      {selectedReport.estimation.duration}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <CircleDollarSign size={17} />
-                    <span>Cost</span>
-                    <strong>
-                      {selectedReport.estimation.cost}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <Layers3 size={17} />
-                    <span>Effort</span>
-                    <strong>
-                      {selectedReport.estimation.effort}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <Users size={17} />
-                    <span>Team</span>
-                    <strong>
-                      {selectedReport.estimation.teamSize}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <ShieldAlert size={17} />
-                    <span>Complexity</span>
-                    <strong>
-                      {selectedReport.estimation.complexity}
-                    </strong>
-                  </div>
-
-                  <div>
-                    <CheckCircle2 size={17} />
-                    <span>Confidence</span>
-                    <strong>
-                      {selectedReport.estimation.confidence}
-                    </strong>
-                  </div>
-                </div>
-              </section>
-
-              {/* RESOURCES */}
-
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <Users size={17} />
-
-                  <div>
-                    <span>RESOURCE PLANNING</span>
-                    <h3>Required Team Resources</h3>
-                  </div>
-                </div>
-
-                <div className="report-resource-list">
-                  {selectedReport.resources.map(
-                    (resource) => (
-                      <div
-                        className="report-resource-item"
-                        key={resource.role}
-                      >
-                        <div>
-                          <strong>
-                            {resource.role}
-                          </strong>
-
-                          <span>
-                            Required:{" "}
-                            {resource.quantity}
-                          </span>
-
-                          <p>
-                            {resource.purpose}
-                          </p>
-                        </div>
-
-                        <em>
-                          {resource.status}
-                        </em>
-                      </div>
-                    )
-                  )}
-                </div>
-              </section>
-
-              {/* RISKS */}
-
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <ShieldAlert size={17} />
-
-                  <div>
-                    <span>RISK ANALYSIS</span>
-                    <h3>Identified Project Risks</h3>
-                  </div>
-                </div>
-
-                <div className="report-risk-list">
-                  {selectedReport.risks.map(
-                    (risk) => (
-                      <div
-                        className="report-risk-item"
-                        key={risk.title}
-                      >
-                        <div className="report-risk-top">
-                          <strong>
-                            {risk.title}
-                          </strong>
-
-                          <span
-                            className={`report-risk-severity ${risk.severity.toLowerCase()}`}
-                          >
-                            {risk.severity}
-                          </span>
-                        </div>
-
-                        <small>
-                          {risk.category} •{" "}
-                          Probability:{" "}
-                          {risk.probability}
-                        </small>
-
-                        <p>
-                          <b>Impact:</b>{" "}
-                          {risk.impact}
-                        </p>
-
-                        <p>
-                          <b>Mitigation:</b>{" "}
-                          {risk.mitigation}
-                        </p>
-                      </div>
-                    )
-                  )}
-                </div>
-              </section>
-
-              {/* TECHNOLOGY */}
-
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <Cpu size={17} />
-
-                  <div>
-                    <span>RECOMMENDATIONS</span>
-                    <h3>
-                      Technology Recommendations
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="report-technology-grid">
-                  {selectedReport.technologies.map(
-                    (technology) => (
-                      <div
-                        className="report-technology-item"
-                        key={technology.name}
-                      >
-                        <span>
-                          {technology.category}
-                        </span>
-
-                        <strong>
-                          {technology.name}
-                        </strong>
-
-                        <p>
-                          {technology.reason}
-                        </p>
-                      </div>
-                    )
-                  )}
-                </div>
-              </section>
-
-              {/* ARCHITECTURE */}
-
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <Layers3 size={17} />
-
-                  <div>
-                    <span>ARCHITECTURE</span>
-                    <h3>
-                      Recommended Architecture
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="report-architecture-flow">
-                  {selectedReport.architecture.map(
-                    (node, index) => (
-                      <div
-                        key={node}
-                        className="report-architecture-node"
-                      >
-                        <span>
-                          {index + 1}
-                        </span>
-
-                        <strong>
-                          {node}
-                        </strong>
-                      </div>
-                    )
-                  )}
-                </div>
-              </section>
-
-              {/* PLANNING */}
-
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <Lightbulb size={17} />
-
-                  <div>
-                    <span>PLANNING</span>
-                    <h3>
-                      Planning Recommendations
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="report-planning-list">
-                  {selectedReport.planning.map(
-                    (item, index) => (
-                      <div
-                        className="report-planning-item"
-                        key={item.title}
-                      >
-                        <span>
-                          {String(index + 1).padStart(
-                            2,
-                            "0"
-                          )}
-                        </span>
-
-                        <div>
-                          <strong>
-                            {item.title}
-                          </strong>
-
-                          <p>
-                            {item.description}
-                          </p>
-                        </div>
-                      </div>
-                    )
-                  )}
-                </div>
-              </section>
-
-              {/* MILESTONES */}
-
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <Milestone size={17} />
-
-                  <div>
-                    <span>
-                      MILESTONES & FINANCIALS
-                    </span>
-
-                    <h3>
-                      Cost Planning by Phase
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="report-milestone-list">
-                  {selectedReport.milestones.map(
-                    (milestone) => (
-                      <div
-                        className="report-milestone-item"
-                        key={milestone.phase}
-                      >
-                        <div>
-                          <strong>
-                            {milestone.phase}
-                          </strong>
-
-                          <span>
-                            {milestone.duration}
-                          </span>
-                        </div>
-
-                        <strong>
-                          {milestone.cost}
-                        </strong>
-
-                        <em>
-                          {milestone.percentage}
-                        </em>
-                      </div>
-                    )
-                  )}
-                </div>
-              </section>
-
-              {/* DEVELOPMENT REQUEST */}
-
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <UserRoundCheck size={17} />
-
-                  <div>
-                    <span>
-                      DEVELOPMENT REQUEST
-                    </span>
-
-                    <h3>
-                      Development Coordination
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="report-status-box">
-                  <strong>
-                    {selectedReport.developmentRequest.status}
-                  </strong>
-
-                  <span>
-                    Submitted:{" "}
-                    {
-                      selectedReport
-                        .developmentRequest
-                        .submitted
-                    }
+            <div className="report-modal-block">
+              <h4>Recommended Technology Stack</h4>
+              <div className="report-modal-tech-row">
+                {activeReport.techStack.map((tech) => (
+                  <span key={tech} className="report-tech-pill">
+                    {tech}
                   </span>
-
-                  <p>
-                    {
-                      selectedReport
-                        .developmentRequest
-                        .description
-                    }
-                  </p>
-                </div>
-              </section>
-
-              {/* COMMUNICATION */}
-
-              <section className="report-modal-section">
-                <div className="report-modal-section-heading">
-                  <MessageSquare size={17} />
-
-                  <div>
-                    <span>
-                      PROJECT COMMUNICATION
-                    </span>
-
-                    <h3>
-                      Administrative Coordination
-                    </h3>
-                  </div>
-                </div>
-
-                <div className="report-communication-box">
-                  <strong>
-                    {selectedReport.communication.status}
-                  </strong>
-
-                  <p>
-                    {selectedReport.communication.description}
-                  </p>
-                </div>
-              </section>
+                ))}
+              </div>
             </div>
 
-            {/* MODAL FOOTER */}
+            <div className="report-modal-foot">
+              <div className="report-modal-dl-group">
+                <button
+                  type="button"
+                  className="rpt-modal-action-white"
+                  onClick={() => downloadPdfReport(activeReport)}
+                >
+                  <Download size={14} />
+                  <span>Download PDF</span>
+                </button>
 
-            <div className="report-modal-footer">
-              <button
-                type="button"
-                className="report-modal-secondary"
-                onClick={() =>
-                  generateTextReport(
-                    selectedReport
-                  )
-                }
-              >
-                <FileDown size={16} />
-                Download TXT
-              </button>
-
-              <button
-                type="button"
-                className="report-modal-primary"
-                disabled={isGenerating}
-                onClick={() =>
-                  generatePdf(selectedReport)
-                }
-              >
-                <Download size={16} />
-
-                {isGenerating
-                  ? "Preparing PDF..."
-                  : "Download PDF"}
-              </button>
+                <button
+                  type="button"
+                  className="rpt-modal-action-white"
+                  onClick={() => downloadTextReport(activeReport)}
+                >
+                  <FileText size={14} />
+                  <span>Download TXT</span>
+                </button>
+              </div>
 
               <button
                 type="button"
                 className="report-modal-close-btn"
-                onClick={closeReport}
+                onClick={() => setActiveReport(null)}
               >
                 Close
               </button>
