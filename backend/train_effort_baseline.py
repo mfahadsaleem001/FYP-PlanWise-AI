@@ -25,13 +25,21 @@ from sklearn.pipeline import Pipeline, FeatureUnion
 
 BASE_DIR = Path(__file__).resolve().parent
 
-DATABASE_PATH = (
+_EXTRACTED_DB = (
+    BASE_DIR
+    / "datasets"
+    / "josse_extracted"
+    / "josse"
+    / "JOSSE_18092020.sqlite3"
+)
+_ORIGINAL_DB = (
     BASE_DIR
     / "datasets"
     / "josse_original"
     / "josse"
     / "JOSSE_18092020.sqlite3"
 )
+DATABASE_PATH = _EXTRACTED_DB if _EXTRACTED_DB.exists() else _ORIGINAL_DB
 
 MODEL_DIR = BASE_DIR / "models"
 

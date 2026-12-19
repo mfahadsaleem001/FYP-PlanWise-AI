@@ -1,0 +1,5 @@
+normalized_text,records,unique_actual_efforts,actual_min_hours,actual_max_hours,predicted_min_hours,predicted_max_hours,prediction_mean_hours,prediction_std_hours,example_id,description,prediction_spread_hours
+"move the description of the mojo from @description to the top of the class's comment block maven gets the description of the mojo from the comment block of the class instead of the @description javadoc tag. the site generated therefore either has ""no description."" or an incomplete description of the mojo.",4,1,0.25,0.25,1.306702218136207,1.306702218136207,1.306702218136207,0.0,MRESOURCES-14,"Move the description of the mojo from @description to the top of the class's comment block
+Maven gets the description of the mojo from the comment block of the class instead of the @description javadoc tag. The site generated therefore either has ""No description."" or an incomplete description of the mojo.",0.0
+review plugin documentation,6,5,2.0,34.0,5.370159301377606,5.370159301377606,5.370159301377606,0.0,MRESOURCES-23,Review Plugin Documentation,0.0
+wip,2,2,7.0,7.5,1.3436966028362782,1.3436966028362782,1.3436966028362782,0.0,CARBONDATA-3271,WIP,0.0

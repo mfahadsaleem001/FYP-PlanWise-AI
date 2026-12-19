@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, require_admin
 from app.cost_model import predict_project_cost, train_cost_model
 from app.database.connection import get_db
 from app.models.model_inference_log import ModelInferenceLog
@@ -33,7 +33,7 @@ def _record_cost_inference_log(
 ) -> None:
     """
     Records Cost Estimation Model (#5) inference into model_inference_logs
-    without interrupting the user's cost estimation response if logging fails.
+    using a savepoint so logging failures never disturb the user's response.
     """
     total_cost = cost_result.get("estimated_total_cost")
     if total_cost is None:
@@ -55,22 +55,29 @@ def _record_cost_inference_log(
     log_entry = ModelInferenceLog(
         model_id=5,
         model_version="v1.0.0",
-        project_id=project_id,
-        user_id=user_id,
+        project_id=int(project_id or 0),
+        user_id=int(user_id),
         prediction_summary=summary,
         confidence_pct=confidence_val,
         latency_ms=Decimal(str(round(max(latency_ms, 0.1), 2))),
         had_error=had_error,
     )
     try:
-        db.add(log_entry)
+        with db.begin_nested():
+            db.add(log_entry)
+            db.flush()
         db.commit()
     except Exception:
-        db.rollback()
+        try:
+            db.rollback()
+        except Exception:
+            pass
 
 
 @router.post("/cost/train")
-def train_cost_endpoint() -> dict:
+def train_cost_endpoint(
+    current_admin: User = Depends(require_admin),
+) -> dict:
     return train_cost_model()
 
 
@@ -81,26 +88,32 @@ def estimate_cost_endpoint(
     db: Session = Depends(get_db),
 ) -> dict:
     start_ts = time.perf_counter()
-    cost_result = predict_project_cost(
-        effort_hours=payload.effort_hours,
-        complexity=payload.complexity,
-        project_type=payload.project_type,
-        team_size=payload.team_size,
-    )
-    elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
+    had_error = False
+    cost_result: dict = {}
 
-    _record_cost_inference_log(
-        db=db,
-        user_id=current_user.id,
-        project_id=payload.project_id or 0,
-        cost_result=cost_result,
-        latency_ms=elapsed_ms,
-        had_error=False,
-    )
-
-    return {
-        "effort_hours": payload.effort_hours,
-        "complexity": payload.complexity,
-        "project_type": payload.project_type,
-        **cost_result,
-    }
+    try:
+        cost_result = predict_project_cost(
+            effort_hours=payload.effort_hours,
+            complexity=payload.complexity,
+            project_type=payload.project_type,
+            team_size=payload.team_size,
+        )
+        return {
+            "effort_hours": payload.effort_hours,
+            "complexity": payload.complexity,
+            "project_type": payload.project_type,
+            **cost_result,
+        }
+    except Exception:
+        had_error = True
+        raise
+    finally:
+        elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
+        _record_cost_inference_log(
+            db=db,
+            user_id=current_user.id,
+            project_id=payload.project_id or 0,
+            cost_result=cost_result,
+            latency_ms=elapsed_ms,
+            had_error=had_error,
+        )

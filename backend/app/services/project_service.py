@@ -5,9 +5,9 @@ from sqlalchemy.orm import Session
 
 from app.models.model_inference_log import ModelInferenceLog
 from app.models.project import Project
-from app.models.user import User  
+from app.models.user import User
 from app.schemas.project import ProjectCreate, ProjectUpdate
-from app.schemas.project_request import (  
+from app.schemas.project_request import (
     ProjectRequestCreate,
     ProjectRequestResponse,
     ProjectRequestReview,
@@ -49,41 +49,63 @@ def _record_project_estimation_logs(
 ) -> None:
     """
     Logs Baseline Effort (#1) and Complexity Classification (#3) runs for
-    a user's project into model_inference_logs without affecting project CRUD.
+    a user's project into model_inference_logs using a savepoint so
+    telemetry failures never disturb the main CRUD transaction.
     """
+    if project.id is None or user_id is None:
+        return
+
     start_ts = time.perf_counter()
-    hours, tier, confidence = _estimate_scope_and_complexity(project)
-    elapsed_ms = Decimal(str(round(max((time.perf_counter() - start_ts) * 1000.0, 0.5), 2)))
-    conf_dec = Decimal(str(confidence))
+    had_error = False
+
+    try:
+        hours, tier, confidence = _estimate_scope_and_complexity(project)
+        summary_1 = f"Est: {hours}h ({tier})"[:120]
+        summary_3 = f"Tier: {tier}"[:120]
+        conf_dec: Decimal | None = Decimal(str(confidence))
+    except Exception:
+        had_error = True
+        summary_1 = "Est: fallback"
+        summary_3 = "Tier: fallback"
+        conf_dec = None
+
+    elapsed_ms = Decimal(
+        str(round(max((time.perf_counter() - start_ts) * 1000.0, 0.5), 2))
+    )
 
     entries = [
         ModelInferenceLog(
             model_id=1,
             model_version="v1.0.0",
-            project_id=project.id,
-            user_id=user_id,
-            prediction_summary=f"Est: {hours}h ({tier})"[:120],
+            project_id=int(project.id),
+            user_id=int(user_id),
+            prediction_summary=summary_1,
             confidence_pct=conf_dec,
             latency_ms=elapsed_ms,
-            had_error=False,
+            had_error=had_error,
         ),
         ModelInferenceLog(
             model_id=3,
             model_version="v0.9.2",
-            project_id=project.id,
-            user_id=user_id,
-            prediction_summary=f"Tier: {tier}"[:120],
+            project_id=int(project.id),
+            user_id=int(user_id),
+            prediction_summary=summary_3,
             confidence_pct=conf_dec,
             latency_ms=elapsed_ms,
-            had_error=False,
+            had_error=had_error,
         ),
     ]
 
     try:
-        db.add_all(entries)
+        with db.begin_nested():
+            db.add_all(entries)
+            db.flush()
         db.commit()
     except Exception:
-        db.rollback()
+        try:
+            db.rollback()
+        except Exception:
+            pass
 
 
 def create_project(

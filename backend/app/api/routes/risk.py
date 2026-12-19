@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user, require_admin
 from app.database.connection import get_db
 from app.models.model_inference_log import ModelInferenceLog
 from app.models.user import User
@@ -35,7 +35,7 @@ def _record_risk_api_log(
 ) -> None:
     """
     Records Risk Classification Model (#4) inference into model_inference_logs
-    without interrupting the user's risk response if logging fails.
+    using a savepoint so logging failures never disturb the user's response.
     """
     confidence_raw = risk_result.get("confidence")
     confidence_val = None
@@ -55,18 +55,23 @@ def _record_risk_api_log(
     log_entry = ModelInferenceLog(
         model_id=4,
         model_version="v0.8.5",
-        project_id=project_id,
-        user_id=user_id,
+        project_id=int(project_id or 0),
+        user_id=int(user_id),
         prediction_summary=summary,
         confidence_pct=confidence_val,
         latency_ms=Decimal(str(round(max(latency_ms, 0.1), 2))),
         had_error=had_error,
     )
     try:
-        db.add(log_entry)
+        with db.begin_nested():
+            db.add(log_entry)
+            db.flush()
         db.commit()
     except Exception:
-        db.rollback()
+        try:
+            db.rollback()
+        except Exception:
+            pass
 
 
 @router.post("/calculate-risk")
@@ -77,21 +82,30 @@ def calculate_risk_endpoint(
 ):
     payload = body.model_dump(exclude={"project_id"})
     start_ts = time.perf_counter()
-    risk_result = predict_risk(payload)
-    elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
+    had_error = False
+    risk_result: dict = {}
 
-    _record_risk_api_log(
-        db=db,
-        user_id=current_user.id,
-        project_id=body.project_id or 0,
-        risk_result=risk_result,
-        latency_ms=elapsed_ms,
-        had_error=False,
-    )
-
-    return risk_result
+    try:
+        risk_result = predict_risk(payload)
+        return risk_result
+    except Exception:
+        had_error = True
+        raise
+    finally:
+        elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
+        _record_risk_api_log(
+            db=db,
+            user_id=current_user.id,
+            project_id=body.project_id or 0,
+            risk_result=risk_result,
+            latency_ms=elapsed_ms,
+            had_error=had_error,
+        )
 
 
 @router.post("/risk/train")
-def train_risk_endpoint(samples: int = 1200):
+def train_risk_endpoint(
+    samples: int = 1200,
+    current_admin: User = Depends(require_admin),
+):
     return train_risk_model(n_samples=samples)

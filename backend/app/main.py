@@ -13,6 +13,7 @@ from app.api.routes.admin_weekly_plans import router as admin_weekly_plans_route
 from app.api.routes.admin_model_registry import router as admin_model_registry_router
 from app.api.routes.admin_model_monitoring import router as admin_model_monitoring_router
 from app.api.routes.risk import router as risk_router
+from app.api.routes.effort import router as effort_router
 from app.api.routes import admin_models
 from app.api.routes import model_monitoring
 
@@ -45,6 +46,7 @@ app.include_router(admin_weekly_plans_router)
 app.include_router(admin_model_registry_router)
 app.include_router(admin_model_monitoring_router)
 app.include_router(risk_router)
+app.include_router(effort_router)
 app.include_router(admin_models.router)
 app.include_router(model_monitoring.router)
 
