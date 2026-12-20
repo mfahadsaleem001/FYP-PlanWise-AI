@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+﻿from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.core.dependencies import get_current_user, require_admin
@@ -41,10 +41,13 @@ def train_effort_model(
     try:
         result = run_effort_model_training(test_size=test_size, save_artifact=True)
         _load_artifact.cache_clear()
+        metrics = result.get("metrics") or result.get("unique_metrics") or {}
+        r2_val = metrics.get("r2")
         return {
             "status": "trained",
             "model_id": 1,
-            "accuracy": result.get("unique_metrics", {}).get("r2"),
+            "accuracy": float(r2_val) if r2_val is not None else None,
+            "metrics": metrics,
             "artifact_path": result.get("artifact_path"),
         }
     except Exception as exc:

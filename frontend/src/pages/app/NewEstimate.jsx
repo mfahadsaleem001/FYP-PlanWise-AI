@@ -120,6 +120,15 @@ function resolveGlobalTheme() {
   return "light";
 }
 
+function getAuthToken() {
+  return (
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("token") ||
+    localStorage.getItem("authToken") ||
+    ""
+  );
+}
+
 function NewEstimate() {
   const [globalTheme, setGlobalTheme] = useState(() => resolveGlobalTheme());
 
@@ -131,6 +140,7 @@ function NewEstimate() {
   const [timelinePace, setTimelinePace] = useState("standard");
 
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [generatedPreview, setGeneratedPreview] = useState(null);
 
   useEffect(() => {
@@ -258,7 +268,7 @@ function NewEstimate() {
     descriptionStats.words,
   ]);
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     if (projectName.trim() === "") {
@@ -282,20 +292,108 @@ function NewEstimate() {
     }
 
     setError("");
+    setIsSubmitting(true);
+
+    const apiBase =
+      import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+    const token = getAuthToken();
+    const headers = {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+
+    const featuresCount =
+      projectScope === "enterprise" ? 20 : projectScope === "mvp" ? 6 : 12;
+
+    let effortData = null;
+    let riskData = null;
+    let costData = null;
+
+    // Models #1, #2, #3
+    try {
+      const effortRes = await fetch(`${apiBase}/api/estimate-effort`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          description: projectDescription.trim(),
+          features_count: featuresCount,
+        }),
+      });
+      if (effortRes.ok) {
+        effortData = await effortRes.json();
+      }
+    } catch {
+      effortData = null;
+    }
+
+    const estimatedHours = Number(
+      effortData?.estimated_hours ?? liveEstimateSnapshot.estMonths * 160
+    );
+
+    // Model #4
+    try {
+      const riskRes = await fetch(`${apiBase}/api/calculate-risk`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          project_type: projectType,
+          scope: projectScope,
+          timeline_pace: timelinePace,
+          estimated_hours: estimatedHours,
+        }),
+      });
+      if (riskRes.ok) {
+        riskData = await riskRes.json();
+      }
+    } catch {
+      riskData = null;
+    }
+
+    // Model #5
+    try {
+      const costRes = await fetch(`${apiBase}/api/estimate-cost`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          estimated_hours: estimatedHours,
+          project_type: projectType,
+          scope: projectScope,
+        }),
+      });
+      if (costRes.ok) {
+        costData = await costRes.json();
+      }
+    } catch {
+      costData = null;
+    }
+
+    const finalRiskScore = Number(
+      riskData?.risk_score ?? liveEstimateSnapshot.riskScore
+    );
 
     setGeneratedPreview({
       name: projectName.trim(),
       type: liveEstimateSnapshot.resolvedTypeLabel,
       scope:
-        SCOPE_OPTIONS.find((s) => s.id === projectScope)?.label || "Medium",
+        effortData?.model_3_scope_tier ||
+        SCOPE_OPTIONS.find((s) => s.id === projectScope)?.label ||
+        "Medium",
       timeline:
         TIMELINE_OPTIONS.find((t) => t.id === timelinePace)?.label || "Standard",
       complexity: liveEstimateSnapshot.complexity,
       durationMonths: liveEstimateSnapshot.estMonths,
       effortScore: liveEstimateSnapshot.estEffort,
-      riskScore: liveEstimateSnapshot.riskScore,
+      riskScore: finalRiskScore,
+      riskLevel: riskData?.risk_level || "Moderate",
+      baselineHours: effortData?.model_1_baseline_hours ?? null,
+      semanticHours: effortData?.model_2_semantic_hours ?? null,
+      estimatedHours: Number(estimatedHours.toFixed(2)),
+      totalCostPkr:
+        costData?.total_cost_pkr ?? costData?.estimated_cost_pkr ?? null,
       wordCount: descriptionStats.words,
     });
+
+    setIsSubmitting(false);
   };
 
   return (
@@ -565,8 +663,14 @@ function NewEstimate() {
                 Cancel
               </a>
 
-              <button type="submit" className="estimate-submit-btn">
-                <span>Generate Estimate</span>
+              <button
+                type="submit"
+                className="estimate-submit-btn"
+                disabled={isSubmitting}
+              >
+                <span>
+                  {isSubmitting ? "Analyzing with AI..." : "Generate Estimate"}
+                </span>
                 <ArrowRight size={16} />
               </button>
             </div>
@@ -644,9 +748,21 @@ function NewEstimate() {
               </p>
 
               <div className="estimate-result-pills">
-                <span>Est. {generatedPreview.durationMonths} Months</span>
-                <span>Complexity: {generatedPreview.complexity}</span>
-                <span>Risk: {generatedPreview.riskScore}/100</span>
+                <span>Est. {generatedPreview.estimatedHours} hrs</span>
+                {generatedPreview.baselineHours != null && (
+                  <span>Baseline (#1): {generatedPreview.baselineHours}h</span>
+                )}
+                {generatedPreview.semanticHours != null && (
+                  <span>MiniLM (#2): {generatedPreview.semanticHours}h</span>
+                )}
+                <span>Scope (#3): {generatedPreview.scope}</span>
+                <span>
+                  Risk (#4): {generatedPreview.riskScore}/100 (
+                  {generatedPreview.riskLevel})
+                </span>
+                {generatedPreview.totalCostPkr != null && (
+                  <span>Cost (#5): PKR {generatedPreview.totalCostPkr}</span>
+                )}
               </div>
 
               <div className="estimate-result-links">
@@ -672,10 +788,9 @@ function NewEstimate() {
             <div>
               <strong>How PlanWise AI works</strong>
               <p>
-                Your project information will later be analyzed by the
-                estimation engine and AI planning system to determine effort,
-                duration, complexity, risks, recommendations, and other project
-                insights.
+                Your project information is analyzed by the PlanWise AI
+                estimation engine across effort, semantic complexity, risk, and
+                cost models.
               </p>
             </div>
           </section>

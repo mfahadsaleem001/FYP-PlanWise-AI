@@ -29,39 +29,41 @@ import "./AdminModels.css";
 
 const SCOPE_THRESHOLDS_LABEL = "Small <= 5h · Medium 5-12h · Large > 12h";
 const RISK_BANDS_LABEL = "Low 0-30 · Medium 31-65 · High 66-100";
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const MONITORING_ENDPOINT = "/api/admin/models/monitoring";
+const TRAIN_TIMEOUT_MS = 180000;
 const PAGE_SIZE = 5;
 
-/**
- * Centralized backend endpoint registry per model ID.
- * Add trainEndpoint / predictEndpoint as each model backend route is ready.
- */
 const MODEL_BACKEND_CONFIG = {
   1: {
-    trainEndpoint: null,
-    defaultSamples: 1200,
-    predictEndpoint: null,
+    trainEndpoint: "/api/effort/train",
+    queryParam: "test_size",
+    defaultTestSize: 0.2,
+    predictEndpoint: "/api/estimate-effort",
+    trainable: true,
   },
   2: {
     trainEndpoint: null,
-    defaultSamples: 1200,
-    predictEndpoint: null,
+    predictEndpoint: "/api/estimate-effort",
+    trainable: false,
   },
   3: {
     trainEndpoint: null,
-    defaultSamples: 1200,
-    predictEndpoint: null,
+    predictEndpoint: "/api/estimate-effort",
+    trainable: false,
   },
   4: {
     trainEndpoint: "/api/risk/train",
-    defaultSamples: 1200,
+    queryParam: "test_size",
+    defaultTestSize: 0.2,
     predictEndpoint: "/api/calculate-risk",
+    trainable: true,
   },
   5: {
-    trainEndpoint: "/api/cost/train",
-    defaultSamples: 1200,
+    trainEndpoint: null,
     predictEndpoint: "/api/estimate-cost",
+    trainable: false,
   },
 };
 
@@ -98,60 +100,7 @@ const RISK_WEIGHTS = [
   },
 ];
 
-const SAMPLE_RISK_PROJECTS = [
-  {
-    id: 101,
-    project: "AI Demand Forecasting",
-    payload: {
-      complexity: "High",
-      features_count: 42,
-      tech_type: "AI/ML",
-      deadline_days: 30,
-      estimated_days: 85,
-      description: "Forecast demand using ML pipeline.",
-    },
-    fallbackScore: 82,
-    fallbackLevel: "High",
-    fallbackReason: "AI/ML + Deadline (30d) < Effort (85d)",
-    fallbackAction: "Assign to Senior Employee Only",
-  },
-  {
-    id: 102,
-    project: "Multi-Vendor Store",
-    payload: {
-      complexity: "Medium",
-      features_count: 38,
-      tech_type: "E-Commerce",
-      deadline_days: 45,
-      estimated_days: 48,
-      description:
-        "Vendor payouts, storefront, order routing, and inventory sync.",
-    },
-    fallbackScore: 54,
-    fallbackLevel: "Medium",
-    fallbackReason: "38 features & medium stack complexity",
-    fallbackAction: "Senior or Mid-Level Employee (after clarification)",
-  },
-  {
-    id: 103,
-    project: "Internal Leave Portal",
-    payload: {
-      complexity: "Low",
-      features_count: 10,
-      tech_type: "Web",
-      deadline_days: 35,
-      estimated_days: 20,
-      description:
-        "Employee leave requests, manager approvals, balance tracking, holiday calendar, role permissions, audit logs, and email notifications for internal staff across departments.",
-    },
-    fallbackScore: 20,
-    fallbackLevel: "Low",
-    fallbackReason: "Scope, deadline & clarity aligned",
-    fallbackAction: "Standard assignment eligible",
-  },
-];
-
-const INITIAL_MODELS = [
+const BASE_MODEL_REGISTRY = [
   {
     id: 1,
     name: "Project Effort Estimation (Baseline)",
@@ -160,15 +109,15 @@ const INITIAL_MODELS = [
     target: "Estimated Hours & Scope (<=5h / 5-12h / >12h)",
     scopeBucket: "Small (<=5h) / Medium (5-12h) / Large (>12h)",
     algorithm: "TF-IDF + Ridge",
-    status: "Healthy",
-    accuracy: "91.4%",
-    confidence: "88.7%",
-    latency: "142 ms",
-    errorRate: "3.8%",
+    status: "Monitoring",
+    accuracy: "N/A",
+    confidence: "N/A",
+    latency: "0 ms",
+    errorRate: "0.0%",
     drift: "Stable",
-    lastTrained: "08 Sep 2026",
-    predictions: "1,284",
-    dataset: "2,450 Projects",
+    lastTrained: "Not trained yet",
+    predictions: "0",
+    dataset: "JOSSE SQLite",
     description:
       "Baseline effort model with hours-based scope rule (<=5h Small, 5-12h Medium, >12h Large).",
   },
@@ -181,87 +130,91 @@ const INITIAL_MODELS = [
     scopeBucket: "Small (<=5h) / Medium (5-12h) / Large (>12h)",
     algorithm: "MiniLM + Ridge",
     status: "Healthy",
-    accuracy: "89.8%",
-    confidence: "86.2%",
-    latency: "118 ms",
-    errorRate: "4.6%",
+    accuracy: "N/A",
+    confidence: "N/A",
+    latency: "0 ms",
+    errorRate: "0.0%",
     drift: "Stable",
-    lastTrained: "08 Sep 2026",
-    predictions: "1,284",
-    dataset: "23,186 JOSSE Cases",
+    lastTrained: "Pretrained Artifact",
+    predictions: "0",
+    dataset: "JOSSE Embeddings",
     description:
       "Local semantic embeddings + Ridge regressor paired with 5h/12h task scope bucketing.",
   },
   {
     id: 3,
     name: "Complexity Classification Model",
-    version: "v0.9.2",
+    version: "task_scope_minilm_logreg",
     type: "Classification",
     target: "Task / Project Scope Tier",
     scopeBucket: "Small (<=5h) / Medium (5-12h) / Large (>12h)",
-    algorithm: "Gradient Boosting",
+    algorithm: "MiniLM + Logistic Regression",
     status: "Healthy",
-    accuracy: "87.6%",
-    confidence: "82.4%",
-    latency: "96 ms",
-    errorRate: "6.2%",
+    accuracy: "N/A",
+    confidence: "N/A",
+    latency: "0 ms",
+    errorRate: "0.0%",
     drift: "Stable",
-    lastTrained: "02 Sep 2026",
-    predictions: "1,108",
-    dataset: "2,450 Projects",
+    lastTrained: "Pretrained Artifact",
+    predictions: "0",
+    dataset: "JOSSE Scope Labels",
     description:
-      "Classifies work items across scope tiers and tracks monitoring signals.",
+      "Classifies work items across scope tiers with 5h/12h scope bucketing fallback.",
   },
   {
     id: 4,
     name: "Risk Classification Model",
-    version: "v0.8.5",
+    version: "risk_rf_model",
     type: "Risk Assessment + Classification",
     target: "Project Risk Score (0-100) & Level (Low / Medium / High)",
     scopeBucket: RISK_BANDS_LABEL,
     algorithm: "Random Forest",
-    status: "Healthy",
-    accuracy: "95.8%",
-    confidence: "88.0%",
-    latency: "126 ms",
-    errorRate: "4.2%",
+    status: "Monitoring",
+    accuracy: "N/A",
+    confidence: "N/A",
+    latency: "0 ms",
+    errorRate: "0.0%",
     drift: "Stable",
-    lastTrained: "13 Dec 2026",
-    predictions: "946",
-    dataset: "2,180 Projects",
+    lastTrained: "Not trained yet",
+    predictions: "0",
+    dataset: "Historical & Project Risk Records",
     description:
       "Evaluates project risk (Complexity 30%, Features 25%, Tech 20%, Deadline 15%, Clarity 10%) with reasons and assignment policy.",
   },
   {
     id: 5,
     name: "Cost Estimation Model",
-    version: "v1.0.0",
+    version: "cost_model",
     type: "Regression + Cost Breakdown",
     target: "Total Cost (PKR), Rate/hr & 60/20/15/5 Breakdown",
     scopeBucket: "Small (1.0x) · Medium (1.4x) · Large (1.9x)",
     algorithm: "Ridge Regression",
-    status: "Healthy",
-    accuracy: "92.1%",
-    confidence: "89.4%",
-    latency: "84 ms",
-    errorRate: "3.4%",
+    status: "Monitoring",
+    accuracy: "N/A",
+    confidence: "N/A",
+    latency: "0 ms",
+    errorRate: "0.0%",
     drift: "Stable",
-    lastTrained: "13 Dec 2026",
-    predictions: "612",
-    dataset: "1,850 Projects",
+    lastTrained: "Not trained yet",
+    predictions: "0",
+    dataset: "Historical & Project Cost Records",
     description:
       "Estimates total PKR cost from effort hours, complexity multiplier, project type, and team size with 60/20/15/5 allocation.",
   },
 ];
 
-const getNumericValue = (value) =>
-  Number.parseFloat(String(value).replace(/[^0-9.-]/g, "")) || 0;
+const getNumericValue = (value) => {
+  if (value == null || value === "N/A") return 0;
+  return Number.parseFloat(String(value).replace(/[^0-9.-]/g, "")) || 0;
+};
 
-const getStatusClass = (status) =>
-  status.toLowerCase().replace(/\s+/g, "-");
+const hasValidAccuracy = (accuracy) =>
+  typeof accuracy === "string" &&
+  accuracy !== "N/A" &&
+  Number.isFinite(Number.parseFloat(accuracy));
 
-const getDriftClass = (drift) =>
-  drift.toLowerCase().replace(/\s+/g, "-");
+const getStatusClass = (status) => status.toLowerCase().replace(/\s+/g, "-");
+const getDriftClass = (drift) => drift.toLowerCase().replace(/\s+/g, "-");
 
 const formatTodayDate = () =>
   new Date().toLocaleDateString("en-GB", {
@@ -270,11 +223,32 @@ const formatTodayDate = () =>
     year: "numeric",
   });
 
+const formatAccuracy = (rawAccuracy, fallback = "N/A") => {
+  if (rawAccuracy == null || rawAccuracy === "" || rawAccuracy === "N/A") {
+    return fallback;
+  }
+  const str = String(rawAccuracy).trim();
+  if (str.endsWith("%")) return str;
+  const num = Number(str);
+  return Number.isFinite(num) ? `${num.toFixed(1)}%` : fallback;
+};
+
+const extractAccuracyFromPayload = (payload, fallback) =>
+  formatAccuracy(
+    payload?.accuracy ??
+      payload?.accuracy_pct ??
+      payload?.r2_score ??
+      payload?.score ??
+      payload?.metrics?.accuracy,
+    fallback
+  );
+
 const getAuthHeaders = () => {
   const token =
     localStorage.getItem("planwise_access_token") ||
     localStorage.getItem("access_token") ||
     localStorage.getItem("token") ||
+    localStorage.getItem("authToken") ||
     sessionStorage.getItem("access_token") ||
     "";
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -289,12 +263,7 @@ const getStatusIcon = (status, size = 14) => {
     case "Needs Review":
       return <AlertTriangle size={size} />;
     case "Retraining":
-      return (
-        <RefreshCw
-          size={size}
-          className="admin-models-refresh-spin"
-        />
-      );
+      return <RefreshCw size={size} className="admin-models-refresh-spin" />;
     default:
       return <Info size={size} />;
   }
@@ -323,9 +292,15 @@ function SortableHeading({ field, sortBy, sortDirection, onSort, children }) {
 }
 
 function AdminModels() {
-  const [models, setModels] = useState(INITIAL_MODELS);
+  const [models, setModels] = useState(BASE_MODEL_REGISTRY);
   const [recentLogs, setRecentLogs] = useState([]);
   const [dbSynced, setDbSynced] = useState(false);
+
+  const [retrainingIds, setRetrainingIds] = useState({});
+  const [recentlyTrainedIds, setRecentlyTrainedIds] = useState({});
+  const retrainingIdsRef = useRef({});
+  const recentlyTrainedIdsRef = useRef({});
+  const abortControllersRef = useRef({});
 
   const [selectedModelId, setSelectedModelId] = useState(null);
   const [showModelModal, setShowModelModal] = useState(false);
@@ -333,8 +308,6 @@ function AdminModels() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
   const [highRiskOnly, setHighRiskOnly] = useState(false);
-  const [liveRiskQueue, setLiveRiskQueue] = useState([]);
-  const [loadingRiskQueue, setLoadingRiskQueue] = useState(false);
 
   const [sortBy, setSortBy] = useState("name");
   const [sortDirection, setSortDirection] = useState("asc");
@@ -344,16 +317,29 @@ function AdminModels() {
   const [showComparison, setShowComparison] = useState(false);
 
   const [statusNotice, setStatusNotice] = useState("");
-  const [showRetrainingConfirm, setShowRetrainingConfirm] =
-    useState(false);
+  const [showRetrainingConfirm, setShowRetrainingConfirm] = useState(false);
   const [retrainingNotice, setRetrainingNotice] = useState("");
 
-  const retrainTimersRef = useRef({});
+  useEffect(() => {
+    retrainingIdsRef.current = retrainingIds;
+  }, [retrainingIds]);
+
+  useEffect(() => {
+    recentlyTrainedIdsRef.current = recentlyTrainedIds;
+  }, [recentlyTrainedIds]);
 
   const selectedModel = useMemo(
     () => models.find((model) => model.id === selectedModelId) || null,
     [models, selectedModelId]
   );
+
+  const selectedModelConfig = selectedModel
+    ? MODEL_BACKEND_CONFIG[selectedModel.id]
+    : null;
+
+  const isSelectedRetraining = selectedModel
+    ? Boolean(retrainingIds[selectedModel.id])
+    : false;
 
   const selectedModelLogs = useMemo(() => {
     if (!selectedModelId) return [];
@@ -362,14 +348,17 @@ function AdminModels() {
     );
   }, [recentLogs, selectedModelId]);
 
-  const hasConnectedBackend = useMemo(
-    () =>
-      dbSynced ||
-      Object.values(MODEL_BACKEND_CONFIG).some(
-        (cfg) => Boolean(cfg.trainEndpoint || cfg.predictEndpoint)
-      ),
-    [dbSynced]
+  const liveRiskLogs = useMemo(
+    () => recentLogs.filter((log) => Number(log.model_id) === 4),
+    [recentLogs]
   );
+
+  useEffect(() => {
+    const controllers = abortControllersRef.current;
+    return () => {
+      Object.values(controllers).forEach((ctrl) => ctrl.abort());
+    };
+  }, []);
 
   const syncMonitoringFromDb = useCallback(async (showBanner = false) => {
     try {
@@ -381,9 +370,19 @@ function AdminModels() {
           },
         }
       );
+
+      if (response.status === 401 || response.status === 403) {
+        setDbSynced(false);
+        setStatusNotice(
+          "Admin authorization required to view live telemetry."
+        );
+        return;
+      }
+
       if (!response.ok) {
         throw new Error("Monitoring endpoint failed");
       }
+
       const data = await response.json();
       const metricsMap = new Map(
         (data.metrics_by_model || []).map((row) => [
@@ -394,25 +393,50 @@ function AdminModels() {
 
       setModels((prev) =>
         prev.map((model) => {
-          const live = metricsMap.get(Number(model.id));
-          if (!live || Number(live.total_predictions || 0) === 0) {
+          const isRetrainingNow = Boolean(retrainingIdsRef.current[model.id]);
+          if (isRetrainingNow) {
             return model;
           }
+
+          const live = metricsMap.get(Number(model.id));
+          const totalPreds = Number(live?.total_predictions || 0);
+          const errorRateNum =
+            live?.error_rate_pct != null ? Number(live.error_rate_pct) : 0;
+          const isFreshlyTrained = Boolean(
+            recentlyTrainedIdsRef.current[model.id]
+          );
+
+          let computedStatus = model.status;
+          if (isFreshlyTrained) {
+            computedStatus = "Healthy";
+          } else if (live?.status && live.status !== "Retraining") {
+            computedStatus = live.status;
+          } else if (totalPreds > 0) {
+            computedStatus = errorRateNum > 15 ? "Needs Review" : "Healthy";
+          }
+
+          const liveAccuracy = extractAccuracyFromPayload(live, model.accuracy);
+
           return {
             ...model,
-            predictions: Number(live.total_predictions).toLocaleString(),
+            status: computedStatus,
+            drift: isFreshlyTrained ? "Stable" : live?.drift || model.drift,
+            predictions: totalPreds.toLocaleString(),
+            accuracy: liveAccuracy,
             confidence:
-              live.avg_confidence != null
+              totalPreds > 0 && live?.avg_confidence != null
                 ? `${Number(live.avg_confidence).toFixed(1)}%`
-                : model.confidence,
+                : "N/A",
             latency:
-              live.avg_latency_ms != null
+              totalPreds > 0 && live?.avg_latency_ms != null
                 ? `${Math.round(Number(live.avg_latency_ms))} ms`
-                : model.latency,
-            errorRate:
-              live.error_rate_pct != null
-                ? `${Number(live.error_rate_pct).toFixed(1)}%`
-                : model.errorRate,
+                : "0 ms",
+            errorRate: isFreshlyTrained
+              ? "0.0%"
+              : totalPreds > 0
+              ? `${errorRateNum.toFixed(1)}%`
+              : "0.0%",
+            lastTrained: live?.last_trained || model.lastTrained,
           };
         })
       );
@@ -426,14 +450,14 @@ function AdminModels() {
 
       if (showBanner) {
         setStatusNotice(
-          "Synced model telemetry and user project inference logs from PostgreSQL."
+          "Synced live model telemetry and inference logs from PostgreSQL."
         );
       }
     } catch {
       setDbSynced(false);
       if (showBanner) {
         setStatusNotice(
-          "Monitoring backend unreachable; showing local model telemetry."
+          "Monitoring backend unreachable. Check FastAPI server and admin token."
         );
       }
     }
@@ -442,89 +466,6 @@ function AdminModels() {
   useEffect(() => {
     syncMonitoringFromDb(false);
   }, [syncMonitoringFromDb]);
-
-  useEffect(() => {
-    const timers = retrainTimersRef.current;
-    return () => {
-      Object.values(timers).forEach((timerId) => clearTimeout(timerId));
-    };
-  }, []);
-
-  useEffect(() => {
-    const riskConfig = MODEL_BACKEND_CONFIG[4];
-    if (
-      !showModelModal ||
-      selectedModelId !== 4 ||
-      !riskConfig?.predictEndpoint
-    ) {
-      return undefined;
-    }
-
-    let active = true;
-
-    const loadRiskEvaluations = async () => {
-      setLoadingRiskQueue(true);
-      try {
-        const evaluated = await Promise.all(
-          SAMPLE_RISK_PROJECTS.map(async (item) => {
-            const res = await fetch(
-              `${API_BASE_URL}${riskConfig.predictEndpoint}`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  ...getAuthHeaders(),
-                },
-                body: JSON.stringify(item.payload),
-              }
-            );
-            if (!res.ok) {
-              throw new Error("Risk API failed");
-            }
-            const data = await res.json();
-            return {
-              id: item.id,
-              project: item.project,
-              score: data.risk_score ?? item.fallbackScore,
-              level: data.risk_level ?? item.fallbackLevel,
-              reason:
-                (Array.isArray(data.reasons) && data.reasons[0]) ||
-                item.fallbackReason,
-              action: data.assignment_policy || item.fallbackAction,
-              confidence: data.confidence || "88.0%",
-            };
-          })
-        );
-        if (active) {
-          setLiveRiskQueue(evaluated);
-        }
-      } catch {
-        if (active) {
-          setLiveRiskQueue(
-            SAMPLE_RISK_PROJECTS.map((item) => ({
-              id: item.id,
-              project: item.project,
-              score: item.fallbackScore,
-              level: item.fallbackLevel,
-              reason: item.fallbackReason,
-              action: item.fallbackAction,
-              confidence: "88.0%",
-            }))
-          );
-        }
-      } finally {
-        if (active) {
-          setLoadingRiskQueue(false);
-        }
-      }
-    };
-
-    loadRiskEvaluations();
-
-    return () => {
-      active = false;
-    };
-  }, [showModelModal, selectedModelId]);
 
   useEffect(() => {
     if (!showModelModal && !showComparison && !showRetrainingConfirm) {
@@ -542,10 +483,7 @@ function AdminModels() {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showModelModal, showComparison, showRetrainingConfirm]);
 
   const filteredModels = useMemo(() => {
@@ -567,7 +505,8 @@ function AdminModels() {
 
     const sortableFields = {
       name: (model) => model.name.toLowerCase(),
-      accuracy: (model) => getNumericValue(model.accuracy),
+      accuracy: (model) =>
+        hasValidAccuracy(model.accuracy) ? getNumericValue(model.accuracy) : -1,
       confidence: (model) => getNumericValue(model.confidence),
       latency: (model) => getNumericValue(model.latency),
       errorRate: (model) => getNumericValue(model.errorRate),
@@ -590,70 +529,74 @@ function AdminModels() {
     });
   }, [models, searchQuery, statusFilter, sortBy, sortDirection]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredModels.length / PAGE_SIZE)
-  );
-
+  const totalPages = Math.max(1, Math.ceil(filteredModels.length / PAGE_SIZE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
-
   const paginatedModels = filteredModels.slice(
     (safeCurrentPage - 1) * PAGE_SIZE,
     safeCurrentPage * PAGE_SIZE
   );
 
-  const healthyModels = models.filter(
-    (model) => model.status === "Healthy"
-  ).length;
-
+  const healthyModels = models.filter((m) => m.status === "Healthy").length;
   const monitoringModels = models.filter(
-    (model) => model.status === "Monitoring"
+    (m) => m.status === "Monitoring"
   ).length;
-
   const reviewModels = models.filter(
-    (model) => model.status === "Needs Review"
+    (m) => m.status === "Needs Review"
   ).length;
 
-  const averageAccuracy = models.length
-    ? models.reduce(
-        (sum, model) => sum + getNumericValue(model.accuracy),
+  const activeModelsWithAccuracy = models.filter(
+    (m) => !retrainingIds[m.id] && hasValidAccuracy(m.accuracy)
+  );
+  const activeModelsWithConfidence = models.filter(
+    (m) => !retrainingIds[m.id] && m.confidence !== "N/A"
+  );
+  const activeModelsWithPredictions = models.filter(
+    (m) => getNumericValue(m.predictions) > 0
+  );
+
+  const averageAccuracy = activeModelsWithAccuracy.length
+    ? activeModelsWithAccuracy.reduce(
+        (sum, m) => sum + getNumericValue(m.accuracy),
         0
-      ) / models.length
+      ) / activeModelsWithAccuracy.length
     : 0;
 
-  const averageConfidence = models.length
-    ? models.reduce(
-        (sum, model) => sum + getNumericValue(model.confidence),
+  const averageConfidence = activeModelsWithConfidence.length
+    ? activeModelsWithConfidence.reduce(
+        (sum, m) => sum + getNumericValue(m.confidence),
         0
-      ) / models.length
+      ) / activeModelsWithConfidence.length
     : 0;
 
-  const averageLatency = models.length
-    ? models.reduce(
-        (sum, model) => sum + getNumericValue(model.latency),
+  const averageLatency = activeModelsWithPredictions.length
+    ? activeModelsWithPredictions.reduce(
+        (sum, m) => sum + getNumericValue(m.latency),
         0
-      ) / models.length
+      ) / activeModelsWithPredictions.length
     : 0;
 
-  const averageErrorRate = models.length
-    ? models.reduce(
-        (sum, model) => sum + getNumericValue(model.errorRate),
+  const averageErrorRate = activeModelsWithPredictions.length
+    ? activeModelsWithPredictions.reduce(
+        (sum, m) => sum + getNumericValue(m.errorRate),
         0
-      ) / models.length
+      ) / activeModelsWithPredictions.length
     : 0;
 
   const totalPredictions = models.reduce(
-    (sum, model) => sum + getNumericValue(model.predictions),
+    (sum, m) => sum + getNumericValue(m.predictions),
     0
   );
 
   const accuracyChartModels = useMemo(
     () =>
-      [...models].sort(
-        (a, b) =>
-          getNumericValue(b.accuracy) - getNumericValue(a.accuracy)
-      ),
-    [models]
+      [...models].sort((a, b) => {
+        const aValid = !retrainingIds[a.id] && hasValidAccuracy(a.accuracy);
+        const bValid = !retrainingIds[b.id] && hasValidAccuracy(b.accuracy);
+        if (aValid && !bValid) return -1;
+        if (!aValid && bValid) return 1;
+        return getNumericValue(b.accuracy) - getNumericValue(a.accuracy);
+      }),
+    [models, retrainingIds]
   );
 
   const resetPagination = () => setCurrentPage(1);
@@ -674,24 +617,17 @@ function AdminModels() {
     setSelectedModelId(model.id);
     setShowModelModal(true);
     setRetrainingNotice(
-      model.status === "Retraining"
+      retrainingIds[model.id]
         ? `Retraining is currently running for ${model.name}...`
         : ""
     );
   };
 
   const closeModel = () => {
-    if (showRetrainingConfirm) {
-      return;
-    }
-
+    if (showRetrainingConfirm) return;
     setShowModelModal(false);
     setSelectedModelId(null);
     setRetrainingNotice("");
-  };
-
-  const handleRefreshAction = () => {
-    syncMonitoringFromDb(true);
   };
 
   const handleComparisonToggle = (modelId) => {
@@ -699,12 +635,10 @@ function AdminModels() {
       if (current.includes(modelId)) {
         return current.filter((id) => id !== modelId);
       }
-
       if (current.length >= 3) {
         setStatusNotice("You can compare up to 3 models at a time.");
         return current;
       }
-
       setStatusNotice("");
       return [...current, modelId];
     });
@@ -746,10 +680,8 @@ function AdminModels() {
     const blob = new Blob(["\uFEFF", csv], {
       type: "text/csv;charset=utf-8;",
     });
-
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-
     link.href = url;
     link.download = "planwise-model-inventory.csv";
     document.body.appendChild(link);
@@ -758,125 +690,140 @@ function AdminModels() {
     URL.revokeObjectURL(url);
   };
 
-  const runLocalSimulationFallback = (targetId, targetName) => {
-    retrainTimersRef.current[targetId] = setTimeout(() => {
-      const trainedDate = formatTodayDate();
-
-      setModels((current) =>
-        current.map((model) => {
-          if (model.id !== targetId) return model;
-
-          const nextAccuracy = Math.min(
-            98.5,
-            getNumericValue(model.accuracy) + 0.6
-          ).toFixed(1);
-          const nextConfidence = Math.min(
-            97.5,
-            getNumericValue(model.confidence) + 0.5
-          ).toFixed(1);
-          const nextErrorRate = Math.max(
-            1.2,
-            getNumericValue(model.errorRate) - 0.4
-          ).toFixed(1);
-          const nextPredictions =
-            getNumericValue(model.predictions) + 24;
-
-          return {
-            ...model,
-            status: "Healthy",
-            drift: "Stable",
-            accuracy: `${nextAccuracy}%`,
-            confidence: `${nextConfidence}%`,
-            errorRate: `${nextErrorRate}%`,
-            predictions: nextPredictions.toLocaleString(),
-            lastTrained: trainedDate,
-          };
-        })
-      );
-
-      setRetrainingNotice(
-        `Retraining completed on ${trainedDate}. Status is now Healthy and drift is Stable.`
-      );
-      setStatusNotice(
-        `Retraining completed for ${targetName} (${trainedDate}).`
-      );
-
-      delete retrainTimersRef.current[targetId];
-    }, 1800);
-  };
-
   const confirmRetraining = async () => {
     if (!selectedModel) return;
 
     const targetId = selectedModel.id;
     const targetName = selectedModel.name;
+    const previousStatus = selectedModel.status;
+    const previousAccuracy = selectedModel.accuracy;
     const backendCfg = MODEL_BACKEND_CONFIG[targetId];
 
     setShowRetrainingConfirm(false);
 
-    if (retrainTimersRef.current[targetId]) {
-      clearTimeout(retrainTimersRef.current[targetId]);
+    if (!backendCfg?.trainEndpoint) {
+      setRetrainingNotice(
+        "Backend training endpoint is not configured for this model (read-only)."
+      );
+      return;
     }
 
+    if (abortControllersRef.current[targetId]) {
+      abortControllersRef.current[targetId].abort();
+    }
+
+    const controller = new AbortController();
+    abortControllersRef.current[targetId] = controller;
+    const timeoutId = setTimeout(() => controller.abort(), TRAIN_TIMEOUT_MS);
+
+    setRetrainingIds((prev) => ({ ...prev, [targetId]: true }));
     setModels((current) =>
       current.map((model) =>
-        model.id === targetId
-          ? { ...model, status: "Retraining" }
-          : model
+        model.id === targetId ? { ...model, status: "Retraining" } : model
       )
     );
 
-    setRetrainingNotice(`Retraining started for ${targetName}...`);
+    setRetrainingNotice(`Retraining started on backend for ${targetName}...`);
     setStatusNotice(`Retraining in progress for ${targetName}.`);
 
-    if (backendCfg?.trainEndpoint) {
-      try {
-        const samples = backendCfg.defaultSamples ?? 1200;
-        const response = await fetch(
-          `${API_BASE_URL}${backendCfg.trainEndpoint}?samples=${samples}`,
-          {
-            method: "POST",
-            headers: {
-              ...getAuthHeaders(),
-            },
-          }
-        );
-        if (!response.ok) {
-          throw new Error("Model training request failed");
+    try {
+      const testSize = backendCfg.defaultTestSize ?? 0.2;
+      const queryParam = backendCfg.queryParam || "test_size";
+      const response = await fetch(
+        `${API_BASE_URL}${backendCfg.trainEndpoint}?${queryParam}=${testSize}`,
+        {
+          method: "POST",
+          headers: {
+            ...getAuthHeaders(),
+          },
+          signal: controller.signal,
         }
-        const data = await response.json();
-        const trainedDate = formatTodayDate();
+      );
 
+      let payload = null;
+      try {
+        payload = await response.json();
+      } catch {
+        payload = null;
+      }
+
+      if (response.status === 401 || response.status === 403) {
+        const revertStatus =
+          previousStatus === "Retraining" ? "Monitoring" : previousStatus;
         setModels((current) =>
           current.map((model) =>
-            model.id === targetId
-              ? {
-                  ...model,
-                  status: "Healthy",
-                  drift: "Stable",
-                  accuracy: data.accuracy || model.accuracy,
-                  lastTrained: trainedDate,
-                  predictions: String(
-                    getNumericValue(model.predictions) + 24
-                  ),
-                }
-              : model
+            model.id === targetId ? { ...model, status: revertStatus } : model
           )
         );
-
-        setRetrainingNotice(
-          `${targetName} trained (${data.accuracy || "Updated"}) and saved on ${trainedDate}.`
-        );
-        setStatusNotice(
-          `Retraining completed for ${targetName} (${data.accuracy || "Updated"}).`
-        );
+        const msg =
+          payload?.detail ||
+          "Admin authorization required to retrain this model.";
+        setRetrainingNotice(msg);
+        setStatusNotice(msg);
         return;
-      } catch {
-        // Fallback to local timer below if backend is unreachable
       }
-    }
 
-    runLocalSimulationFallback(targetId, targetName);
+      if (!response.ok) {
+        const detail =
+          payload?.detail || payload?.message || `HTTP ${response.status}`;
+        throw new Error(detail);
+      }
+
+      const trainedDate = payload?.last_trained || formatTodayDate();
+      const updatedAccuracy = extractAccuracyFromPayload(
+        payload,
+        previousAccuracy
+      );
+
+      setRecentlyTrainedIds((prev) => ({ ...prev, [targetId]: true }));
+
+      setModels((current) =>
+        current.map((model) =>
+          model.id === targetId
+            ? {
+                ...model,
+                status: "Healthy",
+                drift: "Stable",
+                errorRate: "0.0%",
+                accuracy: updatedAccuracy,
+                dataset: payload?.dataset_source || model.dataset,
+                lastTrained: trainedDate,
+              }
+            : model
+        )
+      );
+
+      setRetrainingNotice(
+        `${targetName} trained (${updatedAccuracy}) and saved on ${trainedDate}.`
+      );
+      setStatusNotice(
+        `Retraining completed for ${targetName} (${updatedAccuracy}) — Healthy.`
+      );
+    } catch (err) {
+      const isTimeout = err?.name === "AbortError";
+      const detail = isTimeout
+        ? `Training timed out after ${Math.round(TRAIN_TIMEOUT_MS / 1000)}s. Check FastAPI worker logs.`
+        : err?.message || "Backend training request failed.";
+
+      const fallbackStatus =
+        previousStatus === "Healthy" ? "Healthy" : "Needs Review";
+
+      setModels((current) =>
+        current.map((model) =>
+          model.id === targetId ? { ...model, status: fallbackStatus } : model
+        )
+      );
+      setRetrainingNotice(`Retraining failed: ${detail}`);
+      setStatusNotice(`Retraining failed for ${targetName} (${detail}).`);
+    } finally {
+      clearTimeout(timeoutId);
+      delete abortControllersRef.current[targetId];
+      setRetrainingIds((prev) => {
+        const next = { ...prev };
+        delete next[targetId];
+        return next;
+      });
+    }
   };
 
   return (
@@ -886,8 +833,8 @@ function AdminModels() {
           <span className="admin-models-eyebrow">INTELLIGENCE</span>
           <h1>Model Monitoring</h1>
           <p>
-            Monitor ML model performance, reliability, prediction quality,
-            and scope policy ({SCOPE_THRESHOLDS_LABEL}).
+            Monitor ML model performance, reliability, prediction quality, and
+            scope policy ({SCOPE_THRESHOLDS_LABEL}).
           </p>
         </div>
 
@@ -895,7 +842,7 @@ function AdminModels() {
           <button
             type="button"
             className="admin-models-refresh-btn"
-            onClick={handleRefreshAction}
+            onClick={() => syncMonitoringFromDb(true)}
           >
             <RefreshCw size={16} />
             Refresh Metrics
@@ -959,7 +906,7 @@ function AdminModels() {
           <div>
             <span>Under Monitoring</span>
             <strong>{monitoringModels}</strong>
-            <small>Performance observation</small>
+            <small>Awaiting training / runs</small>
           </div>
         </div>
 
@@ -978,20 +925,16 @@ function AdminModels() {
       <section className="admin-models-health">
         <div className="admin-models-section-heading">
           <div>
-            <span className="admin-models-section-label">
-              SYSTEM HEALTH
-            </span>
+            <span className="admin-models-section-label">SYSTEM HEALTH</span>
             <h2>Model performance overview</h2>
-            <p>
-              Summary metrics calculated across registered models.
-            </p>
+            <p>Live metrics aggregated from PostgreSQL telemetry.</p>
           </div>
 
           <div className="admin-models-health-status">
             <span className="admin-models-health-dot" />
-            {hasConnectedBackend
-              ? "Admin model monitoring active"
-              : "UI preview mode (backend disconnected)"}
+            {dbSynced
+              ? "Connected to PostgreSQL telemetry"
+              : "Waiting for backend telemetry"}
           </div>
         </div>
 
@@ -1001,15 +944,17 @@ function AdminModels() {
               <span>Average Accuracy</span>
               <Gauge size={18} />
             </div>
-            <strong>{averageAccuracy.toFixed(1)}%</strong>
+            <strong>
+              {activeModelsWithAccuracy.length
+                ? `${averageAccuracy.toFixed(1)}%`
+                : "N/A"}
+            </strong>
             <div className="admin-model-progress">
-              <span
-                style={{
-                  width: `${Math.min(averageAccuracy, 100)}%`,
-                }}
-              />
+              <span style={{ width: `${Math.min(averageAccuracy, 100)}%` }} />
             </div>
-            <small>Across registered models</small>
+            <small>
+              {activeModelsWithAccuracy.length} of {models.length} trained
+            </small>
           </div>
 
           <div className="admin-model-health-card">
@@ -1017,15 +962,15 @@ function AdminModels() {
               <span>Average Confidence</span>
               <ShieldCheck size={18} />
             </div>
-            <strong>{averageConfidence.toFixed(1)}%</strong>
+            <strong>
+              {activeModelsWithConfidence.length
+                ? `${averageConfidence.toFixed(1)}%`
+                : "N/A"}
+            </strong>
             <div className="admin-model-progress">
-              <span
-                style={{
-                  width: `${Math.min(averageConfidence, 100)}%`,
-                }}
-              />
+              <span style={{ width: `${Math.min(averageConfidence, 100)}%` }} />
             </div>
-            <small>Prediction confidence</small>
+            <small>From live inference logs</small>
           </div>
 
           <div className="admin-model-health-card">
@@ -1037,10 +982,7 @@ function AdminModels() {
             <div className="admin-model-progress neutral">
               <span
                 style={{
-                  width: `${Math.min(
-                    (averageLatency / 200) * 100,
-                    100
-                  )}%`,
+                  width: `${Math.min((averageLatency / 200) * 100, 100)}%`,
                 }}
               />
             </div>
@@ -1055,12 +997,10 @@ function AdminModels() {
             <strong>{averageErrorRate.toFixed(1)}%</strong>
             <div className="admin-model-progress">
               <span
-                style={{
-                  width: `${Math.min(averageErrorRate * 10, 100)}%`,
-                }}
+                style={{ width: `${Math.min(averageErrorRate * 10, 100)}%` }}
               />
             </div>
-            <small>Across registered models</small>
+            <small>From live inference logs</small>
           </div>
         </div>
 
@@ -1069,25 +1009,35 @@ function AdminModels() {
             <div className="admin-models-chart-heading">
               <div>
                 <h3>Accuracy by model</h3>
-                <p>Comparison of model accuracy values</p>
+                <p>Reported training accuracy per model</p>
               </div>
               <BarChart3 size={18} />
             </div>
 
             <div className="admin-models-bar-chart">
-              {accuracyChartModels.map((model) => (
-                <div className="admin-models-bar-row" key={model.id}>
-                  <span title={model.name}>{model.name}</span>
-                  <div className="admin-models-bar-track">
-                    <span
-                      style={{
-                        width: `${getNumericValue(model.accuracy)}%`,
-                      }}
-                    />
+              {accuracyChartModels.map((model) => {
+                const isRetrainingNow = Boolean(retrainingIds[model.id]);
+                const validAcc =
+                  !isRetrainingNow && hasValidAccuracy(model.accuracy);
+                const barWidth = validAcc
+                  ? Math.min(100, Math.max(0, getNumericValue(model.accuracy)))
+                  : 0;
+                const labelText = isRetrainingNow
+                  ? "Retraining..."
+                  : validAcc
+                  ? model.accuracy
+                  : "N/A";
+
+                return (
+                  <div className="admin-models-bar-row" key={model.id}>
+                    <span title={model.name}>{model.name}</span>
+                    <div className="admin-models-bar-track">
+                      <span style={{ width: `${barWidth}%` }} />
+                    </div>
+                    <strong>{labelText}</strong>
                   </div>
-                  <strong>{model.accuracy}</strong>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 
@@ -1095,7 +1045,7 @@ function AdminModels() {
             <div className="admin-models-chart-heading">
               <div>
                 <h3>Prediction distribution</h3>
-                <p>Prediction counts by model</p>
+                <p>Live prediction counts from database</p>
               </div>
               <TrendingUp size={18} />
             </div>
@@ -1104,23 +1054,20 @@ function AdminModels() {
               {models.map((model) => {
                 const predictionCount = getNumericValue(model.predictions);
                 const maxPredictions = Math.max(
-                  ...models.map((item) =>
-                    getNumericValue(item.predictions)
-                  ),
+                  ...models.map((item) => getNumericValue(item.predictions)),
                   1
                 );
 
                 return (
-                  <div
-                    className="admin-models-bar-row"
-                    key={model.id}
-                  >
+                  <div className="admin-models-bar-row" key={model.id}>
                     <span title={model.name}>{model.name}</span>
                     <div className="admin-models-bar-track">
                       <span
                         style={{
                           width: `${
-                            (predictionCount / maxPredictions) * 100
+                            predictionCount > 0
+                              ? (predictionCount / maxPredictions) * 100
+                              : 0
                           }%`,
                         }}
                       />
@@ -1201,13 +1148,9 @@ function AdminModels() {
             <span>
               <Check size={15} />
               {comparisonIds.length} model
-              {comparisonIds.length === 1 ? "" : "s"} selected
-              for comparison
+              {comparisonIds.length === 1 ? "" : "s"} selected for comparison
             </span>
-            <button
-              type="button"
-              onClick={() => setComparisonIds([])}
-            >
+            <button type="button" onClick={() => setComparisonIds([])}>
               Clear selection
             </button>
           </div>
@@ -1218,9 +1161,7 @@ function AdminModels() {
             <thead>
               <tr>
                 <th>
-                  <span className="admin-models-checkbox-heading">
-                    Compare
-                  </span>
+                  <span className="admin-models-checkbox-heading">Compare</span>
                 </th>
                 <th>
                   <SortableHeading
@@ -1325,7 +1266,9 @@ function AdminModels() {
 
                   <td>
                     <strong className="admin-model-metric">
-                      {model.accuracy}
+                      {retrainingIds[model.id]
+                        ? "Retraining..."
+                        : model.accuracy}
                     </strong>
                   </td>
 
@@ -1336,9 +1279,7 @@ function AdminModels() {
                   </td>
 
                   <td>
-                    <span className="admin-model-latency">
-                      {model.latency}
-                    </span>
+                    <span className="admin-model-latency">{model.latency}</span>
                   </td>
 
                   <td>
@@ -1387,9 +1328,7 @@ function AdminModels() {
                     <div className="admin-models-empty-state">
                       <BarChart3 size={28} />
                       <strong>No matching models</strong>
-                      <p>
-                        Try clearing the search query or status filter.
-                      </p>
+                      <p>Try clearing the search query or status filter.</p>
                     </div>
                   </td>
                 </tr>
@@ -1405,19 +1344,14 @@ function AdminModels() {
               ? 0
               : (safeCurrentPage - 1) * PAGE_SIZE + 1}
             {"–"}
-            {Math.min(
-              safeCurrentPage * PAGE_SIZE,
-              filteredModels.length
-            )}{" "}
-            of {filteredModels.length} models
+            {Math.min(safeCurrentPage * PAGE_SIZE, filteredModels.length)} of{" "}
+            {filteredModels.length} models
           </span>
 
           <div>
             <button
               type="button"
-              onClick={() =>
-                setCurrentPage((page) => Math.max(1, page - 1))
-              }
+              onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
               disabled={safeCurrentPage === 1}
               aria-label="Previous page"
             >
@@ -1431,9 +1365,7 @@ function AdminModels() {
             <button
               type="button"
               onClick={() =>
-                setCurrentPage((page) =>
-                  Math.min(totalPages, page + 1)
-                )
+                setCurrentPage((page) => Math.min(totalPages, page + 1))
               }
               disabled={safeCurrentPage >= totalPages}
               aria-label="Next page"
@@ -1445,10 +1377,7 @@ function AdminModels() {
       </section>
 
       {showModelModal && selectedModel && (
-        <div
-          className="admin-models-modal-overlay"
-          onClick={closeModel}
-        >
+        <div className="admin-models-modal-overlay" onClick={closeModel}>
           <div
             className="admin-models-modal"
             role="dialog"
@@ -1458,12 +1387,8 @@ function AdminModels() {
           >
             <div className="admin-models-modal-header">
               <div>
-                <span className="admin-models-section-label">
-                  MODEL DETAILS
-                </span>
-                <h2 id="admin-models-modal-title">
-                  {selectedModel.name}
-                </h2>
+                <span className="admin-models-section-label">MODEL DETAILS</span>
+                <h2 id="admin-models-modal-title">{selectedModel.name}</h2>
                 <p>
                   {selectedModel.version} · {selectedModel.type}
                 </p>
@@ -1500,7 +1425,11 @@ function AdminModels() {
                 </div>
                 <div>
                   <span>Accuracy</span>
-                  <strong>{selectedModel.accuracy}</strong>
+                  <strong>
+                    {isSelectedRetraining
+                      ? "Retraining..."
+                      : selectedModel.accuracy}
+                  </strong>
                 </div>
                 <div>
                   <span>Confidence</span>
@@ -1548,29 +1477,28 @@ function AdminModels() {
                 <div className="admin-risk-panel">
                   <div className="admin-risk-panel-head">
                     <div>
-                      <h3>Risk Scoring Rules & High-Risk Queue</h3>
+                      <h3>Risk Scoring Rules & Live Risk Queue</h3>
                       <p>
-                        {RISK_BANDS_LABEL} · Confidence 85%-95%
+                        {RISK_BANDS_LABEL} · Live PostgreSQL Risk Runs
                       </p>
                     </div>
-                    <label className="admin-risk-toggle">
-                      <input
-                        type="checkbox"
-                        checked={highRiskOnly}
-                        onChange={(event) =>
-                          setHighRiskOnly(event.target.checked)
-                        }
-                      />
-                      Show Only High Risk
-                    </label>
+                    <div className="admin-risk-panel-actions">
+                      <label className="admin-risk-toggle">
+                        <input
+                          type="checkbox"
+                          checked={highRiskOnly}
+                          onChange={(event) =>
+                            setHighRiskOnly(event.target.checked)
+                          }
+                        />
+                        Show Only High Risk
+                      </label>
+                    </div>
                   </div>
 
                   <div className="admin-risk-weights">
                     {RISK_WEIGHTS.map((item) => (
-                      <div
-                        key={item.key}
-                        className="admin-risk-weight-row"
-                      >
+                      <div key={item.key} className="admin-risk-weight-row">
                         <div>
                           <strong>{item.label}</strong>
                           <span>{item.rule}</span>
@@ -1583,35 +1511,37 @@ function AdminModels() {
                   </div>
 
                   <div className="admin-risk-alerts">
-                    {loadingRiskQueue && (
+                    {liveRiskLogs
+                      .filter(
+                        (log) =>
+                          !highRiskOnly ||
+                          String(log.prediction_summary || "")
+                            .toLowerCase()
+                            .includes("high")
+                      )
+                      .map((log) => (
+                        <div key={log.id} className="admin-risk-alert-row">
+                          <div>
+                            <strong>
+                              {log.project_name || `Project #${log.project_id}`}
+                            </strong>
+                            <span>{log.prediction_summary}</span>
+                          </div>
+                          <div className="admin-risk-alert-meta">
+                            <small>
+                              {Number(log.latency_ms || 0).toFixed(0)} ms
+                            </small>
+                          </div>
+                        </div>
+                      ))}
+
+                    {liveRiskLogs.length === 0 && (
                       <div className="admin-risk-alert-row">
-                        <span>Evaluating project risk scores...</span>
+                        <span>
+                          No live risk evaluations recorded in PostgreSQL yet.
+                        </span>
                       </div>
                     )}
-                    {!loadingRiskQueue &&
-                      liveRiskQueue
-                        .filter(
-                          (row) => !highRiskOnly || row.level === "High"
-                        )
-                        .map((row) => (
-                          <div
-                            key={row.id}
-                            className="admin-risk-alert-row"
-                          >
-                            <div>
-                              <strong>{row.project}</strong>
-                              <span>{row.reason}</span>
-                            </div>
-                            <div className="admin-risk-alert-meta">
-                              <span
-                                className={`admin-risk-badge ${row.level.toLowerCase()}`}
-                              >
-                                {row.level} ({row.score}/100)
-                              </span>
-                              <small>{row.action}</small>
-                            </div>
-                          </div>
-                        ))}
                   </div>
                 </div>
               )}
@@ -1619,9 +1549,7 @@ function AdminModels() {
               <div className="admin-models-version-history">
                 <div>
                   <h3>Recent inference logs (all users)</h3>
-                  <p>
-                    Per-project runs recorded in PostgreSQL for this model.
-                  </p>
+                  <p>Per-project runs recorded in PostgreSQL for this model.</p>
                 </div>
                 {selectedModelLogs.length > 0 ? (
                   <div className="admin-models-logs-list">
@@ -1641,12 +1569,8 @@ function AdminModels() {
                           </span>
                         </div>
                         <div>
-                          <strong>
-                            {Number(log.latency_ms).toFixed(0)} ms
-                          </strong>
-                          <span>
-                            {log.had_error ? "Error" : "OK"}
-                          </span>
+                          <strong>{Number(log.latency_ms).toFixed(0)} ms</strong>
+                          <span>{log.had_error ? "Error" : "OK"}</span>
                         </div>
                       </div>
                     ))}
@@ -1657,25 +1581,24 @@ function AdminModels() {
                     <div>
                       <strong>{selectedModel.version}</strong>
                       <span>
-                        Last trained: {selectedModel.lastTrained} · No logged user runs yet
+                        Last trained: {selectedModel.lastTrained} · No logged
+                        user runs yet
                       </span>
                     </div>
-                    <span className="admin-models-version-current">
-                      Current
-                    </span>
+                    <span className="admin-models-version-current">Current</span>
                   </div>
                 )}
               </div>
 
-              {selectedModel.drift !== "Stable" && (
+              {selectedModel.status === "Needs Review" && (
                 <div className="admin-model-review-warning">
                   <AlertTriangle size={18} />
                   <div>
                     <strong>Review recommended</strong>
                     <p>
-                      This model has a non-stable drift status.
-                      Review recent prediction data before deciding
-                      whether retraining is needed.
+                      High error rate or failed training detected. Retrain this
+                      model on updated dataset records to restore Healthy
+                      status.
                     </p>
                   </div>
                 </div>
@@ -1703,19 +1626,23 @@ function AdminModels() {
                 type="button"
                 className="admin-models-modal-primary"
                 onClick={() => setShowRetrainingConfirm(true)}
-                disabled={selectedModel.status === "Retraining"}
+                disabled={
+                  isSelectedRetraining || !selectedModelConfig?.trainEndpoint
+                }
               >
                 <RefreshCw
                   size={15}
                   className={
-                    selectedModel.status === "Retraining"
+                    isSelectedRetraining
                       ? "admin-models-refresh-spin"
                       : undefined
                   }
                 />
-                {selectedModel.status === "Retraining"
+                {isSelectedRetraining
                   ? "Retraining..."
-                  : "Retrain Model"}
+                  : selectedModelConfig?.trainEndpoint
+                  ? "Retrain Model"
+                  : "Pretrained (Read-only)"}
               </button>
             </div>
           </div>
@@ -1741,7 +1668,7 @@ function AdminModels() {
             <h2 id="admin-models-confirm-title">Retrain model?</h2>
 
             <p>
-              Start the retraining workflow for{" "}
+              Start the backend training workflow for{" "}
               <strong>{selectedModel.name}</strong>?
             </p>
 
@@ -1784,12 +1711,8 @@ function AdminModels() {
                 <span className="admin-models-section-label">
                   MODEL ANALYSIS
                 </span>
-                <h2 id="admin-models-comparison-title">
-                  Model comparison
-                </h2>
-                <p>
-                  Comparing {comparisonModels.length} models
-                </p>
+                <h2 id="admin-models-comparison-title">Model comparison</h2>
+                <p>Comparing {comparisonModels.length} models</p>
               </div>
 
               <button
@@ -1842,7 +1765,7 @@ function AdminModels() {
 
               <div className="admin-models-comparison-note">
                 <Info size={16} />
-                Compare model performance metrics and scope policy side by
+                Compare live model performance metrics and scope policy side by
                 side.
               </div>
             </div>

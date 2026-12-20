@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+﻿from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
@@ -33,7 +33,10 @@ def get_model_monitoring_summary(
         params["cutoff"] = cutoff
 
     where_clause = f"WHERE {' AND '.join(filters)}" if filters else ""
-    prefixed_filters = [f.replace("created_at", "mil.created_at").replace("model_id", "mil.model_id") for f in filters]
+    prefixed_filters = [
+        f.replace("created_at", "mil.created_at").replace("model_id", "mil.model_id")
+        for f in filters
+    ]
     logs_where_clause = f"WHERE {' AND '.join(prefixed_filters)}" if prefixed_filters else ""
 
     agg_rows = db.execute(
@@ -87,9 +90,40 @@ def get_model_monitoring_summary(
         params,
     ).mappings().all()
 
-    metrics_by_model = [
-        {
-            "model_id": r["model_id"],
+    training_runs = db.execute(
+        text(
+            """
+            SELECT DISTINCT ON (model_type)
+                id,
+                model_name,
+                model_type,
+                status,
+                trained_at,
+                dataset_rows,
+                training_rows,
+                testing_rows,
+                mae_hours,
+                rmse_hours,
+                r2,
+                baseline_mae_hours
+            FROM model_training_runs
+            WHERE status = 'completed'
+            ORDER BY model_type, trained_at DESC, id DESC
+            """
+        )
+    ).mappings().all()
+
+    runs_by_type = {r["model_type"]: r for r in training_runs}
+    effort_run = runs_by_type.get("effort") or runs_by_type.get("effort_scope") or next(iter(training_runs), None)
+
+    metrics_by_model = []
+    seen_model_ids = set()
+
+    for r in agg_rows:
+        mid = int(r["model_id"])
+        seen_model_ids.add(mid)
+        item = {
+            "model_id": mid,
             "total_predictions": int(r["total_predictions"] or 0),
             "total_projects": int(r["total_projects"] or 0),
             "total_users": int(r["total_users"] or 0),
@@ -97,9 +131,48 @@ def get_model_monitoring_summary(
             "avg_latency_ms": float(r["avg_latency_ms"]) if r["avg_latency_ms"] is not None else None,
             "error_rate_pct": float(r["error_rate_pct"]) if r["error_rate_pct"] is not None else 0.0,
             "last_run_at": r["last_run_at"].isoformat() if r["last_run_at"] else None,
+            "accuracy": None,
+            "training_metrics": None,
         }
-        for r in agg_rows
-    ]
+        if mid == 1 and effort_run is not None:
+            item["accuracy"] = float(effort_run["r2"]) if effort_run["r2"] is not None else None
+            item["training_metrics"] = {
+                "run_id": effort_run["id"],
+                "model_name": effort_run["model_name"],
+                "model_type": effort_run["model_type"],
+                "mae_hours": float(effort_run["mae_hours"]) if effort_run["mae_hours"] is not None else None,
+                "rmse_hours": float(effort_run["rmse_hours"]) if effort_run["rmse_hours"] is not None else None,
+                "r2": float(effort_run["r2"]) if effort_run["r2"] is not None else None,
+                "baseline_mae_hours": float(effort_run["baseline_mae_hours"]) if effort_run["baseline_mae_hours"] is not None else None,
+                "trained_at": effort_run["trained_at"].isoformat() if effort_run["trained_at"] else None,
+            }
+        metrics_by_model.append(item)
+
+    if (model_id is None or model_id == 1) and 1 not in seen_model_ids and effort_run is not None:
+        metrics_by_model.insert(
+            0,
+            {
+                "model_id": 1,
+                "total_predictions": 0,
+                "total_projects": 0,
+                "total_users": 0,
+                "avg_confidence": None,
+                "avg_latency_ms": None,
+                "error_rate_pct": 0.0,
+                "last_run_at": effort_run["trained_at"].isoformat() if effort_run["trained_at"] else None,
+                "accuracy": float(effort_run["r2"]) if effort_run["r2"] is not None else None,
+                "training_metrics": {
+                    "run_id": effort_run["id"],
+                    "model_name": effort_run["model_name"],
+                    "model_type": effort_run["model_type"],
+                    "mae_hours": float(effort_run["mae_hours"]) if effort_run["mae_hours"] is not None else None,
+                    "rmse_hours": float(effort_run["rmse_hours"]) if effort_run["rmse_hours"] is not None else None,
+                    "r2": float(effort_run["r2"]) if effort_run["r2"] is not None else None,
+                    "baseline_mae_hours": float(effort_run["baseline_mae_hours"]) if effort_run["baseline_mae_hours"] is not None else None,
+                    "trained_at": effort_run["trained_at"].isoformat() if effort_run["trained_at"] else None,
+                },
+            },
+        )
 
     formatted_logs = [
         {
@@ -109,7 +182,20 @@ def get_model_monitoring_summary(
         for r in recent_logs
     ]
 
+    formatted_runs = [
+        {
+            **dict(r),
+            "trained_at": r["trained_at"].isoformat() if r["trained_at"] else None,
+            "mae_hours": float(r["mae_hours"]) if r["mae_hours"] is not None else None,
+            "rmse_hours": float(r["rmse_hours"]) if r["rmse_hours"] is not None else None,
+            "r2": float(r["r2"]) if r["r2"] is not None else None,
+            "baseline_mae_hours": float(r["baseline_mae_hours"]) if r["baseline_mae_hours"] is not None else None,
+        }
+        for r in training_runs
+    ]
+
     return {
         "metrics_by_model": metrics_by_model,
         "recent_inference_logs": formatted_logs,
+        "latest_training_runs": formatted_runs,
     }
