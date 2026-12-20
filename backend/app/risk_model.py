@@ -156,10 +156,12 @@ def _generate_training_dataset(n_samples: int = 1200, seed: int = 42):
     return X, y
 
 
-def train_risk_model(n_samples: int = 1200) -> Dict:
+def train_risk_model(n_samples: int = 1200, test_size: float = 0.2) -> Dict:
+    if not 0.05 <= test_size <= 0.40:
+        raise ValueError("test_size must be between 0.05 and 0.40.")
     X, y = _generate_training_dataset(n_samples=n_samples)
     X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=42, stratify=y
+        X, y, test_size=test_size, random_state=42, stratify=y
     )
 
     clf = RandomForestClassifier(

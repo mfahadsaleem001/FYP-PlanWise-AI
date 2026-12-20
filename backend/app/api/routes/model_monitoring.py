@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Query
@@ -93,12 +93,13 @@ def get_model_monitoring_summary(
     training_runs = db.execute(
         text(
             """
-            SELECT DISTINCT ON (model_type)
+            SELECT
                 id,
                 model_name,
                 model_type,
                 status,
                 trained_at,
+                error_message,
                 dataset_rows,
                 training_rows,
                 testing_rows,
@@ -107,14 +108,19 @@ def get_model_monitoring_summary(
                 r2,
                 baseline_mae_hours
             FROM model_training_runs
-            WHERE status = 'completed'
-            ORDER BY model_type, trained_at DESC, id DESC
+            ORDER BY trained_at DESC, id DESC
             """
         )
     ).mappings().all()
 
-    runs_by_type = {r["model_type"]: r for r in training_runs}
-    effort_run = runs_by_type.get("effort") or runs_by_type.get("effort_scope") or next(iter(training_runs), None)
+    effort_run = next(
+        (
+            r for r in training_runs
+            if r["model_name"] in {"word_char_ridge", "word_ridge_1", "word_ridge_10"}
+            and r["status"] == "completed"
+        ),
+        None,
+    )
 
     metrics_by_model = []
     seen_model_ids = set()
@@ -190,6 +196,7 @@ def get_model_monitoring_summary(
             "rmse_hours": float(r["rmse_hours"]) if r["rmse_hours"] is not None else None,
             "r2": float(r["r2"]) if r["r2"] is not None else None,
             "baseline_mae_hours": float(r["baseline_mae_hours"]) if r["baseline_mae_hours"] is not None else None,
+            "accuracy": float(r["r2"]) if r["r2"] is not None else None,
         }
         for r in training_runs
     ]

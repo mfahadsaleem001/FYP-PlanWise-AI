@@ -32,7 +32,7 @@ const RISK_BANDS_LABEL = "Low 0-30 · Medium 31-65 · High 66-100";
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 const MONITORING_ENDPOINT = "/api/admin/models/monitoring";
-const TRAIN_TIMEOUT_MS = 180000;
+const TRAIN_TIMEOUT_MS = 600000;
 const PAGE_SIZE = 5;
 
 const MODEL_BACKEND_CONFIG = {
@@ -205,13 +205,14 @@ const BASE_MODEL_REGISTRY = [
 
 const getNumericValue = (value) => {
   if (value == null || value === "N/A") return 0;
-  return Number.parseFloat(String(value).replace(/[^0-9.-]/g, "")) || 0;
+  const parsed = Number.parseFloat(String(value).replace(/[^0-9.+-]/g, ""));
+  return Number.isFinite(parsed) ? parsed : 0;
 };
 
 const hasValidAccuracy = (accuracy) =>
-  typeof accuracy === "string" &&
+  accuracy != null &&
   accuracy !== "N/A" &&
-  Number.isFinite(Number.parseFloat(accuracy));
+  Number.isFinite(Number(String(accuracy).match(/[+-]?(?:\d+\.?\d*|\.\d+)/)?.[0]));
 
 const getStatusClass = (status) => status.toLowerCase().replace(/\s+/g, "-");
 const getDriftClass = (drift) => drift.toLowerCase().replace(/\s+/g, "-");
@@ -230,7 +231,7 @@ const formatAccuracy = (rawAccuracy, fallback = "N/A") => {
   const str = String(rawAccuracy).trim();
   if (str.endsWith("%")) return str;
   const num = Number(str);
-  return Number.isFinite(num) ? `${num.toFixed(1)}%` : fallback;
+  return Number.isFinite(num) ? `${num.toFixed(3)} R²` : fallback;
 };
 
 const extractAccuracyFromPayload = (payload, fallback) =>
@@ -238,6 +239,7 @@ const extractAccuracyFromPayload = (payload, fallback) =>
     payload?.accuracy ??
       payload?.accuracy_pct ??
       payload?.r2_score ??
+      payload?.metrics?.r2 ??
       payload?.score ??
       payload?.metrics?.accuracy,
     fallback
@@ -764,9 +766,35 @@ function AdminModels() {
       }
 
       if (!response.ok) {
-        const detail =
-          payload?.detail || payload?.message || `HTTP ${response.status}`;
+        const rawDetail = payload?.detail || payload?.message || `HTTP ${response.status}`;
+        const detail = typeof rawDetail === "string" ? rawDetail : JSON.stringify(rawDetail);
         throw new Error(detail);
+      }
+
+      if (payload?.status === "queued" || payload?.status === "running") {
+        const runId = payload.training_run_id;
+        if (!runId) throw new Error("Training was queued without a run ID.");
+        const deadline = Date.now() + TRAIN_TIMEOUT_MS;
+        let result = payload;
+        while (["queued", "running"].includes(result?.status) && Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, 2000));
+          const statusResponse = await fetch(
+            `${API_BASE_URL}/api/effort/train/${runId}`,
+            { headers: { ...getAuthHeaders() }, signal: controller.signal }
+          );
+          const statusPayload = await statusResponse.json().catch(() => ({}));
+          if (!statusResponse.ok) {
+            throw new Error(statusPayload?.detail || `Training status check failed (HTTP ${statusResponse.status}).`);
+          }
+          result = statusPayload;
+        }
+        if (["queued", "running"].includes(result?.status)) {
+          throw new Error(`Training is still running after ${Math.round(TRAIN_TIMEOUT_MS / 60000)} minutes. Check the monitoring page for its run status.`);
+        }
+        if (result?.status !== "completed" && result?.status !== "trained") {
+          throw new Error(result?.error || "Backend training failed.");
+        }
+        payload = result;
       }
 
       const trainedDate = payload?.last_trained || formatTodayDate();
@@ -941,16 +969,20 @@ function AdminModels() {
         <div className="admin-models-health-grid">
           <div className="admin-model-health-card">
             <div className="admin-model-health-top">
-              <span>Average Accuracy</span>
+              <span>Average Accuracy / R²</span>
               <Gauge size={18} />
             </div>
             <strong>
               {activeModelsWithAccuracy.length
-                ? `${averageAccuracy.toFixed(1)}%`
+                ? averageAccuracy.toFixed(3)
                 : "N/A"}
             </strong>
             <div className="admin-model-progress">
-              <span style={{ width: `${Math.min(averageAccuracy, 100)}%` }} />
+              <span
+                style={{
+                  width: `${Math.min(Math.max(averageAccuracy, 0), 100)}%`,
+                }}
+              />
             </div>
             <small>
               {activeModelsWithAccuracy.length} of {models.length} trained
@@ -1008,8 +1040,8 @@ function AdminModels() {
           <div className="admin-models-chart-card">
             <div className="admin-models-chart-heading">
               <div>
-                <h3>Accuracy by model</h3>
-                <p>Reported training accuracy per model</p>
+                <h3>Accuracy / R² by model</h3>
+                <p>Classification accuracy or regression R² reported by each model</p>
               </div>
               <BarChart3 size={18} />
             </div>
@@ -1182,7 +1214,7 @@ function AdminModels() {
                     sortDirection={sortDirection}
                     onSort={handleSort}
                   >
-                    Accuracy
+                    Accuracy / R²
                   </SortableHeading>
                 </th>
                 <th>
@@ -1424,7 +1456,7 @@ function AdminModels() {
                   <strong>{selectedModel.algorithm}</strong>
                 </div>
                 <div>
-                  <span>Accuracy</span>
+                  <span>Accuracy / R²</span>
                   <strong>
                     {isSelectedRetraining
                       ? "Retraining..."

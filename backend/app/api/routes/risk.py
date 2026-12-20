@@ -2,7 +2,7 @@ import time
 from decimal import Decimal
 from typing import Optional
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -105,7 +105,7 @@ def calculate_risk_endpoint(
 
 @router.post("/risk/train")
 def train_risk_endpoint(
-    samples: int = 1200,
+    test_size: float = Query(default=0.2, ge=0.05, le=0.40),
     current_admin: User = Depends(require_admin),
 ):
-    return train_risk_model(n_samples=samples)
+    return train_risk_model(test_size=test_size)

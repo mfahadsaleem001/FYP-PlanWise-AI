@@ -208,3 +208,45 @@ def save_failed_training_run_to_db(
     db.commit()
     db.refresh(run)
     return run
+
+
+def create_training_run(db: Session, model_name: str, model_type: str) -> ModelTrainingRun:
+    """Create a durable queued run before work starts in a background task."""
+    run = ModelTrainingRun(
+        model_name=model_name,
+        model_type=model_type,
+        status="queued",
+        trained_at=datetime.now(timezone.utc),
+    )
+    db.add(run)
+    db.commit()
+    db.refresh(run)
+    return run
+
+
+def complete_training_run(db: Session, run_id: int, result: dict[str, Any]) -> ModelTrainingRun:
+    """Update a queued run with metrics from successful training."""
+    run = db.get(ModelTrainingRun, run_id)
+    if run is None:
+        raise ValueError(f"Training run {run_id} was not found.")
+    run.model_name = result["model_name"]
+    run.model_type = result["model_type"]
+    run.status = "completed"
+    run.trained_at = datetime.fromisoformat(result["trained_at"])
+    for field in (
+        "dataset_rows", "training_rows", "testing_rows", "training_projects",
+        "testing_projects", "mae_hours", "rmse_hours", "r2", "baseline_mae_hours",
+    ):
+        setattr(run, field, result.get(field))
+    run.error_message = None
+    db.commit()
+    db.refresh(run)
+    return run
+
+
+def fail_training_run(db: Session, run_id: int, error_message: str) -> None:
+    run = db.get(ModelTrainingRun, run_id)
+    if run is not None:
+        run.status = "failed"
+        run.error_message = error_message[:2000]
+        db.commit()

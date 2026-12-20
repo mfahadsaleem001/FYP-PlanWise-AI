@@ -1,12 +1,18 @@
-﻿from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.core.dependencies import get_current_user, require_admin
+from app.database.connection import SessionLocal, get_db
+from app.models.model_training_run import ModelTrainingRun
 from app.services.ml_models_service import _load_artifact, predict_effort_and_scope
 from app.services.model_training_service import (
     DEFAULT_TEST_SIZE,
+    complete_training_run,
+    create_training_run,
+    fail_training_run,
     run_effort_model_training,
 )
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/api", tags=["Effort & Scope ML"])
 
@@ -33,25 +39,63 @@ def estimate_effort(
     )
 
 
-@router.post("/effort/train", status_code=status.HTTP_200_OK)
+def _train_effort_background(run_id: int, test_size: float) -> None:
+    db = SessionLocal()
+    try:
+        run = db.get(ModelTrainingRun, run_id)
+        if run is None:
+            return
+        run.status = "running"
+        db.commit()
+        result = run_effort_model_training(test_size=test_size, save_artifact=True)
+        complete_training_run(db, run_id, result)
+        _load_artifact.cache_clear()
+    except Exception as exc:
+        db.rollback()
+        fail_training_run(db, run_id, f"{type(exc).__name__}: {exc}")
+    finally:
+        db.close()
+
+
+@router.get("/effort/train/{run_id}")
+def get_effort_training_status(
+    run_id: int,
+    _=Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    run = db.get(ModelTrainingRun, run_id)
+    if run is None or run.model_name != "word_char_ridge":
+        raise HTTPException(status_code=404, detail="Effort training run not found.")
+    metrics = {
+        "mae_hours": run.mae_hours,
+        "rmse_hours": run.rmse_hours,
+        "r2": run.r2,
+        "baseline_mae_hours": run.baseline_mae_hours,
+    }
+    return {
+        "status": run.status,
+        "training_run_id": run.id,
+        "model_id": 1,
+        "accuracy": run.r2,
+        "metrics": metrics,
+        "artifact_path": None,
+        "error": run.error_message,
+    }
+
+
+@router.post("/effort/train", status_code=status.HTTP_202_ACCEPTED)
 def train_effort_model(
+    background_tasks: BackgroundTasks,
     test_size: float = Query(default=DEFAULT_TEST_SIZE, ge=0.05, le=0.40),
     _=Depends(require_admin),
+    db: Session = Depends(get_db),
 ):
     try:
-        result = run_effort_model_training(test_size=test_size, save_artifact=True)
-        _load_artifact.cache_clear()
-        metrics = result.get("metrics") or result.get("unique_metrics") or {}
-        r2_val = metrics.get("r2")
-        return {
-            "status": "trained",
-            "model_id": 1,
-            "accuracy": float(r2_val) if r2_val is not None else None,
-            "metrics": metrics,
-            "artifact_path": result.get("artifact_path"),
-        }
+        run = create_training_run(db, "word_char_ridge", "effort")
+        background_tasks.add_task(_train_effort_background, run.id, test_size)
+        return {"status": "queued", "training_run_id": run.id, "model_id": 1, "accuracy": None, "metrics": {}, "artifact_path": None}
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Effort model training failed: {exc}",
-        )
+            detail=f"Effort model training could not be queued: {exc}",
+        ) from exc
