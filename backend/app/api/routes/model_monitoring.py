@@ -106,9 +106,14 @@ def get_model_monitoring_summary(
                 mae_hours,
                 rmse_hours,
                 r2,
-                baseline_mae_hours
+                baseline_mae_hours,
+                accuracy_pct,
+                macro_f1,
+                dataset_source,
+                artifact_path
             FROM model_training_runs
             ORDER BY trained_at DESC, id DESC
+            LIMIT 50
             """
         )
     ).mappings().all()
@@ -150,6 +155,7 @@ def get_model_monitoring_summary(
                 "rmse_hours": float(effort_run["rmse_hours"]) if effort_run["rmse_hours"] is not None else None,
                 "r2": float(effort_run["r2"]) if effort_run["r2"] is not None else None,
                 "baseline_mae_hours": float(effort_run["baseline_mae_hours"]) if effort_run["baseline_mae_hours"] is not None else None,
+                "error_message": effort_run["error_message"],
                 "trained_at": effort_run["trained_at"].isoformat() if effort_run["trained_at"] else None,
             }
         metrics_by_model.append(item)
@@ -164,7 +170,7 @@ def get_model_monitoring_summary(
                 "total_users": 0,
                 "avg_confidence": None,
                 "avg_latency_ms": None,
-                "error_rate_pct": 0.0,
+                "error_rate_pct": None,
                 "last_run_at": effort_run["trained_at"].isoformat() if effort_run["trained_at"] else None,
                 "accuracy": float(effort_run["r2"]) if effort_run["r2"] is not None else None,
                 "training_metrics": {
@@ -175,6 +181,7 @@ def get_model_monitoring_summary(
                     "rmse_hours": float(effort_run["rmse_hours"]) if effort_run["rmse_hours"] is not None else None,
                     "r2": float(effort_run["r2"]) if effort_run["r2"] is not None else None,
                     "baseline_mae_hours": float(effort_run["baseline_mae_hours"]) if effort_run["baseline_mae_hours"] is not None else None,
+                    "error_message": effort_run["error_message"],
                     "trained_at": effort_run["trained_at"].isoformat() if effort_run["trained_at"] else None,
                 },
             },
@@ -196,7 +203,14 @@ def get_model_monitoring_summary(
             "rmse_hours": float(r["rmse_hours"]) if r["rmse_hours"] is not None else None,
             "r2": float(r["r2"]) if r["r2"] is not None else None,
             "baseline_mae_hours": float(r["baseline_mae_hours"]) if r["baseline_mae_hours"] is not None else None,
+            "accuracy_pct": float(r["accuracy_pct"]) if r["accuracy_pct"] is not None else None,
+            "macro_f1": float(r["macro_f1"]) if r["macro_f1"] is not None else None,
             "accuracy": float(r["r2"]) if r["r2"] is not None else None,
+            "quality_status": (
+                "completed_low_r2"
+                if r["status"] == "completed" and r["r2"] is not None and r["r2"] < 0
+                else r["status"]
+            ),
         }
         for r in training_runs
     ]

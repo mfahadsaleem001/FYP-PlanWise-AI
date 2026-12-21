@@ -11,9 +11,14 @@ from app.api.routes.project_requests import router as project_requests_router
 from app.api.routes.project_messages import router as project_messages_router
 from app.api.routes.admin_weekly_plans import router as admin_weekly_plans_router
 from app.api.routes.admin_model_registry import router as admin_model_registry_router
-from app.api.routes.admin_model_monitoring import router as admin_model_monitoring_router
+from app.api.routes.admin_model_monitoring import (
+    router as admin_model_monitoring_router,
+    upload_router as admin_model_monitoring_upload_router,
+)
 from app.api.routes.risk import router as risk_router
+from app.api.routes.cost import router as cost_router
 from app.api.routes.effort import router as effort_router
+from app.api.routes.model_training import router as model_training_router
 from app.api.routes import admin_models
 from app.api.routes import model_monitoring
 
@@ -45,8 +50,11 @@ app.include_router(project_messages_router)
 app.include_router(admin_weekly_plans_router)
 app.include_router(admin_model_registry_router)
 app.include_router(admin_model_monitoring_router)
+app.include_router(admin_model_monitoring_upload_router)
 app.include_router(risk_router)
+app.include_router(cost_router)
 app.include_router(effort_router)
+app.include_router(model_training_router)
 app.include_router(admin_models.router)
 app.include_router(model_monitoring.router)
 

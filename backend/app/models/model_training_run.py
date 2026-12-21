@@ -81,6 +81,14 @@ class ModelTrainingRun(Base):
         nullable=True,
     )
 
+    accuracy_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    macro_f1: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+    dataset_source: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
+    artifact_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+
     error_message: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,

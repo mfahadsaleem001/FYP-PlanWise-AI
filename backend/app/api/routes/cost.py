@@ -1,9 +1,21 @@
+import csv
+import io
 import time
 from decimal import Decimal
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
-from fastapi import APIRouter, Depends
+import pandas as pd
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    UploadFile,
+    status,
+)
 from pydantic import BaseModel, Field
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, require_admin
@@ -74,11 +86,191 @@ def _record_cost_inference_log(
             pass
 
 
+def _parse_cost_csv_dataframe(raw_bytes: bytes) -> pd.DataFrame:
+    if not raw_bytes:
+        raise ValueError("Uploaded CSV file empty hai.")
+
+    decoded = raw_bytes.decode("utf-8-sig", errors="replace")
+    reader = csv.DictReader(io.StringIO(decoded))
+    if not reader.fieldnames:
+        raise ValueError("CSV file mein header row nahi mila.")
+
+    rows: list[dict[str, Any]] = []
+    for raw_row in reader:
+        normalized = {
+            k.strip().lower(): (v.strip() if isinstance(v, str) else v)
+            for k, v in raw_row.items()
+            if k is not None
+        }
+        effort_val = (
+            normalized.get("effort_hours")
+            or normalized.get("hours")
+            or normalized.get("estimated_hours")
+        )
+        cost_val = (
+            normalized.get("actual_cost")
+            or normalized.get("actual_cost_pkr")
+            or normalized.get("cost_pkr")
+            or normalized.get("cost")
+        )
+        if effort_val is None or cost_val is None:
+            continue
+
+        try:
+            effort_num = float(effort_val)
+            cost_num = float(cost_val)
+        except (TypeError, ValueError):
+            continue
+
+        if effort_num <= 0 or cost_num <= 0:
+            continue
+
+        complexity = (normalized.get("complexity") or "Medium").strip().title()
+        if complexity not in {"Small", "Medium", "Large"}:
+            complexity = "Medium"
+
+        project_type = (normalized.get("project_type") or "Web").strip()
+        if project_type not in {"Web", "Mobile", "E-commerce", "AI"}:
+            project_type = "Web"
+
+        rows.append(
+            {
+                "effort_hours": effort_num,
+                "complexity": complexity,
+                "project_type": project_type,
+                "actual_cost": cost_num,
+            }
+        )
+
+    if not rows:
+        raise ValueError(
+            "Uploaded CSV mein valid 'effort_hours' aur 'actual_cost' (ya 'cost_pkr') columns/rows nahi mile."
+        )
+
+    return pd.DataFrame(rows)
+
+
+def _execute_cost_training_and_log(
+    *,
+    db: Session,
+    df: pd.DataFrame,
+    dataset_source: str,
+) -> dict[str, Any]:
+    try:
+        result = train_cost_model(df=df)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+
+    try:
+        db.execute(
+            text(
+                """
+                INSERT INTO model_training_runs (
+                    model_name, model_type, status, trained_at, dataset_rows, training_rows, testing_rows,
+                    dataset_source, artifact_path
+                )
+                VALUES (
+                    :model_name, :model_type, :status, NOW(), :dataset_rows, :training_rows, :testing_rows,
+                    :dataset_source, :artifact_path
+                )
+                """
+            ),
+            {
+                "model_name": "Cost Estimation Model (Ridge)",
+                "model_type": "cost_estimator",
+                "status": "completed",
+                "dataset_rows": len(df),
+                "training_rows": len(df),
+                "testing_rows": 0,
+                "dataset_source": dataset_source,
+                "artifact_path": result.get("artifact_path") if isinstance(result, dict) else None,
+            },
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+
+    return result if isinstance(result, dict) else {"result": result}
+
+
 @router.post("/cost/train")
 def train_cost_endpoint(
+    db: Session = Depends(get_db),
     current_admin: User = Depends(require_admin),
 ) -> dict:
-    return train_cost_model()
+    rows = db.execute(
+        text(
+            """
+            SELECT effort_hours, complexity, project_type, actual_cost_pkr AS actual_cost
+            FROM cost_training_records
+            WHERE actual_cost_pkr > 0
+            ORDER BY id ASC
+            """
+        )
+    ).mappings().all()
+
+    if not rows:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No historical cost records found in cost_training_records.",
+        )
+
+    df = pd.DataFrame([dict(r) for r in rows])
+    dataset_source = "cost_training_records:risk_training_records_usd_fx"
+    result = _execute_cost_training_and_log(
+        db=db,
+        df=df,
+        dataset_source=dataset_source,
+    )
+
+    return {
+        "status": "trained",
+        "source": "cost_training_records",
+        "dataset_source": dataset_source,
+        "records_loaded": len(df),
+        "training_result": result,
+    }
+
+
+@router.post("/cost/train-upload")
+async def train_cost_upload_endpoint(
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(require_admin),
+) -> dict:
+    filename = (file.filename or "cost_dataset.csv").strip()
+    if not filename.lower().endswith(".csv"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cost model training ke liye sirf .csv file allowed hai.",
+        )
+
+    raw_bytes = await file.read()
+    try:
+        df = _parse_cost_csv_dataframe(raw_bytes)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(exc),
+        ) from exc
+
+    dataset_source = f"upload:{filename}"
+    result = _execute_cost_training_and_log(
+        db=db,
+        df=df,
+        dataset_source=dataset_source,
+    )
+
+    return {
+        "status": "trained",
+        "source": "uploaded_csv",
+        "dataset_source": dataset_source,
+        "records_loaded": len(df),
+        "training_result": result,
+    }
 
 
 @router.post("/estimate-cost")

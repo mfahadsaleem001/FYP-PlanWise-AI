@@ -8,6 +8,7 @@
   margin: 0 auto;
   padding: 2px 2px 25px;
   color: #2c1b1b;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ============================================================
@@ -83,7 +84,6 @@
   transform: translateY(-1px);
 }
 
-/* Dedicated status banner (prevents header layout shift) */
 .admin-models-notice-banner {
   display: flex;
   align-items: center;
@@ -97,6 +97,7 @@
   color: #387654;
   font-size: 11px;
   font-weight: 650;
+  animation: adminModelsFadeSlideIn 0.24s ease both;
 }
 
 .admin-models-notice-banner > div {
@@ -151,6 +152,7 @@
   border-radius: 9px;
   background: #ffffff;
   box-shadow: 0 3px 12px rgba(44, 27, 27, 0.035);
+  animation: adminModelsFadeSlideIn 0.3s ease both;
   transition:
     transform 0.25s ease,
     box-shadow 0.25s ease,
@@ -243,7 +245,7 @@
 }
 
 /* ============================================================
-   SECTION HEADINGS
+   SECTION HEADINGS & SYSTEM HEALTH
    ============================================================ */
 
 .admin-models-section-heading {
@@ -279,6 +281,7 @@
   color: #387654;
   font-size: 10px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .admin-models-health-dot {
@@ -286,11 +289,8 @@
   height: 7px;
   border-radius: 50%;
   background: #4d966a;
+  animation: adminModelsPulse 2.4s ease-in-out infinite;
 }
-
-/* ============================================================
-   SYSTEM HEALTH
-   ============================================================ */
 
 .admin-models-health {
   margin-bottom: 25px;
@@ -386,7 +386,7 @@
   height: 100%;
   border-radius: inherit;
   background: #711d3c;
-  transition: width 0.6s ease;
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .admin-model-progress.neutral span,
@@ -400,7 +400,7 @@
 }
 
 /* ============================================================
-   PERFORMANCE CHARTS
+   CHARTS, BASELINE COMPARISON & TELEMETRY TREND
    ============================================================ */
 
 .admin-models-chart-grid {
@@ -411,12 +411,20 @@
 }
 
 .admin-models-chart-card {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 18px;
   border: 1px solid #e2d7ca;
   border-radius: 9px;
   background: #ffffff;
   box-shadow: 0 3px 12px rgba(44, 27, 27, 0.03);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.admin-models-chart-card:hover {
+  border-color: #d8c4c9;
+  box-shadow: 0 8px 22px rgba(44, 27, 27, 0.06);
 }
 
 .admin-models-chart-heading {
@@ -424,7 +432,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 22px;
+  margin-bottom: 20px;
 }
 
 .admin-models-chart-heading h3 {
@@ -449,12 +457,12 @@
 .admin-models-bar-chart {
   display: flex;
   flex-direction: column;
-  gap: 19px;
+  gap: 18px;
 }
 
 .admin-models-bar-row {
   display: grid;
-  grid-template-columns: minmax(95px, 1.1fr) minmax(60px, 1fr) 48px;
+  grid-template-columns: minmax(95px, 1.1fr) minmax(60px, 1fr) 76px;
   align-items: center;
   gap: 10px;
 }
@@ -469,9 +477,10 @@
 }
 
 .admin-models-bar-track {
+  position: relative;
   width: 100%;
   height: 7px;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 20px;
   background: #eee5dc;
 }
@@ -481,7 +490,27 @@
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, #711d3c, #b18a52);
-  transition: width 0.5s ease;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.admin-models-bar-track > i {
+  position: absolute;
+  z-index: 1;
+  top: -3px;
+  left: 0;
+  width: 1.5px;
+  height: 13px;
+  border-radius: 2px;
+  background: #6f5d5d;
+  opacity: 0.72;
+}
+
+.admin-models-bar-track.is-nonpositive {
+  background: #f6e9e7;
+}
+
+.admin-models-bar-track.is-nonpositive > span {
+  background: transparent;
 }
 
 .admin-models-bar-row > strong {
@@ -492,13 +521,17 @@
   white-space: nowrap;
 }
 
+.admin-models-bar-row > strong.is-negative-score {
+  color: #a54c3e;
+}
+
 .admin-models-chart-total {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 21px;
-  padding-top: 13px;
+  margin-top: auto;
+  padding-top: 14px;
   border-top: 1px solid #eee5dc;
 }
 
@@ -512,8 +545,241 @@
   font-size: 13px;
 }
 
+.admin-models-error-comparison {
+  display: grid;
+  gap: 16px;
+  padding: 4px 0;
+}
+
+.admin-models-error-row {
+  display: grid;
+  grid-template-columns: 104px minmax(60px, 1fr) 74px;
+  align-items: center;
+  gap: 10px;
+  color: #6f5d5d;
+  font-size: 11px;
+}
+
+.admin-models-error-row strong {
+  color: #2c1b1b;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.admin-models-trend-chart,
+.admin-models-trend-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #eee5dc;
+  border-radius: 8px;
+  background: #fcfaf7;
+}
+
+.admin-models-trend-chart svg,
+.admin-models-trend-empty svg {
+  display: block;
+  width: 100%;
+  height: 118px;
+  overflow: visible;
+}
+
+.admin-models-trend-chart line,
+.admin-models-trend-empty line {
+  stroke: #b9aaa0;
+  stroke-width: 0.7;
+  stroke-dasharray: 3 3;
+}
+
+.admin-models-trend-chart polyline {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.admin-models-trend-chart .latency-line {
+  stroke: #711d3c;
+}
+
+.admin-models-trend-chart .error-line {
+  stroke: #b18a52;
+  stroke-dasharray: 3 2;
+}
+
+.admin-models-trend-chart > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  color: #6f5d5d;
+  font-size: 10px;
+}
+
+.admin-models-trend-chart > div span:first-child::before,
+.admin-models-trend-chart > div span:nth-child(2)::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  content: "";
+  background: #711d3c;
+}
+
+.admin-models-trend-chart > div span:nth-child(2)::before {
+  background: #b18a52;
+}
+
+.admin-models-trend-chart small {
+  flex-basis: 100%;
+  color: #8d7b7b;
+}
+
+.admin-models-trend-empty {
+  align-items: center;
+  justify-content: center;
+  color: #8d7b7b;
+  font-size: 11px;
+  text-align: center;
+}
+
+.admin-models-empty {
+  margin: 0;
+  padding: 22px 12px;
+  border: 1px dashed #d8c8b9;
+  border-radius: 7px;
+  background: #fcfaf7;
+  color: #8d7b7b;
+  font-size: 11px;
+  text-align: center;
+}
+
 /* ============================================================
-   INVENTORY CONTROLS (SINGLE ROW)
+   TRAINING RUN AUDIT STRIP
+   ============================================================ */
+
+.admin-models-run-history {
+  margin-top: 18px;
+}
+
+.admin-models-run-history > .admin-models-section-heading > span {
+  color: #8d7b7b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-models-run-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+  gap: 10px;
+}
+
+.admin-models-run-card {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e2d7ca;
+  border-left: 3px solid #b18a52;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(44, 27, 27, 0.025);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-models-run-card:hover {
+  transform: translateY(-2px);
+  border-color: #d8c4c9;
+}
+
+.admin-models-run-card.status-completed {
+  border-left-color: #387654;
+}
+
+.admin-models-run-card.status-failed {
+  border-left-color: #a54c3e;
+  background: #fdf7f6;
+}
+
+.admin-models-run-card > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-models-run-card > div:first-child strong {
+  color: #2c1b1b;
+  font-size: 11px;
+}
+
+.admin-models-run-card p {
+  margin: 7px 0;
+  color: #5e5050;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.admin-models-run-card small {
+  color: #8d7b7b;
+  font-size: 10px;
+}
+
+.admin-models-run-status {
+  padding: 3px 7px;
+  border-radius: 12px;
+  background: #f5eddd;
+  color: #80642f;
+  font-size: 9px;
+  font-weight: 750;
+  text-transform: capitalize;
+}
+
+.admin-models-run-status.completed {
+  background: #e9f3ed;
+  color: #387654;
+}
+
+.admin-models-run-status.failed {
+  background: #f8e8e5;
+  color: #a54c3e;
+}
+
+.admin-models-run-status.running {
+  background: #f0e5e9;
+  color: #711d3c;
+}
+
+.admin-models-run-values {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px solid #eee5dc;
+  color: #6f5d5d;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.admin-models-run-card details {
+  margin-top: 8px;
+  color: #a54c3e;
+  font-size: 10px;
+}
+
+.admin-models-run-card details summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.admin-models-run-card details p {
+  color: #8b4038;
+  line-height: 1.45;
+}
+
+/* ============================================================
+   INVENTORY CONTROLS & TABLE
    ============================================================ */
 
 .admin-models-table-section {
@@ -540,15 +806,11 @@
   border-radius: 7px;
   background: #ffffff;
   color: #8d7b7b;
-  outline: none;
-  box-shadow: none;
   transition: border-color 0.2s ease;
 }
 
 .admin-models-search-box:focus-within {
   border-color: #711d3c;
-  outline: none;
-  box-shadow: none;
 }
 
 .admin-models-search-box > svg {
@@ -561,18 +823,11 @@
   min-width: 0;
   border: none;
   outline: none;
-  box-shadow: none;
   background: transparent;
   color: #2c1b1b;
   font-family: inherit;
   font-size: 11px;
   font-weight: 600;
-}
-
-.admin-models-search-box input:focus,
-.admin-models-search-box input:focus-visible {
-  outline: none;
-  box-shadow: none;
 }
 
 .admin-models-search-box input::placeholder {
@@ -593,11 +848,8 @@
   font-weight: 700;
   white-space: nowrap;
   outline: none;
-  box-shadow: none;
   cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    color 0.2s ease;
+  transition: border-color 0.2s ease, color 0.2s ease;
 }
 
 .admin-models-status-select:hover {
@@ -605,11 +857,8 @@
   color: #2c1b1b;
 }
 
-.admin-models-status-select:focus,
-.admin-models-status-select:focus-visible {
+.admin-models-status-select:focus {
   border-color: #711d3c;
-  outline: none;
-  box-shadow: none;
 }
 
 .admin-models-export-btn,
@@ -657,9 +906,6 @@
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-  letter-spacing: inherit;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -711,10 +957,6 @@
 .admin-models-selection-info button:hover {
   text-decoration: underline;
 }
-
-/* ============================================================
-   MODEL TABLE
-   ============================================================ */
 
 .admin-models-table-wrapper {
   width: 100%;
@@ -794,10 +1036,6 @@
   opacity: 0.45;
 }
 
-/* ============================================================
-   MODEL NAME & BADGES
-   ============================================================ */
-
 .admin-model-name {
   display: flex;
   align-items: center;
@@ -816,9 +1054,7 @@
   border-radius: 7px;
   background: #f5ecef;
   color: #711d3c;
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
 
 .admin-models-table tbody tr:hover .admin-model-name-icon {
@@ -871,29 +1107,7 @@
   font-weight: 650;
 }
 
-.admin-model-drift {
-  display: inline-flex;
-  padding: 5px 8px;
-  border-radius: 5px;
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.admin-model-drift.stable {
-  background: #eaf4ee;
-  color: #397555;
-}
-
-.admin-model-drift.minor-drift {
-  background: #f6efdf;
-  color: #8a6a35;
-}
-
-.admin-model-drift.detected {
-  background: #f8e8e5;
-  color: #a14c40;
-}
-
+.admin-model-drift,
 .admin-model-status {
   display: inline-flex;
   align-items: center;
@@ -905,16 +1119,19 @@
   white-space: nowrap;
 }
 
+.admin-model-drift.stable,
 .admin-model-status.healthy {
   background: #eaf4ee;
   color: #397555;
 }
 
+.admin-model-drift.minor-drift,
 .admin-model-status.monitoring {
   background: #f6efdf;
   color: #8a6a35;
 }
 
+.admin-model-drift.detected,
 .admin-model-status.needs-review {
   background: #f8e8e5;
   color: #a14c40;
@@ -1028,7 +1245,7 @@
 }
 
 /* ============================================================
-   MODALS, VERSION HISTORY & COMPARISON
+   MODALS, RISK PANEL, LOGS & COMPARISON
    ============================================================ */
 
 .admin-models-modal-overlay {
@@ -1105,35 +1322,13 @@
   transform: rotate(3deg);
 }
 
-.admin-models-modal-close:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
 .admin-models-modal-body {
   min-height: 0;
   max-height: calc(90vh - 150px);
   overflow-y: auto;
   padding: 20px 22px;
-  scrollbar-width: thin !important;
-  scrollbar-color: #e9e1d8 transparent !important;
-}
-
-.admin-models-modal-body::-webkit-scrollbar {
-  display: block !important;
-  width: 6px !important;
-}
-
-.admin-models-modal-body::-webkit-scrollbar-track {
-  background: transparent !important;
-}
-
-.admin-models-modal-body::-webkit-scrollbar-thumb {
-  background: #e9e1d8 !important;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background-clip: content-box;
+  scrollbar-width: thin;
+  scrollbar-color: #e9e1d8 transparent;
 }
 
 .admin-model-detail-description {
@@ -1175,11 +1370,6 @@
   min-height: 72px;
   padding: 13px;
   background: #ffffff;
-  transition: background 0.2s ease;
-}
-
-.admin-model-detail-grid > div:hover {
-  background: #fdfaf7;
 }
 
 .admin-model-detail-grid span,
@@ -1211,10 +1401,7 @@
   background: #fcfaf7;
 }
 
-.admin-model-detail-status > span {
-  margin: 0;
-}
-
+.admin-risk-panel,
 .admin-models-version-history {
   margin-top: 16px;
   padding: 15px;
@@ -1223,6 +1410,16 @@
   background: #fdfbf8;
 }
 
+.admin-risk-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.admin-risk-panel-head h3,
 .admin-models-version-history h3 {
   margin: 0;
   color: #2c1b1b;
@@ -1230,11 +1427,113 @@
   font-weight: 750;
 }
 
+.admin-risk-panel-head p,
 .admin-models-version-history > div:first-child > p {
-  margin: 5px 0 14px;
+  margin: 4px 0 0;
   color: #8d7b7b;
   font-size: 10px;
-  line-height: 1.5;
+}
+
+.admin-risk-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #711d3c;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.admin-risk-toggle input[type="checkbox"] {
+  accent-color: #711d3c;
+  cursor: pointer;
+}
+
+.admin-risk-weights,
+.admin-risk-alerts,
+.admin-models-logs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-risk-alerts {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e9dfd6;
+}
+
+.admin-risk-weight-row,
+.admin-risk-alert-row,
+.admin-models-log-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid #e8ded4;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 10px;
+}
+
+.admin-risk-weight-row strong,
+.admin-risk-alert-row strong,
+.admin-models-log-row strong {
+  display: block;
+  color: #2c1b1b;
+}
+
+.admin-risk-weight-row span,
+.admin-risk-alert-row span,
+.admin-models-log-row span {
+  color: #8d7b7b;
+  font-size: 9px;
+}
+
+.admin-risk-weight-pill {
+  flex-shrink: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f0e5e9;
+  color: #711d3c;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.admin-risk-alert-meta {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.admin-risk-alert-meta small {
+  display: block;
+  margin-top: 3px;
+  color: #8d7b7b;
+  font-size: 9px;
+}
+
+.admin-risk-badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.admin-risk-badge.high {
+  background: #f8e8e5;
+  color: #a14c40;
+}
+
+.admin-risk-badge.medium {
+  background: #f6efdf;
+  color: #8a6a35;
+}
+
+.admin-risk-badge.low {
+  background: #eaf4ee;
+  color: #397555;
 }
 
 .admin-models-version-entry {
@@ -1260,22 +1559,10 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 0;
   flex: 1;
 }
 
-.admin-models-version-entry > div > strong {
-  color: #2c1b1b;
-  font-size: 11px;
-}
-
-.admin-models-version-entry > div > span {
-  color: #8d7b7b;
-  font-size: 9px;
-}
-
 .admin-models-version-current {
-  flex-shrink: 0;
   padding: 5px 7px;
   border-radius: 5px;
   background: #eaf4ee;
@@ -1296,36 +1583,17 @@
   color: #a14c40;
 }
 
-.admin-model-review-warning svg {
-  flex-shrink: 0;
-  margin-top: 1px;
-}
-
-.admin-model-review-warning strong {
-  display: block;
-  margin-bottom: 3px;
-  color: #874137;
-  font-size: 10px;
-}
-
-.admin-model-review-warning p {
-  margin: 0;
-  color: #8d5b54;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
 .admin-model-retraining-message {
   display: flex;
   align-items: center;
   gap: 0.65rem;
   margin-top: 1.25rem;
   padding: 0.85rem 1rem;
-  color: var(--color-success, #3f7658);
+  color: #3f7658;
   background: rgba(63, 118, 88, 0.08);
   border: 1px solid rgba(63, 118, 88, 0.2);
   border-radius: 7px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1335,13 +1603,9 @@
   justify-content: space-between;
   flex-shrink: 0;
   gap: 16px;
-  width: 100%;
-  margin-top: auto;
   padding: 14px 22px 20px;
   border-top: 1px solid #e9dfd6;
   background: #fcfaf7;
-  position: relative;
-  z-index: 2;
 }
 
 .admin-models-modal-secondary,
@@ -1364,20 +1628,12 @@
 }
 
 .admin-models-modal-footer .admin-models-modal-secondary {
-  margin-right: auto;
   background: #711d3c;
   color: #ffffff;
   border: 1px solid #711d3c;
 }
 
-.admin-models-modal-footer .admin-models-modal-secondary:hover:not(:disabled) {
-  background: #58142d;
-  border-color: #58142d;
-  transform: translateY(-1px);
-}
-
 .admin-models-modal-footer .admin-models-modal-primary {
-  margin-left: auto;
   background: transparent;
   color: #711d3c;
   border: 1px solid #711d3c;
@@ -1386,8 +1642,6 @@
 .admin-models-modal-footer .admin-models-modal-primary:hover:not(:disabled) {
   background: #711d3c;
   color: #ffffff;
-  border-color: #711d3c;
-  transform: translateY(-1px);
 }
 
 .admin-models-modal-footer button:disabled,
@@ -1395,14 +1649,12 @@
 .admin-models-export-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-  transform: none;
 }
 
 .admin-models-refresh-spin {
   animation: adminModelsSpin 0.8s linear infinite;
 }
 
-/* Confirmation Dialog */
 .admin-models-confirm-overlay {
   z-index: 1010;
 }
@@ -1429,133 +1681,14 @@
   color: #711d3c;
 }
 
-.admin-models-confirm-dialog h2 {
-  margin: 0;
-  color: #2c1b1b;
-  font-size: 18px;
-  font-weight: 750;
-}
-
-.admin-models-confirm-dialog > p {
-  margin: 10px 0 22px;
-  color: #766565;
-  font-size: 11px;
-  line-height: 1.7;
-}
-
-.admin-models-confirm-dialog > p strong {
-  color: #2c1b1b;
-}
-
 .admin-models-confirm-actions {
   display: flex;
   justify-content: flex-end;
-  flex-wrap: wrap;
   gap: 9px;
 }
 
-.admin-models-confirm-actions .admin-models-modal-secondary {
-  border: 1px solid #d8ccc2;
-  background: #ffffff;
-  color: #655656;
-}
-
-.admin-models-confirm-actions .admin-models-modal-primary {
-  border: 1px solid #711d3c;
-  background: #711d3c;
-  color: #ffffff;
-}
-
-/* Comparison Modal */
 .admin-models-comparison-modal {
   width: min(1000px, 100%);
-}
-
-.admin-models-comparison-table-wrapper {
-  width: 100%;
-  overflow-x: auto;
-  border: 1px solid #e5dbd2;
-  border-radius: 7px;
-}
-
-.admin-models-comparison-table {
-  width: 100%;
-  min-width: 540px;
-  border-collapse: collapse;
-}
-
-.admin-models-comparison-table th,
-.admin-models-comparison-table td {
-  padding: 12px;
-  border-bottom: 1px solid #eee5dc;
-  text-align: left;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.admin-models-comparison-table th {
-  background: #fbf8f4;
-  color: #711d3c;
-  font-weight: 750;
-}
-
-.admin-models-comparison-table th:first-child {
-  min-width: 115px;
-}
-
-.admin-models-comparison-table td {
-  color: #655656;
-}
-
-.admin-models-comparison-table td:first-child {
-  background: #fdfbf8;
-  color: #806f6f;
-  font-weight: 700;
-}
-
-.admin-models-comparison-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.admin-models-comparison-table tbody tr:hover td {
-  background: #fcf7f9;
-}
-
-.admin-models-comparison-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 11px;
-  border: 1px solid #e7d9bd;
-  border-radius: 6px;
-  background: #fcf8ef;
-  color: #806e5b;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-.admin-models-comparison-note svg {
-  flex-shrink: 0;
-  margin-top: 1px;
-  color: #92703c;
-}
-
-/* ============================================================
-   KEYBOARD ACCESSIBILITY
-   ============================================================ */
-
-.admin-models button:focus-visible,
-.admin-models-modal button:focus-visible,
-.admin-models-confirm-dialog button:focus-visible {
-  outline: 2px solid #b18a52;
-  outline-offset: 3px;
-}
-
-.admin-models-search-box input:focus-visible,
-.admin-models-status-select:focus-visible {
-  outline: none;
-  box-shadow: none;
 }
 
 /* ============================================================
@@ -1576,38 +1709,13 @@
 :root[data-theme="dark"] .admin-models-modal-header h2,
 :root[data-theme="dark"] .admin-models-chart-heading h3,
 :root[data-theme="dark"] .admin-models-bar-row > strong,
-:root[data-theme="dark"] .admin-models-empty-state > strong,
-:root[data-theme="dark"] .admin-models-version-history h3,
-:root[data-theme="dark"] .admin-models-version-entry > div > strong,
-:root[data-theme="dark"] .admin-models-confirm-dialog h2,
-:root[data-theme="dark"] .admin-models-confirm-dialog > p strong {
+:root[data-theme="dark"] .admin-models-error-row > strong,
+:root[data-theme="dark"] .admin-models-run-card > div:first-child strong,
+:root[data-theme="dark"] .admin-risk-panel-head h3,
+:root[data-theme="dark"] .admin-risk-weight-row strong,
+:root[data-theme="dark"] .admin-risk-alert-row strong,
+:root[data-theme="dark"] .admin-models-log-row strong {
   color: #f2e9df;
-}
-
-:root[data-theme="dark"] .admin-models-header p,
-:root[data-theme="dark"] .admin-models-summary-card span,
-:root[data-theme="dark"] .admin-model-health-top span,
-:root[data-theme="dark"] .admin-models-section-heading > div > p,
-:root[data-theme="dark"] .admin-models-chart-heading p,
-:root[data-theme="dark"] .admin-models-bar-row > span,
-:root[data-theme="dark"] .admin-models-chart-total span,
-:root[data-theme="dark"] .admin-models-pagination > span,
-:root[data-theme="dark"] .admin-models-pagination > div > span,
-:root[data-theme="dark"] .admin-models-empty-state > p,
-:root[data-theme="dark"] .admin-models-version-history > div:first-child > p,
-:root[data-theme="dark"] .admin-models-version-entry > div > span,
-:root[data-theme="dark"] .admin-models-confirm-dialog > p {
-  color: #b7a9a1;
-}
-
-:root[data-theme="dark"] .admin-models-notice-banner {
-  border-color: #3d5747;
-  background: #26362d;
-  color: #88bc9b;
-}
-
-:root[data-theme="dark"] .admin-models-notice-banner > button:hover {
-  background: rgba(136, 188, 155, 0.14);
 }
 
 :root[data-theme="dark"] .admin-models-summary-card,
@@ -1616,50 +1724,34 @@
 :root[data-theme="dark"] .admin-models-modal,
 :root[data-theme="dark"] .admin-model-detail-grid > div,
 :root[data-theme="dark"] .admin-models-chart-card,
+:root[data-theme="dark"] .admin-models-run-card,
 :root[data-theme="dark"] .admin-models-confirm-dialog {
   border-color: #493839;
   background: #2d2222;
 }
 
-:root[data-theme="dark"] .admin-models-search-box,
-:root[data-theme="dark"] .admin-models-status-select {
-  border-color: #544344;
+:root[data-theme="dark"] .admin-models-trend-chart,
+:root[data-theme="dark"] .admin-models-trend-empty,
+:root[data-theme="dark"] .admin-models-empty,
+:root[data-theme="dark"] .admin-risk-panel,
+:root[data-theme="dark"] .admin-models-version-history,
+:root[data-theme="dark"] .admin-risk-weight-row,
+:root[data-theme="dark"] .admin-risk-alert-row,
+:root[data-theme="dark"] .admin-models-log-row {
+  border-color: #493839;
   background: #352929;
-  color: #f2e9df;
-  outline: none;
-  box-shadow: none;
 }
 
-:root[data-theme="dark"] .admin-models-search-box input {
-  color: #f2e9df;
-}
-
-:root[data-theme="dark"] .admin-models-search-box input::placeholder {
-  color: #a89992;
-}
-
-:root[data-theme="dark"] .admin-models-summary-icon.total,
-:root[data-theme="dark"] .admin-model-name-icon,
-:root[data-theme="dark"] .admin-models-confirm-icon {
-  background: #432832;
-  color: #d99caf;
-}
-
-:root[data-theme="dark"] .admin-models-summary-icon.healthy {
-  background: #263a2e;
-  color: #82ba96;
-}
-
-:root[data-theme="dark"] .admin-models-summary-icon.monitoring {
-  background: #413724;
-  color: #d1ae70;
-}
-
-:root[data-theme="dark"] .admin-models-summary-icon.review {
+:root[data-theme="dark"] .admin-models-bar-track.is-nonpositive {
   background: #442b29;
-  color: #d58b80;
 }
 
+:root[data-theme="dark"] .admin-models-bar-track > i {
+  background: #d8c9bf;
+}
+
+:root[data-theme="dark"] .admin-models-search-box,
+:root[data-theme="dark"] .admin-models-status-select,
 :root[data-theme="dark"] .admin-models-refresh-btn,
 :root[data-theme="dark"] .admin-model-view-btn,
 :root[data-theme="dark"] .admin-models-modal-close,
@@ -1667,18 +1759,8 @@
 :root[data-theme="dark"] .admin-models-compare-btn,
 :root[data-theme="dark"] .admin-models-pagination button {
   border-color: #544344;
-  background: #2d2222;
-  color: #d8c9bf;
-}
-
-:root[data-theme="dark"] .admin-models-refresh-btn:hover:not(:disabled),
-:root[data-theme="dark"] .admin-model-view-btn:hover,
-:root[data-theme="dark"] .admin-models-export-btn:hover:not(:disabled),
-:root[data-theme="dark"] .admin-models-compare-btn:hover:not(:disabled),
-:root[data-theme="dark"] .admin-models-pagination button:hover:not(:disabled) {
-  border-color: #a64d6c;
-  background: #711d3c;
-  color: #ffffff;
+  background: #352929;
+  color: #f2e9df;
 }
 
 :root[data-theme="dark"] .admin-models-table th {
@@ -1696,158 +1778,76 @@
   background: #352929;
 }
 
-:root[data-theme="dark"] .admin-model-type {
-  border-color: #514344;
-  background: #362b2b;
-  color: #c2b4ad;
-}
-
-:root[data-theme="dark"] .admin-model-latency {
-  color: #c1b2ab;
-}
-
-:root[data-theme="dark"] .admin-model-progress,
-:root[data-theme="dark"] .admin-model-health-progress,
-:root[data-theme="dark"] .admin-models-bar-track {
-  background: #493c3c;
-}
-
-:root[data-theme="dark"] .admin-models-health-status {
-  border-color: #3d5747;
-  background: #26362d;
-  color: #88bc9b;
-}
-
 :root[data-theme="dark"] .admin-models-modal-header,
 :root[data-theme="dark"] .admin-models-modal-footer,
 :root[data-theme="dark"] .admin-models-chart-total,
-:root[data-theme="dark"] .admin-models-comparison-table th,
-:root[data-theme="dark"] .admin-models-comparison-table td,
-:root[data-theme="dark"] .admin-models-version-history,
-:root[data-theme="dark"] .admin-models-version-entry {
+:root[data-theme="dark"] .admin-models-run-values,
+:root[data-theme="dark"] .admin-risk-alerts {
   border-color: #493839;
-}
-
-:root[data-theme="dark"] .admin-models-modal-header,
-:root[data-theme="dark"] .admin-models-modal-footer {
   background: #302525;
 }
 
-:root[data-theme="dark"] .admin-models-chart-total strong {
-  color: #d99caf;
-}
-
-:root[data-theme="dark"] .admin-models-modal-header p,
-:root[data-theme="dark"] .admin-models-modal-close,
-:root[data-theme="dark"] .admin-model-detail-grid span,
-:root[data-theme="dark"] .admin-model-detail-status > span {
-  color: #aa9992;
-}
-
-:root[data-theme="dark"] .admin-model-detail-description,
-:root[data-theme="dark"] .admin-model-detail-status,
-:root[data-theme="dark"] .admin-models-version-history {
-  border-color: #493b3b;
-  background: #352929;
-}
-
-:root[data-theme="dark"] .admin-model-detail-description p {
-  color: #c0b1aa;
-}
-
-:root[data-theme="dark"] .admin-model-detail-grid {
-  border-color: #493839;
-  background: #493839;
-}
-
-:root[data-theme="dark"] .admin-models-version-entry {
-  background: #2d2222;
-}
-
-:root[data-theme="dark"] .admin-model-review-warning {
-  border-color: #60403b;
-  background: #3b2927;
-}
-
-:root[data-theme="dark"] .admin-model-review-warning strong {
-  color: #df9b90;
-}
-
-:root[data-theme="dark"] .admin-model-review-warning p {
-  color: #c29b94;
-}
-
-:root[data-theme="dark"] .admin-models-selection-info {
-  border-color: #60404d;
-  background: #35252b;
-}
-
-:root[data-theme="dark"] .admin-models-selection-info > span,
-:root[data-theme="dark"] .admin-models-selection-info button {
-  color: #e0a9bc;
-}
-
-:root[data-theme="dark"] .admin-models-comparison-table-wrapper {
-  border-color: #493839;
-}
-
-:root[data-theme="dark"] .admin-models-comparison-table th {
-  background: #352929;
-  color: #d99caf;
-}
-
-:root[data-theme="dark"] .admin-models-comparison-table td {
-  color: #c0b1aa;
-}
-
-:root[data-theme="dark"] .admin-models-comparison-table td:first-child {
-  background: #352929;
-  color: #d8c9bf;
-}
-
-:root[data-theme="dark"] .admin-models-comparison-table tbody tr:hover td {
-  background: #3a292f;
-}
-
-:root[data-theme="dark"] .admin-models-comparison-note {
-  border-color: #5b4b32;
-  background: #342d21;
-  color: #d0b98e;
-}
-
 /* ============================================================
-   ANIMATIONS
+   ANIMATIONS & REDUCED MOTION
    ============================================================ */
 
 @keyframes adminModelsSpin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 @keyframes adminModelsOverlayIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes adminModelsModalIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes adminModelsFadeSlideIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes adminModelsPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.25); opacity: 0.65; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-models-summary-card,
+  .admin-model-health-card,
+  .admin-models-chart-card,
+  .admin-models-run-card,
+  .admin-model-view-btn,
+  .admin-models-refresh-btn,
+  .admin-models-export-btn,
+  .admin-models-compare-btn,
+  .admin-models-modal-close,
+  .admin-models-modal-secondary,
+  .admin-models-modal-primary,
+  .admin-model-name-icon,
+  .admin-models-bar-track > span,
+  .admin-model-progress span {
+    transition: none;
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+  .admin-models-summary-card::before,
+  .admin-model-health-card::before,
+  .admin-models-table tbody tr td:first-child::before {
+    transition: none;
+  }
+
+  .admin-models-modal-overlay,
+  .admin-models-modal,
+  .admin-models-confirm-dialog,
+  .admin-models-notice-banner,
+  .admin-models-summary-card,
+  .admin-models-health-dot,
+  .admin-models-refresh-spin {
+    animation: none;
   }
 }
 
@@ -1866,7 +1866,6 @@
   .admin-models-chart-grid {
     grid-template-columns: 1fr;
   }
-
   .admin-models-search-box {
     width: 240px;
   }
@@ -1877,31 +1876,17 @@
     align-items: flex-start;
     flex-direction: column;
   }
-
   .admin-models-header-actions {
     width: 100%;
   }
-
   .admin-models-refresh-btn,
   .admin-models-header-actions .admin-models-export-btn {
     flex: 1;
   }
-
   .admin-models-summary,
-  .admin-models-health-grid {
-    grid-template-columns: 1fr;
-  }
-
+  .admin-models-health-grid,
   .admin-model-detail-grid {
     grid-template-columns: 1fr;
-  }
-
-  .admin-models-modal-overlay {
-    padding: 12px;
-  }
-
-  .admin-models-modal {
-    max-height: 94vh;
   }
 }
 
@@ -1911,448 +1896,475 @@
     justify-content: flex-start;
     width: 100%;
   }
-
   .admin-models-search-box,
   .admin-models-status-select {
     width: 100%;
   }
-
-  .admin-models-section-heading {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
+  .admin-models-section-heading,
   .admin-models-pagination {
     align-items: flex-start;
     flex-direction: column;
   }
-
-  .admin-models-chart-card {
-    padding: 14px;
-  }
-
-  .admin-models-bar-row {
-    grid-template-columns: minmax(75px, 1fr) minmax(50px, 1fr) 44px;
+  .admin-models-bar-row,
+  .admin-models-error-row {
+    grid-template-columns: minmax(82px, 1fr) minmax(55px, 1fr) 68px;
     gap: 7px;
   }
-
-  .admin-models-confirm-dialog {
-    padding: 20px;
+  .admin-models-run-strip {
+    grid-template-columns: 1fr;
   }
 }
 
-@media (max-width: 520px) {
-  .admin-models-header h1 {
-    font-size: 23px;
-  }
-
-  .admin-models-summary-card {
-    min-height: 85px;
-    padding: 14px;
-  }
-
-  .admin-models-health-card {
-    padding: 14px;
-  }
-
-  .admin-models-modal-header,
-  .admin-models-modal-body,
-  .admin-models-modal-footer {
-    padding-left: 15px;
-    padding-right: 15px;
-  }
-
-  .admin-models-modal-footer {
-    gap: 12px;
-    flex-direction: column-reverse;
-  }
-
-  .admin-models-modal-footer button,
-  .admin-models-modal-secondary,
-  .admin-models-modal-primary {
-    width: 100%;
-    flex: 1;
-    justify-content: center;
-  }
+/* Macro F1 & compact metric alignment in inventory/comparison tables */
+.admin-models-table th,
+.admin-models-table td {
+  vertical-align: middle;
 }
 
-@media (max-width: 420px) {
-  .admin-models-bar-row > span,
-  .admin-models-bar-row > strong {
-    font-size: 9px;
-  }
-
-  .admin-models-inventory-actions > button {
-    flex: 1;
-  }
-
-  .admin-models-selection-info {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .admin-models-version-entry {
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  .admin-models-version-entry > div {
-    flex-basis: calc(100% - 25px);
-  }
-}
-
-/* ============================================================
-   REDUCED MOTION
-   ============================================================ */
-
-@media (prefers-reduced-motion: reduce) {
-  .admin-models-summary-card,
-  .admin-model-health-card,
-  .admin-model-view-btn,
-  .admin-models-refresh-btn,
-  .admin-models-export-btn,
-  .admin-models-compare-btn,
-  .admin-models-modal-close,
-  .admin-models-modal-secondary,
-  .admin-models-modal-primary,
-  .admin-model-name-icon,
-  .admin-models-bar-track > span {
-    transition: none;
-  }
-
-  .admin-models-summary-card::before,
-  .admin-model-health-card::before,
-  .admin-models-table tbody tr td:first-child::before {
-    transition: none;
-  }
-
-  .admin-models-modal-overlay,
-  .admin-models-modal,
-  .admin-models-refresh-spin {
-    animation: none;
-  }
-}
-
-.admin-risk-panel {
-  margin-top: 16px;
-  padding: 15px;
-  border: 1px solid #e5dbd2;
-  border-radius: 7px;
-  background: #fdfbf8;
-}
-
-.admin-risk-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.admin-risk-panel-head h3 {
-  margin: 0;
-  color: #2c1b1b;
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.admin-risk-panel-head p {
-  margin: 4px 0 0;
-  color: #8d7b7b;
-  font-size: 10px;
-}
-
-.admin-risk-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: #711d3c;
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.admin-risk-weights,
-.admin-risk-alerts {
+.admin-model-name > div {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
+  min-width: 0;
 }
 
-.admin-risk-alerts {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e9dfd6;
+.admin-model-name > div > span {
+  font-size: 0.76rem;
+  color: var(--text-muted, #64748b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 260px;
 }
 
-.admin-risk-weight-row,
-.admin-risk-alert-row {
+/* Training Audit cards: dataset/timestamp & extra Acc/F1 row */
+.admin-models-run-card > small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted, #64748b);
+  margin-bottom: 8px;
+  line-height: 1.35;
+}
+
+.admin-models-run-values + .admin-models-run-values {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+}
+
+/* Model detail modal: extra metadata items (Macro F1, Dataset, Artifact) */
+.admin-model-detail-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-model-detail-grid > div > strong {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Risk panel filter checkbox & 4-class/Critical readability */
+.admin-risk-panel-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding: 9px 11px;
-  border: 1px solid #e8ded4;
-  border-radius: 6px;
-  background: #ffffff;
-}
-
-.admin-risk-weight-row strong,
-.admin-risk-alert-row strong {
-  display: block;
-  color: #2c1b1b;
-  font-size: 10px;
-}
-
-.admin-risk-weight-row span,
-.admin-risk-alert-row span {
-  color: #8d7b7b;
-  font-size: 9px;
-}
-
-.admin-risk-weight-pill {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #f0e5e9;
-  color: #711d3c;
-  font-weight: 750;
-}
-
-.admin-risk-alert-meta {
-  text-align: right;
-}
-
-.admin-risk-alert-meta small {
-  display: block;
-  margin-top: 3px;
-  color: #8d7b7b;
-  font-size: 9px;
-}
-
-.admin-risk-badge {
-  display: inline-block;
-  padding: 3px 8px;
-  border-radius: 999px;
-  font-size: 9px;
-  font-weight: 750;
-}
-
-.admin-risk-badge.high {
-  background: #f8e8e5;
-  color: #a14c40;
-}
-
-.admin-risk-badge.medium {
-  background: #f6efdf;
-  color: #8a6a35;
-}
-
-.admin-risk-badge.low {
-  background: #eaf4ee;
-  color: #397555;
-}
-
-:root[data-theme="dark"] .admin-risk-panel {
-  border-color: #493b3b;
-  background: #352929;
-}
-
-:root[data-theme="dark"] .admin-risk-panel-head h3,
-:root[data-theme="dark"] .admin-risk-weight-row strong,
-:root[data-theme="dark"] .admin-risk-alert-row strong {
-  color: #f2e9df;
-}
-
-:root[data-theme="dark"] .admin-risk-weight-row,
-:root[data-theme="dark"] .admin-risk-alert-row {
-  border-color: #493839;
-  background: #2d2222;
-}
-
-/* ============================================================
-   RISK CLASSIFICATION MODAL PANEL
-   ============================================================ */
-
-.admin-risk-panel {
-  margin-top: 16px;
-  padding: 15px;
-  border: 1px solid #e5dbd2;
-  border-radius: 7px;
-  background: #fdfbf8;
-}
-
-.admin-risk-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.admin-risk-panel-head h3 {
-  margin: 0;
-  color: #2c1b1b;
-  font-size: 12px;
-  font-weight: 750;
-}
-
-.admin-risk-panel-head p {
-  margin: 4px 0 0;
-  color: #8d7b7b;
-  font-size: 10px;
 }
 
 .admin-risk-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: #711d3c;
-  font-size: 10px;
-  font-weight: 700;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 500;
   cursor: pointer;
+  user-select: none;
 }
 
 .admin-risk-toggle input[type="checkbox"] {
-  accent-color: #711d3c;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent, #2563eb);
   cursor: pointer;
 }
 
-.admin-risk-weights,
-.admin-risk-alerts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+/* Comparison modal horizontal scroll guard for extra rows */
+.admin-models-comparison-modal .admin-models-table-wrapper {
+  overflow-x: auto;
+  max-height: 62vh;
 }
 
-.admin-risk-alerts {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e9dfd6;
+.admin-models-comparison-modal .admin-models-table th,
+.admin-models-comparison-modal .admin-models-table td {
+  white-space: nowrap;
 }
 
-.admin-risk-weight-row,
-.admin-risk-alert-row {
+/* 1. Prevent text overflow inside Training Audit run cards */
+.admin-models-run-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.admin-models-run-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.admin-models-run-card p,
+.admin-models-run-card small {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* 2. Fix Accuracy / R² bar chart label clipping */
+.admin-models-bar-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.1fr) minmax(90px, 1.4fr) minmax(96px, auto);
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-models-bar-row > span,
+.admin-models-bar-row > strong {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-models-bar-row > strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Fix select dropdown clipping & table horizontal scroll */
+.admin-models-status-select {
+  min-width: 148px;
+  padding-right: 28px;
+}
+
+.admin-models-table-wrapper {
+  overflow-x: auto;
+}
+
+.admin-models-table {
+  min-width: 1080px;
+}
+
+
+/* Attention banner for non-healthy models needing dataset */
+.admin-models-attention-banner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 10px;
-  padding: 9px 11px;
-  border: 1px solid #e8ded4;
-  border-radius: 6px;
-  background: #ffffff;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  background: rgba(245, 158, 11, 0.1);
 }
 
-.admin-risk-weight-row strong,
-.admin-risk-alert-row strong {
-  display: block;
-  color: #2c1b1b;
-  font-size: 10px;
+.admin-models-attention-banner > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
 }
 
-.admin-risk-weight-row span,
-.admin-risk-alert-row span {
-  color: #8d7b7b;
-  font-size: 9px;
+.admin-models-attention-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
-.admin-risk-weight-pill {
-  flex-shrink: 0;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #f0e5e9;
-  color: #711d3c;
-  font-size: 9px;
-  font-weight: 750;
+.admin-models-attention-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(180, 83, 9, 0.35);
+  background: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.admin-risk-alert-meta {
-  flex-shrink: 0;
+/* Table action buttons */
+.admin-model-actions-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.admin-model-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.08);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Training audit cards overflow fix */
+.admin-models-run-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 12px;
+}
+
+.admin-models-run-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.admin-models-run-card p,
+.admin-models-run-card small {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.admin-models-run-values + .admin-models-run-values {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+}
+
+/* Bar chart & select clipping fix */
+.admin-models-bar-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.1fr) minmax(90px, 1.4fr) minmax(96px, auto);
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-models-bar-row > span,
+.admin-models-bar-row > strong {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-models-bar-row > strong {
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.admin-risk-alert-meta small {
-  display: block;
-  margin-top: 3px;
-  color: #8d7b7b;
-  font-size: 9px;
+.admin-models-status-select {
+  min-width: 148px;
+  padding-right: 28px;
 }
 
-.admin-risk-badge {
-  display: inline-block;
-  padding: 3px 8px;
+.admin-models-table-wrapper {
+  overflow-x: auto;
+}
+
+.admin-models-table {
+  min-width: 1120px;
+}
+
+/* Table actions: Select Dataset (when non-Healthy) + View */
+.admin-model-actions-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.admin-model-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.08);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Training audit cards overflow fix */
+.admin-models-run-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(225px, 1fr));
+  gap: 12px;
+}
+
+.admin-models-run-card {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.admin-models-run-card p,
+.admin-models-run-card small {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.admin-models-run-values + .admin-models-run-values {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+}
+
+/* Bar chart & select clipping fix */
+.admin-models-bar-row {
+  display: grid;
+  grid-template-columns: minmax(130px, 1.1fr) minmax(90px, 1.4fr) minmax(96px, auto);
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-models-bar-row > span,
+.admin-models-bar-row > strong {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-models-bar-row > strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-models-status-select {
+  min-width: 148px;
+  padding-right: 28px;
+}
+
+.admin-models-table-wrapper {
+  overflow-x: auto;
+}
+
+.admin-models-table {
+  min-width: 1120px;
+}
+
+/* Detail modal metadata wrapping */
+.admin-model-detail-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-model-detail-grid > div > strong {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.admin-risk-panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-risk-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+.admin-models-comparison-modal .admin-models-table-wrapper {
+  overflow-x: auto;
+  max-height: 62vh;
+}
+
+.admin-models-comparison-modal .admin-models-table th,
+.admin-models-comparison-modal .admin-models-table td {
+  white-space: nowrap;
+}
+
+.admin-model-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.admin-model-upload-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: rgba(59, 130, 246, 0.12);
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-model-upload-btn:hover:not(:disabled) {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(59, 130, 246, 0.6);
+}
+
+.admin-model-upload-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-models-bar-track.is-nonpositive span {
+  background: #ef4444;
+}
+
+.admin-models-bar-chart strong.is-negative-score {
+  color: #f87171;
+}
+
+.admin-models-empty-row {
+  text-align: center;
+  padding: 24px 16px;
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.dataset-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dataset-hash-tag {
+  font-size: 11px;
+  padding: 1px 6px;
   border-radius: 999px;
-  font-size: 9px;
-  font-weight: 750;
+  background: rgba(148, 163, 184, 0.16);
+  color: #64748b;
 }
 
-.admin-risk-badge.high {
-  background: #f8e8e5;
-  color: #a14c40;
+.metric-muted-note {
+  font-size: 12px;
+  color: #64748b;
 }
 
-.admin-risk-badge.medium {
-  background: #f6efdf;
-  color: #8a6a35;
-}
-
-.admin-risk-badge.low {
-  background: #eaf4ee;
-  color: #397555;
-}
-
-/* ============================================================
-   RISK PANEL DARK MODE
-   ============================================================ */
-
-:root[data-theme="dark"] .admin-risk-panel {
-  border-color: #493b3b;
-  background: #352929;
-}
-
-:root[data-theme="dark"] .admin-risk-panel-head h3,
-:root[data-theme="dark"] .admin-risk-weight-row strong,
-:root[data-theme="dark"] .admin-risk-alert-row strong {
-  color: #f2e9df;
-}
-
-:root[data-theme="dark"] .admin-risk-panel-head p,
-:root[data-theme="dark"] .admin-risk-weight-row span,
-:root[data-theme="dark"] .admin-risk-alert-row span,
-:root[data-theme="dark"] .admin-risk-alert-meta small {
-  color: #b7a9a1;
-}
-
-:root[data-theme="dark"] .admin-risk-toggle {
-  color: #e0a9bc;
-}
-
-:root[data-theme="dark"] .admin-risk-alerts {
-  border-top-color: #493839;
-}
-
-:root[data-theme="dark"] .admin-risk-weight-row,
-:root[data-theme="dark"] .admin-risk-alert-row {
-  border-color: #493839;
-  background: #2d2222;
-}
-
-:root[data-theme="dark"] .admin-risk-weight-pill {
-  background: #432832;
-  color: #d99caf;
-}
-
-:root[data-theme="dark"] .admin-risk-badge.high {
-  background: #442b29;
-  color: #d58b80;
-}
-
-:root[data-theme="dark"] .admin-risk-badge.medium {
-  background: #413724;
-  color: #d1ae70;
-}
-
-:root[data-theme="dark"] .admin-risk-badge.low {
-  background: #263a2e;
-  color: #82ba96;
+.audit-hint-text {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #64748b;
 }

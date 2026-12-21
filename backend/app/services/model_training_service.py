@@ -1,12 +1,15 @@
 from datetime import datetime, timezone
+from pathlib import Path
+import sqlite3
 from typing import Any
-from sqlalchemy.orm import Session
 
 import joblib
 import numpy as np
+import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
-from app.models.model_training_run import ModelTrainingRun
+from sqlalchemy.orm import Session
 
+from app.models.model_training_run import ModelTrainingRun
 from train_effort_baseline import (
     MAX_TEXT_LENGTH,
     MODEL_DIR,
@@ -25,7 +28,11 @@ MIN_TEST_SIZE = 0.05
 MAX_TEST_SIZE = 0.40
 
 
-def _split_projects_with_test_size(df, test_size: float):
+def _canon_col(name: Any) -> str:
+    return " ".join(str(name).strip().lower().replace("_", " ").split())
+
+
+def _split_projects_with_test_size(df: pd.DataFrame, test_size: float):
     splitter = GroupShuffleSplit(
         n_splits=1,
         test_size=test_size,
@@ -43,21 +50,176 @@ def _split_projects_with_test_size(df, test_size: float):
     )
 
 
+def _normalize_effort_frame(df: pd.DataFrame, source_label: str) -> pd.DataFrame:
+    """Normalize uploaded CSV/SQLite frames so prepare_text_columns always gets valid columns."""
+    frame = df.copy()
+    normalized_map = {_canon_col(col): col for col in frame.columns}
+
+    def pick(*names: str) -> str | None:
+        for name in names:
+            key = _canon_col(name)
+            if key in normalized_map:
+                return normalized_map[key]
+        return None
+
+    # 1. Text / corpus column
+    corpus_col = pick("corpus", "text", "body", "content")
+    summary_col = pick("summary", "title", "subject")
+    desc_col = pick("description", "desc", "details")
+
+    if corpus_col is not None:
+        frame["corpus"] = frame[corpus_col].fillna("").astype(str).str.strip()
+    elif summary_col is not None and desc_col is not None:
+        summary_series = frame[summary_col].fillna("").astype(str).str.strip()
+        desc_series = frame[desc_col].fillna("").astype(str).str.strip()
+        frame["corpus"] = (summary_series + " " + desc_series).str.strip()
+    else:
+        fallback_col = desc_col or summary_col
+        if fallback_col is None:
+            available = ", ".join(str(c) for c in frame.columns[:12])
+            raise ValueError(
+                f"Dataset '{source_label}' mein text column (corpus/description/summary/text) nahi mila. "
+                f"Available columns: {available}"
+            )
+        frame["corpus"] = frame[fallback_col].fillna("").astype(str).str.strip()
+
+    # 2. ID column
+    id_col = pick("id", "issue_key", "key", "task_id")
+    if id_col is not None:
+        frame["id"] = frame[id_col].fillna("").astype(str).str.strip()
+    else:
+        frame["id"] = [f"UPLOAD-{i + 1}" for i in range(len(frame))]
+
+    # 3. Effort columns (seconds vs hours, including raw JOSSE JIRA columns)
+    actual_col = pick(
+        "actual_effort",
+        "effort_seconds",
+        "time_spent_seconds",
+        "time spent",
+        "σ time spent",
+        "sum time spent",
+    )
+    hours_col = pick("effort_hours", "hours", "actual_hours")
+    level_col = pick("custom field (level of effort)")
+
+    if actual_col is not None:
+        actual_sec = pd.to_numeric(frame[actual_col], errors="coerce")
+        frame["actual_effort"] = actual_sec
+        if "effort_hours" not in frame.columns:
+            frame["effort_hours"] = actual_sec / 3600.0
+    elif hours_col is not None:
+        effort_hr = pd.to_numeric(frame[hours_col], errors="coerce")
+        frame["effort_hours"] = effort_hr
+        frame["actual_effort"] = effort_hr * 3600.0
+    elif level_col is not None:
+        level_num = pd.to_numeric(frame[level_col], errors="coerce")
+        frame["effort_hours"] = level_num
+        frame["actual_effort"] = level_num * 3600.0
+    else:
+        available = ", ".join(str(c) for c in frame.columns[:12])
+        raise ValueError(
+            f"Dataset '{source_label}' mein effort column (actual_effort/Time Spent/effort_hours) nahi mila. "
+            f"Available columns: {available}"
+        )
+
+    # 4. Optional project_group column
+    group_col = pick("project_group", "project_key", "project", "repo")
+    if group_col is not None and "project_group" not in frame.columns:
+        groups = frame[group_col].fillna("").astype(str).str.strip()
+        frame["project_group"] = groups.where(groups != "", "uploaded_project")
+    elif "project_group" not in frame.columns:
+        frame["project_group"] = "uploaded_project"
+
+    frame = frame[(frame["corpus"] != "") & (frame["actual_effort"] > 0)].copy()
+    if frame.empty:
+        raise ValueError(
+            f"Dataset '{source_label}' mein valid text aur positive effort rows nahi mile."
+        )
+
+    return frame.reset_index(drop=True)
+
+
+def _load_dataset_from_path(dataset_path: Path | str | None) -> tuple[pd.DataFrame, str]:
+    if dataset_path is None:
+        return load_dataset(), "default_dataset"
+
+    path = Path(dataset_path)
+    if not path.exists():
+        raise FileNotFoundError(f"Uploaded dataset file not found: {path}")
+
+    suffix = path.suffix.lower()
+    if suffix == ".csv":
+        df = pd.read_csv(path)
+        if df.empty:
+            raise ValueError("Uploaded CSV dataset empty hai.")
+        return _normalize_effort_frame(df, path.name), path.name
+
+    if suffix in {".sqlite", ".db"}:
+        conn = sqlite3.connect(str(path))
+        try:
+            tables = [
+                row[0]
+                for row in conn.execute(
+                    "SELECT name FROM sqlite_master "
+                    "WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+                ).fetchall()
+            ]
+            if not tables:
+                raise ValueError("Uploaded SQLite file mein koi table nahi mila.")
+
+            preferred = next(
+                (t for t in tables if any(k in t.lower() for k in ("effort", "task", "issue", "jira", "case"))),
+                tables[0],
+            )
+            df = pd.read_sql_query(f'SELECT * FROM "{preferred}"', conn)
+            if df.empty:
+                raise ValueError(f"Table '{preferred}' empty hai.")
+            return _normalize_effort_frame(df, f"{path.name}:{preferred}"), path.name
+        finally:
+            conn.close()
+
+    raise ValueError(f"Unsupported dataset format '{suffix}'. Use .csv, .sqlite, or .db.")
+
+
+def _set_dataset_source_if_supported(run: ModelTrainingRun, source: str | None) -> None:
+    if source and hasattr(run, "dataset_source"):
+        setattr(run, "dataset_source", source)
+
+
 def run_effort_model_training(
     test_size: float = DEFAULT_TEST_SIZE,
     save_artifact: bool = True,
+    dataset_path: Path | str | None = None,
+    dataset_source: str | None = None,
 ) -> dict[str, Any]:
-    """Train effort estimation candidate using an 80/20 project-grouped split."""
+    """Train effort estimation candidate using a project-grouped split (default or uploaded dataset)."""
     if not (MIN_TEST_SIZE <= test_size <= MAX_TEST_SIZE):
         raise ValueError(
             f"test_size must be between {MIN_TEST_SIZE} and {MAX_TEST_SIZE}."
         )
 
-    raw_df = load_dataset()
+    raw_df, resolved_source = _load_dataset_from_path(dataset_path)
+    source_label = dataset_source or resolved_source
+
     prepared_df = prepare_text_columns(raw_df)
-    training_df, testing_df = _split_projects_with_test_size(
-        prepared_df, test_size=test_size
-    )
+    if "project_group" not in prepared_df.columns:
+        prepared_df["project_group"] = "uploaded_project"
+
+    if prepared_df["project_group"].nunique() < 2:
+        if len(prepared_df) < 10:
+            raise ValueError(
+                "Single-project dataset mein training/testing split ke liye kam az kam 10 valid rows chahiye."
+            )
+        split_idx = max(1, int(len(prepared_df) * (1.0 - test_size)))
+        shuffled = prepared_df.sample(frac=1.0, random_state=RANDOM_STATE).reset_index(drop=True)
+        training_df = shuffled.iloc[:split_idx].copy()
+        testing_df = shuffled.iloc[split_idx:].copy()
+        training_df = remove_text_overlap(training_df, testing_df).reset_index(drop=True)
+        testing_df = testing_df.reset_index(drop=True)
+    else:
+        training_df, testing_df = _split_projects_with_test_size(
+            prepared_df, test_size=test_size
+        )
 
     if training_df.empty or testing_df.empty:
         raise ValueError("Training or testing split is empty after overlap filtering.")
@@ -115,6 +277,7 @@ def run_effort_model_training(
             "random_state": RANDOM_STATE,
             "test_size": float(test_size),
             "trained_at": trained_at.isoformat(),
+            "dataset_source": source_label,
             "training_strategy": "Median effort per normalized description",
             "evaluation_protocol": (
                 "Project-wise split with exact description overlap removed"
@@ -137,6 +300,7 @@ def run_effort_model_training(
         "model_name": best_model_name,
         "model_type": "TF-IDF + Ridge Regression",
         "target_unit": "hours",
+        "dataset_source": source_label,
         "test_size": float(test_size),
         "trained_at": trained_at.isoformat(),
         "dataset_rows": int(len(prepared_df)),
@@ -154,7 +318,8 @@ def run_effort_model_training(
         "beats_median_baseline": beats_baseline,
         "artifact_path": artifact_path_str,
     }
-    
+
+
 def save_training_run_to_db(
     db: Session,
     training_result: dict[str, Any],
@@ -184,6 +349,7 @@ def save_training_run_to_db(
         baseline_mae_hours=training_result.get("baseline_mae_hours"),
         error_message=None,
     )
+    _set_dataset_source_if_supported(run, training_result.get("dataset_source"))
     db.add(run)
     db.commit()
     db.refresh(run)
@@ -195,6 +361,7 @@ def save_failed_training_run_to_db(
     error_message: str,
     model_name: str = "word_char_ridge",
     model_type: str = "TF-IDF + Ridge Regression",
+    dataset_source: str | None = None,
 ) -> ModelTrainingRun:
     """Persist failed training run status for auditability."""
     run = ModelTrainingRun(
@@ -204,6 +371,7 @@ def save_failed_training_run_to_db(
         trained_at=datetime.now(timezone.utc),
         error_message=error_message[:2000],
     )
+    _set_dataset_source_if_supported(run, dataset_source)
     db.add(run)
     db.commit()
     db.refresh(run)
@@ -238,6 +406,7 @@ def complete_training_run(db: Session, run_id: int, result: dict[str, Any]) -> M
         "testing_projects", "mae_hours", "rmse_hours", "r2", "baseline_mae_hours",
     ):
         setattr(run, field, result.get(field))
+    _set_dataset_source_if_supported(run, result.get("dataset_source"))
     run.error_message = None
     db.commit()
     db.refresh(run)
