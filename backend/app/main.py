@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
 from app.api.routes.admin_dashboard import router as admin_dashboard_router
+from app.api.routes.admin_activity import router as admin_activity_router
 from app.api.routes.project import router as project_router
 from app.api.routes.employee import router as employee_router
 from app.api.routes.admin_users import router as admin_users_router
@@ -42,6 +43,7 @@ app.add_middleware(
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(admin_dashboard_router)
+app.include_router(admin_activity_router)
 app.include_router(project_router)
 app.include_router(employee_router)
 app.include_router(admin_users_router)

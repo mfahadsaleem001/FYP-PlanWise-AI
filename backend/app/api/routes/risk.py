@@ -24,6 +24,7 @@ from app.database.connection import get_db
 from app.models.model_inference_log import ModelInferenceLog
 from app.models.user import User
 from app.risk_model import predict_risk, train_risk_full_pipeline_from_records
+from app.services.activity_log_service import create_activity_log
 
 router = APIRouter(prefix="/api", tags=["Risk Assessment"])
 
@@ -36,6 +37,33 @@ class RiskRequest(BaseModel):
     estimated_days: float = Field(default=30, gt=0)
     description: str = Field(default="")
     project_id: Optional[int] = Field(default=None, ge=1)
+
+
+def _record_activity_safe(
+    db: Session,
+    *,
+    user_id: int | None,
+    action: str,
+    description: str,
+    category: str,
+) -> None:
+    if user_id is None:
+        return
+    try:
+        with db.begin_nested():
+            create_activity_log(
+                db=db,
+                user_id=int(user_id),
+                action=action,
+                category=category,
+                description=description,
+            )
+        db.commit()
+    except Exception:
+        try:
+            db.rollback()
+        except Exception:
+            pass
 
 
 def _record_risk_api_log(
@@ -132,6 +160,7 @@ def _execute_risk_training_and_log(
     records: list[dict[str, Any]],
     test_size: float,
     dataset_source: str,
+    actor_user_id: int | None = None,
 ) -> dict[str, Any]:
     try:
         result = train_risk_full_pipeline_from_records(
@@ -175,6 +204,14 @@ def _execute_risk_training_and_log(
     except Exception:
         db.rollback()
 
+    _record_activity_safe(
+        db=db,
+        user_id=actor_user_id,
+        action="report_generated",
+        category="system",
+        description=f"Risk model trained on {len(records)} records ({dataset_source}).",
+    )
+
     return result
 
 
@@ -205,6 +242,24 @@ def calculate_risk_endpoint(
             latency_ms=elapsed_ms,
             had_error=had_error,
         )
+        if not had_error:
+            risk_level = str(risk_result.get("risk_level", "")).lower()
+            if risk_level in {"high", "critical"}:
+                project_label = (
+                    f"project #{body.project_id}"
+                    if body.project_id
+                    else f"{body.tech_type} ({body.complexity})"
+                )
+                _record_activity_safe(
+                    db=db,
+                    user_id=current_user.id,
+                    action="risk_detected",
+                    category="system",
+                    description=(
+                        f"High-risk issue detected for {project_label} "
+                        f"({risk_result.get('risk_score', 0)}/100)."
+                    ),
+                )
 
 
 @router.post("/risk/train")
@@ -248,6 +303,7 @@ def train_risk_endpoint(
         records=records,
         test_size=test_size,
         dataset_source=dataset_source,
+        actor_user_id=current_admin.id,
     )
 
     return {
@@ -294,6 +350,7 @@ async def train_risk_upload_endpoint(
         records=records,
         test_size=test_size,
         dataset_source=dataset_source,
+        actor_user_id=current_admin.id,
     )
 
     return {

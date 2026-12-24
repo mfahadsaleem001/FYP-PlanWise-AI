@@ -14,6 +14,7 @@ from app.models.project_employee_assignment import ProjectEmployeeAssignment
 from app.models.user import User
 from app.risk_model import predict_risk
 from app.schemas.project import ProjectCreate, ProjectResponse, ProjectUpdate
+from app.services.activity_log_service import create_activity_log
 from app.services.project_service import (
     create_project,
     delete_project,
@@ -30,6 +31,26 @@ router = APIRouter(
 
 class ProjectEmployeeAssignmentRequest(BaseModel):
     employee_ids: list[int] = Field(default_factory=list)
+
+
+def _record_activity_safe(
+    db: Session,
+    *,
+    user_id: int,
+    action: str,
+    description: str,
+    category: str,
+) -> None:
+    try:
+        create_activity_log(
+            db=db,
+            user_id=user_id,
+            action=action,
+            category=category,
+            description=description,
+        )
+    except Exception:
+        db.rollback()
 
 
 def _evaluate_project_risk(project_obj: Project, override_data: object = None) -> dict:
@@ -252,6 +273,16 @@ def assign_project_employees(
         db.rollback()
         raise
 
+    _record_activity_safe(
+        db=db,
+        user_id=current_admin.id,
+        action="employee_assigned",
+        category="resource",
+        description=(
+            f"Assigned {len(employee_ids)} team member(s) to {project.name}."
+        ),
+    )
+
     return {
         "message": "Project employees assigned successfully",
         "project_id": project_id,
@@ -276,6 +307,14 @@ def create_new_project(
         owner_id=current_user.id,
     )
 
+    _record_activity_safe(
+        db=db,
+        user_id=current_user.id,
+        action="project_created",
+        category="project",
+        description=f"{project.name} was added to the system.",
+    )
+
     start_ts = time.perf_counter()
     risk = _evaluate_project_risk(project, override_data=project_data)
     elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
@@ -287,6 +326,18 @@ def create_new_project(
         latency_ms=elapsed_ms,
         had_error=False,
     )
+
+    if str(risk.get("risk_level", "")).lower() in {"high", "critical"}:
+        _record_activity_safe(
+            db=db,
+            user_id=current_user.id,
+            action="risk_detected",
+            category="system",
+            description=(
+                f"High-risk issue detected for {project.name} "
+                f"({risk.get('risk_score', 0)}/100)."
+            ),
+        )
 
     base = ProjectResponse.model_validate(project).model_dump()
     return {
@@ -359,6 +410,14 @@ def update_existing_project(
         project_data=project_data,
     )
 
+    _record_activity_safe(
+        db=db,
+        user_id=current_user.id,
+        action="project_updated",
+        category="project",
+        description=f"{updated_project.name} was updated.",
+    )
+
     start_ts = time.perf_counter()
     risk = _evaluate_project_risk(updated_project, override_data=project_data)
     elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
@@ -370,6 +429,18 @@ def update_existing_project(
         latency_ms=elapsed_ms,
         had_error=False,
     )
+
+    if str(risk.get("risk_level", "")).lower() in {"high", "critical"}:
+        _record_activity_safe(
+            db=db,
+            user_id=current_user.id,
+            action="risk_detected",
+            category="system",
+            description=(
+                f"High-risk issue detected for {updated_project.name} "
+                f"({risk.get('risk_score', 0)}/100)."
+            ),
+        )
 
     base = ProjectResponse.model_validate(updated_project).model_dump()
     return {
@@ -402,9 +473,19 @@ def delete_existing_project(
             detail="Project not found",
         )
 
+    project_name = project.name
+
     delete_project(
         db=db,
         project=project,
+    )
+
+    _record_activity_safe(
+        db=db,
+        user_id=current_user.id,
+        action="project_deleted",
+        category="project",
+        description=f"{project_name} was deleted.",
     )
 
     return None

@@ -51,6 +51,108 @@
   line-height: 1.6;
 }
 
+.admin-activity-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.admin-activity-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 36px;
+  padding: 0 0.85rem;
+  border: 1px solid #711d3c;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #711d3c;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.admin-activity-refresh-btn:hover:not(:disabled) {
+  background: #711d3c;
+  border-color: #711d3c;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.admin-activity-refresh-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-activity-spin {
+  animation: admin-activity-rotate 0.85s linear infinite;
+}
+
+@keyframes admin-activity-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* ============================================================
+   NOTICE BANNER
+   ============================================================ */
+
+.admin-activity-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.1rem;
+  padding: 0.7rem 0.95rem;
+  border: 1px solid #d8c4c9;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.7rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-activity-notice > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.admin-activity-notice button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.admin-activity-notice button:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-dark);
+}
+
 
 /* ============================================================
    SUMMARY
@@ -384,6 +486,45 @@
   font-size: 0.6rem;
 }
 
+.admin-activity-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 2.25rem 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+.admin-activity-empty p {
+  margin: 0;
+}
+
+.admin-activity-reset-btn {
+  height: 32px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--color-primary);
+  border-radius: 6px;
+  background: var(--color-primary);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.66rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.admin-activity-reset-btn:hover {
+  background: #581524;
+  border-color: #581524;
+  transform: translateY(-1px);
+}
+
 
 /* ============================================================
    FOOTER
@@ -448,6 +589,18 @@
    DARK THEME
    ============================================================ */
 
+:root[data-theme="dark"] .admin-activity-refresh-btn {
+  background: var(--color-surface);
+  border-color: rgba(154, 61, 95, 0.7);
+  color: #f3d7df;
+}
+
+:root[data-theme="dark"] .admin-activity-refresh-btn:hover:not(:disabled) {
+  background: #711d3c;
+  border-color: #711d3c;
+  color: #ffffff;
+}
+
 :root[data-theme="dark"] .admin-activity-icon.user,
 :root[data-theme="dark"] .admin-activity-icon.resource {
   background: rgba(114, 169, 130, 0.14);
@@ -470,6 +623,10 @@
   background: rgba(213, 106, 106, 0.14);
 }
 
+:root[data-theme="dark"] .admin-activity-notice {
+  border-color: rgba(154, 61, 95, 0.45);
+}
+
 
 /* ============================================================
    RESPONSIVE
@@ -482,6 +639,15 @@
 }
 
 @media (max-width: 800px) {
+  .admin-page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-activity-actions {
+    justify-content: flex-start;
+  }
+
   .admin-activity-toolbar {
     align-items: stretch;
     flex-direction: column;
@@ -555,7 +721,57 @@
   .admin-activity-item,
   .admin-activity-item::before,
   .admin-activity-icon,
+  .admin-activity-refresh-btn,
+  .admin-activity-reset-btn,
+  .admin-activity-notice button,
   .admin-activity-pagination button {
     transition: none;
   }
+
+  .admin-activity-spin {
+    animation: none;
+  }
+}
+
+.admin-activity-notice {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 1.2rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d8c4c9;
+  border-left: 3px solid var(--color-primary);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.72rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-activity-pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-activity-pagination button {
+  min-width: 34px;
+  height: 32px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 0.65rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }

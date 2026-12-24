@@ -49,6 +49,14 @@ def register(
         role="user",
     )
 
+    create_activity_log(
+        db=db,
+        user_id=user.id,
+        action="user_registered",
+        category="user",
+        description=f"{user.name} created a new PlanWise account.",
+    )
+
     return {
         "id": user.id,
         "name": user.name,
@@ -95,7 +103,8 @@ def login(
         db=db,
         user_id=user.id,
         action="login",
-        description="User logged in successfully",
+        category="user",
+        description=f"{user.name} signed in successfully.",
     )
 
     access_token = create_access_token(

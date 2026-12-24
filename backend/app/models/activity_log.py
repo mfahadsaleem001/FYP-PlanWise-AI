@@ -25,6 +25,12 @@ class ActivityLog(Base):
         nullable=False,
     )
 
+    category: Mapped[str | None] = mapped_column(
+        String(50),
+        nullable=True,
+        index=True,
+    )
+
     description: Mapped[str] = mapped_column(
         Text,
         nullable=False,

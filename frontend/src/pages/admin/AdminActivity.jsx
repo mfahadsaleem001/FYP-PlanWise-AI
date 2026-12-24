@@ -1,469 +1,456 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
 import {
   Activity,
-  Search,
-  UserPlus,
-  LogIn,
-  FolderPlus,
   Calculator,
+  Clock3,
+  Download,
+  FileText,
+  FolderPlus,
+  Info,
+  LogIn,
+  RefreshCw,
+  Search,
+  ShieldAlert,
   UserCheck,
   UserMinus,
-  ShieldAlert,
-  FileText,
-  Clock3,
+  UserPlus,
+  X,
 } from "lucide-react";
-
-import { useMemo, useState } from "react";
 
 import "./AdminActivity.css";
 
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const ACTIVITY_ENDPOINT = "/api/admin/activity-logs";
+const EXPORT_ENDPOINT = "/api/admin/activity-logs/export";
+const ACTIVITIES_PER_PAGE = 10;
+const VISIBLE_PAGE_BUTTONS = 3;
+
+const getAuthHeaders = () => {
+  const token =
+    localStorage.getItem("planwise_access_token") ||
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("token") ||
+    localStorage.getItem("authToken") ||
+    sessionStorage.getItem("access_token") ||
+    "";
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
+
+const parseActivityDate = (rawDate) => {
+  if (!rawDate) return null;
+  const parsed = new Date(rawDate);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const formatRelativeTime = (rawDate, fallback = "Just now") => {
+  const parsed = parseActivityDate(rawDate);
+  if (!parsed) return fallback;
+
+  const diffSeconds = Math.max(
+    0,
+    Math.floor((Date.now() - parsed.getTime()) / 1000)
+  );
+  if (diffSeconds < 60) return "Just now";
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) {
+    return `${diffMinutes} minute${diffMinutes === 1 ? "" : "s"} ago`;
+  }
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays} day${diffDays === 1 ? "" : "s"} ago`;
+};
+
+const formatDisplayDate = (rawDate, fallback = "N/A") => {
+  const parsed = parseActivityDate(rawDate);
+  if (!parsed) return fallback;
+  return parsed.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+const normalizeActivityItem = (item, index = 0) => {
+  const rawDate = item?.date || item?.created_at || "";
+  const category = String(item?.category || "system").toLowerCase();
+  const type = String(item?.type || item?.event_type || category).toLowerCase();
+
+  return {
+    id: item?.id ?? `activity-${index}`,
+    type,
+    title: item?.title || "System activity",
+    description: item?.description || "",
+    user: item?.user || item?.actor_name || "System",
+    time: item?.time || formatRelativeTime(rawDate),
+    date: formatDisplayDate(rawDate, item?.date || "N/A"),
+    rawDate,
+    category,
+  };
+};
+
+const getActivityIcon = (type) => {
+  switch (type) {
+    case "user_registered":
+      return <UserPlus size={17} />;
+    case "login":
+      return <LogIn size={17} />;
+    case "project_created":
+      return <FolderPlus size={17} />;
+    case "estimate_generated":
+      return <Calculator size={17} />;
+    case "employee_assigned":
+      return <UserCheck size={17} />;
+    case "employee_released":
+      return <UserMinus size={17} />;
+    case "risk_detected":
+      return <ShieldAlert size={17} />;
+    case "report_generated":
+      return <FileText size={17} />;
+    default:
+      return <Activity size={17} />;
+  }
+};
+
+const getActivityClass = (type) => {
+  switch (type) {
+    case "user_registered":
+      return "user";
+    case "login":
+      return "login";
+    case "project_created":
+      return "project";
+    case "estimate_generated":
+      return "estimate";
+    case "employee_assigned":
+      return "resource";
+    case "employee_released":
+      return "release";
+    case "risk_detected":
+      return "risk";
+    case "report_generated":
+      return "report";
+    default:
+      return "default";
+  }
+};
+
+const parseErrorMessage = async (response) => {
+  try {
+    const data = await response.json();
+    if (typeof data?.detail === "string") return data.detail;
+    if (Array.isArray(data?.detail) && data.detail[0]?.msg) {
+      return data.detail[0].msg;
+    }
+    if (typeof data?.message === "string") return data.message;
+  } catch {
+    // Ignore non-JSON error bodies
+  }
+  return `Request failed (HTTP ${response.status}).`;
+};
+
 function AdminActivity() {
-  // ============================================================
-  // DEMO ACTIVITY DATA
-  // ============================================================
-
-  const activities = [
-    {
-      id: 1,
-      type: "user_registered",
-      title: "New user registered",
-      description: "Sara Khan created a new PlanWise account.",
-      user: "Sara Khan",
-      time: "10 minutes ago",
-      date: "Sep 13, 2026",
-      category: "user",
-    },
-
-    {
-      id: 2,
-      type: "estimate_generated",
-      title: "Estimate generated",
-      description:
-        "An estimate was generated for AI Recommendation Engine.",
-      user: "Sara Khan",
-      time: "24 minutes ago",
-      date: "Sep 13, 2026",
-      category: "project",
-    },
-
-    {
-      id: 3,
-      type: "project_created",
-      title: "Project created",
-      description:
-        "Customer Mobile App was added to the system.",
-      user: "Ahmed Hassan",
-      time: "48 minutes ago",
-      date: "Sep 13, 2026",
-      category: "project",
-    },
-
-    {
-      id: 4,
-      type: "employee_assigned",
-      title: "Resource assigned",
-      description:
-        "Hassan Ali was assigned to PlanWise AI.",
-      user: "Administrator",
-      time: "1 hour ago",
-      date: "Sep 13, 2026",
-      category: "resource",
-    },
-
-    {
-      id: 5,
-      type: "risk_detected",
-      title: "High-risk issue detected",
-      description:
-        "A resource availability risk was detected for AI Recommendation Engine.",
-      user: "PlanWise System",
-      time: "2 hours ago",
-      date: "Sep 13, 2026",
-      category: "system",
-    },
-
-    {
-      id: 6,
-      type: "login",
-      title: "User signed in",
-      description:
-        "Mariam Iqbal signed in successfully.",
-      user: "Mariam Iqbal",
-      time: "3 hours ago",
-      date: "Sep 13, 2026",
-      category: "user",
-    },
-
-    {
-      id: 7,
-      type: "employee_released",
-      title: "Resource released",
-      description:
-        "Danish Raza was released from E-Commerce Platform.",
-      user: "Administrator",
-      time: "4 hours ago",
-      date: "Sep 13, 2026",
-      category: "resource",
-    },
-
-    {
-      id: 8,
-      type: "report_generated",
-      title: "Report generated",
-      description:
-        "Project estimation report was generated successfully.",
-      user: "Ali Raza",
-      time: "5 hours ago",
-      date: "Sep 13, 2026",
-      category: "system",
-    },
-
-    {
-      id: 9,
-      type: "estimate_generated",
-      title: "Project estimate updated",
-      description:
-        "The estimation results for SaaS Analytics Platform were updated.",
-      user: "Hina Malik",
-      time: "6 hours ago",
-      date: "Sep 13, 2026",
-      category: "project",
-    },
-
-    {
-      id: 10,
-      type: "risk_detected",
-      title: "Risk assessment completed",
-      description:
-        "Risk analysis was completed for Customer Mobile App.",
-      user: "PlanWise System",
-      time: "7 hours ago",
-      date: "Sep 13, 2026",
-      category: "system",
-    },
-  ];
-
-  // ============================================================
-  // STATE
-  // ============================================================
-
+  const [activities, setActivities] = useState([]);
+  const [totalServerCount, setTotalServerCount] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [activityFilter, setActivityFilter] = useState("all");
-  const [timeFilter, setTimeFilter] = useState("today");
+  const [timeFilter, setTimeFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
-  // 10 ACTIVITIES PER PAGE
-  const activitiesPerPage = 10;
+  const [isLoading, setIsLoading] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [statusNotice, setStatusNotice] = useState(null);
 
-  // ============================================================
-  // ACTIVITY ICON
-  // ============================================================
+  const abortControllerRef = useRef(null);
 
-  const getActivityIcon = (type) => {
-    switch (type) {
-      case "user_registered":
-        return <UserPlus size={17} />;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
 
-      case "login":
-        return <LogIn size={17} />;
+  const buildQueryParams = useCallback(
+    (pageToFetch = currentPage, includePagination = true) => {
+      const params = new URLSearchParams({
+        category: activityFilter,
+        time_filter: timeFilter,
+      });
 
-      case "project_created":
-        return <FolderPlus size={17} />;
+      if (includePagination) {
+        const offset = (pageToFetch - 1) * ACTIVITIES_PER_PAGE;
+        params.set("limit", String(ACTIVITIES_PER_PAGE));
+        params.set("offset", String(offset));
+      }
 
-      case "estimate_generated":
-        return <Calculator size={17} />;
+      if (debouncedSearch) {
+        params.set("search", debouncedSearch);
+      }
 
-      case "employee_assigned":
-        return <UserCheck size={17} />;
+      return params;
+    },
+    [activityFilter, currentPage, debouncedSearch, timeFilter]
+  );
 
-      case "employee_released":
-        return <UserMinus size={17} />;
+  const fetchActivities = useCallback(
+    async (showBanner = false, pageOverride = currentPage) => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
-      case "risk_detected":
-        return <ShieldAlert size={17} />;
+      setIsLoading(true);
+      try {
+        const params = buildQueryParams(pageOverride, true);
+        const response = await fetch(
+          `${API_BASE_URL}${ACTIVITY_ENDPOINT}?${params.toString()}`,
+          {
+            headers: { ...getAuthHeaders() },
+            signal: controller.signal,
+          }
+        );
 
-      case "report_generated":
-        return <FileText size={17} />;
+        if (response.status === 401 || response.status === 403) {
+          const detail = await parseErrorMessage(response);
+          setActivities([]);
+          setTotalServerCount(0);
+          setStatusNotice({
+            type: "error",
+            text: detail || "Admin authorization required to view activity logs.",
+          });
+          return;
+        }
 
-      default:
-        return <Activity size={17} />;
+        if (!response.ok) {
+          const detail = await parseErrorMessage(response);
+          throw new Error(detail);
+        }
+
+        const payload = await response.json();
+        const rows = Array.isArray(payload?.items)
+          ? payload.items
+          : Array.isArray(payload)
+          ? payload
+          : [];
+        const serverTotal =
+          typeof payload?.total === "number" ? payload.total : rows.length;
+
+        setActivities(rows.map((item, idx) => normalizeActivityItem(item, idx)));
+        setTotalServerCount(serverTotal);
+
+        if (showBanner) {
+          setStatusNotice({
+            type: "success",
+            text: `Synced ${rows.length} of ${serverTotal} live activity logs from PostgreSQL.`,
+          });
+        } else {
+          setStatusNotice((prev) => (prev?.type === "error" ? null : prev));
+        }
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+        setStatusNotice({
+          type: "error",
+          text:
+            error?.message ||
+            "Unable to fetch live activity logs from the backend.",
+        });
+      } finally {
+        if (abortControllerRef.current === controller) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [buildQueryParams, currentPage]
+  );
+
+  useEffect(() => {
+    fetchActivities(false, currentPage);
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [currentPage, fetchActivities]);
+
+  const handleExportCsv = async () => {
+    setIsExporting(true);
+    try {
+      const params = buildQueryParams(currentPage, false);
+      const response = await fetch(
+        `${API_BASE_URL}${EXPORT_ENDPOINT}?${params.toString()}`,
+        { headers: { ...getAuthHeaders() } }
+      );
+
+      if (!response.ok) {
+        const detail = await parseErrorMessage(response);
+        throw new Error(detail);
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") || "";
+      const filenameMatch = disposition.match(/filename="?([^";]+)"?/i);
+      const filename =
+        filenameMatch?.[1] ||
+        `activity-logs-${new Date().toISOString().slice(0, 10)}.csv`;
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+
+      setStatusNotice({
+        type: "success",
+        text: `Downloaded ${filename} with current filter criteria.`,
+      });
+    } catch (error) {
+      setStatusNotice({
+        type: "error",
+        text: error?.message || "Failed to export CSV from backend.",
+      });
+    } finally {
+      setIsExporting(false);
     }
   };
 
-  // ============================================================
-  // ACTIVITY CLASS
-  // ============================================================
+  const summaryCounts = useMemo(() => {
+    const now = new Date();
+    const startOfToday = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate()
+    );
 
-  const getActivityClass = (type) => {
-    switch (type) {
-      case "user_registered":
-        return "user";
+    let todayCount = 0;
+    let userCount = 0;
+    let systemCount = 0;
 
-      case "login":
-        return "login";
+    for (const item of activities) {
+      const cat = String(item.category || "").toLowerCase();
+      if (cat === "user") userCount += 1;
+      if (cat === "system") systemCount += 1;
 
-      case "project_created":
-        return "project";
-
-      case "estimate_generated":
-        return "estimate";
-
-      case "employee_assigned":
-        return "resource";
-
-      case "employee_released":
-        return "release";
-
-      case "risk_detected":
-        return "risk";
-
-      case "report_generated":
-        return "report";
-
-      default:
-        return "default";
+      const parsedDate = parseActivityDate(item.rawDate || item.date);
+      if (parsedDate && parsedDate >= startOfToday) {
+        todayCount += 1;
+      }
     }
-  };
 
-  // ============================================================
-  // FILTER ACTIVITIES
-  // ============================================================
-
-  const filteredActivities = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-
-    return activities.filter((activity) => {
-      // --------------------------------------------------------
-      // SEARCH
-      // --------------------------------------------------------
-
-      const matchesSearch =
-        normalizedSearch === "" ||
-        activity.title
-          .toLowerCase()
-          .includes(normalizedSearch) ||
-        activity.description
-          .toLowerCase()
-          .includes(normalizedSearch) ||
-        activity.user
-          .toLowerCase()
-          .includes(normalizedSearch);
-
-      // --------------------------------------------------------
-      // ACTIVITY FILTER
-      // --------------------------------------------------------
-
-      const matchesActivity =
-        activityFilter === "all" ||
-        activity.category === activityFilter;
-
-      // --------------------------------------------------------
-      // TIME FILTER
-      // --------------------------------------------------------
-
-      const demoToday = new Date(
-        "2026-09-13T12:00:00"
-      );
-
-      const activityDate = new Date(
-        activity.date
-      );
-
-      const startOfToday = new Date(
-        demoToday
-      );
-
-      startOfToday.setHours(0, 0, 0, 0);
-
-      const startOfWeek = new Date(
-        demoToday
-      );
-
-      const currentDay =
-        startOfWeek.getDay();
-
-      const daysFromMonday =
-        currentDay === 0
-          ? 6
-          : currentDay - 1;
-
-      startOfWeek.setDate(
-        startOfWeek.getDate() -
-          daysFromMonday
-      );
-
-      startOfWeek.setHours(0, 0, 0, 0);
-
-      const startOfMonth = new Date(
-        demoToday.getFullYear(),
-        demoToday.getMonth(),
-        1
-      );
-
-      let matchesTime = true;
-
-      if (timeFilter === "today") {
-        matchesTime =
-          activityDate >= startOfToday &&
-          activityDate <= demoToday;
-      }
-
-      if (timeFilter === "week") {
-        matchesTime =
-          activityDate >= startOfWeek &&
-          activityDate <= demoToday;
-      }
-
-      if (timeFilter === "month") {
-        matchesTime =
-          activityDate >= startOfMonth &&
-          activityDate <= demoToday;
-      }
-
-      if (timeFilter === "all") {
-        matchesTime = true;
-      }
-
-      return (
-        matchesSearch &&
-        matchesActivity &&
-        matchesTime
-      );
-    });
-  }, [
-    searchTerm,
-    activityFilter,
-    timeFilter,
-  ]);
-
-  // ============================================================
-  // PAGINATION
-  // ============================================================
+    return {
+      total: totalServerCount,
+      today: todayCount,
+      user: userCount,
+      system: systemCount,
+    };
+  }, [activities, totalServerCount]);
 
   const totalPages = Math.max(
     1,
-    Math.ceil(
-      filteredActivities.length /
-        activitiesPerPage
-    )
+    Math.ceil(totalServerCount / ACTIVITIES_PER_PAGE)
   );
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * ACTIVITIES_PER_PAGE;
+  const endIndex = Math.min(startIndex + activities.length, totalServerCount);
 
-  const safeCurrentPage = Math.min(
-    currentPage,
-    totalPages
-  );
+  const pageNumbers = useMemo(() => {
+    const windowSize = Math.min(VISIBLE_PAGE_BUTTONS, totalPages);
+    let start = Math.max(1, safeCurrentPage - Math.floor(windowSize / 2));
+    const end = Math.min(totalPages, start + windowSize - 1);
+    start = Math.max(1, end - windowSize + 1);
 
-  const startIndex =
-    (safeCurrentPage - 1) *
-    activitiesPerPage;
+    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }, [safeCurrentPage, totalPages]);
 
-  const endIndex =
-    startIndex + activitiesPerPage;
-
-  const paginatedActivities =
-    filteredActivities.slice(
-      startIndex,
-      endIndex
-    );
-
-  // ============================================================
-  // SEARCH
-  // ============================================================
-
-  const handleSearchChange = (event) => {
-    setSearchTerm(event.target.value);
+  const handleResetFilters = () => {
+    setSearchTerm("");
+    setDebouncedSearch("");
+    setActivityFilter("all");
+    setTimeFilter("all");
     setCurrentPage(1);
+    setStatusNotice(null);
   };
 
-  // ============================================================
-  // ACTIVITY DROPDOWN
-  // ============================================================
-
-  const handleActivityFilterChange = (
-    event
-  ) => {
-    setActivityFilter(event.target.value);
-    setCurrentPage(1);
+  const goToPage = (targetPage) => {
+    const clamped = Math.max(1, Math.min(totalPages, targetPage));
+    setCurrentPage(clamped);
   };
-
-  // ============================================================
-  // TIME DROPDOWN
-  // ============================================================
-
-  const handleTimeFilterChange = (
-    event
-  ) => {
-    setTimeFilter(event.target.value);
-    setCurrentPage(1);
-  };
-
-  // ============================================================
-  // PAGINATION
-  // ============================================================
-
-  const handlePageChange = (page) => {
-    if (
-      page < 1 ||
-      page > totalPages
-    ) {
-      return;
-    }
-
-    setCurrentPage(page);
-  };
-
-  const pageNumbers = Array.from(
-    { length: totalPages },
-    (_, index) => index + 1
-  );
-
-  // ============================================================
-  // RETURN
-  // ============================================================
 
   return (
     <section className="admin-activity">
-
-      {/* ======================================================
-          PAGE HEADER
-      ====================================================== */}
-
       <div className="admin-page-header">
         <div className="admin-page-header-content">
-          <span className="admin-page-eyebrow">
-            SYSTEM
-          </span>
-
-          <h1>
-            Activity Logs
-          </h1>
-
+          <span className="admin-page-eyebrow">SYSTEM</span>
+          <h1>Activity Logs</h1>
           <p>
-            Monitor important user, project,
-            resource, estimation, and system
+            Monitor important user, project, resource, estimation, and system
             activities across PlanWise.
           </p>
         </div>
+
+        <div className="admin-activity-actions">
+          <button
+            type="button"
+            className="admin-activity-refresh-btn"
+            onClick={() => fetchActivities(true, safeCurrentPage)}
+            disabled={isLoading}
+          >
+            <RefreshCw
+              size={15}
+              className={isLoading ? "admin-activity-spin" : undefined}
+            />
+            {isLoading ? "Syncing..." : "Refresh"}
+          </button>
+
+          <button
+            type="button"
+            className="admin-activity-refresh-btn"
+            onClick={handleExportCsv}
+            disabled={isExporting}
+          >
+            <Download size={15} />
+            {isExporting ? "Exporting..." : "Export CSV"}
+          </button>
+        </div>
       </div>
 
-      {/* ======================================================
-          SUMMARY
-      ====================================================== */}
+      {statusNotice && (
+        <div
+          className={`admin-activity-notice ${
+            statusNotice.type === "error" ? "is-error" : "is-success"
+          }`}
+          role={statusNotice.type === "error" ? "alert" : "status"}
+        >
+          <div>
+            <Info size={15} />
+            <span>{statusNotice.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusNotice(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       <div className="admin-activity-summary">
-
         <div className="admin-activity-summary-card">
           <div className="admin-activity-summary-icon">
             <Activity size={18} />
           </div>
-
           <div>
-            <span>
-              Total Activities
-            </span>
-
-            <strong>
-              1,842
-            </strong>
+            <span>Total Activities</span>
+            <strong>{summaryCounts.total.toLocaleString()}</strong>
           </div>
         </div>
 
@@ -471,15 +458,9 @@ function AdminActivity() {
           <div className="admin-activity-summary-icon">
             <Clock3 size={18} />
           </div>
-
           <div>
-            <span>
-              Today
-            </span>
-
-            <strong>
-              126
-            </strong>
+            <span>Today (Page)</span>
+            <strong>{summaryCounts.today.toLocaleString()}</strong>
           </div>
         </div>
 
@@ -487,15 +468,9 @@ function AdminActivity() {
           <div className="admin-activity-summary-icon">
             <UserPlus size={18} />
           </div>
-
           <div>
-            <span>
-              User Activities
-            </span>
-
-            <strong>
-              74
-            </strong>
+            <span>User (Page)</span>
+            <strong>{summaryCounts.user.toLocaleString()}</strong>
           </div>
         </div>
 
@@ -503,279 +478,151 @@ function AdminActivity() {
           <div className="admin-activity-summary-icon">
             <ShieldAlert size={18} />
           </div>
-
           <div>
-            <span>
-              System Events
-            </span>
-
-            <strong>
-              18
-            </strong>
+            <span>System (Page)</span>
+            <strong>{summaryCounts.system.toLocaleString()}</strong>
           </div>
         </div>
-
       </div>
 
-      {/* ======================================================
-          ACTIVITY PANEL
-      ====================================================== */}
-
       <div className="admin-activity-panel">
-
-        {/* ====================================================
-            TOOLBAR
-        ==================================================== */}
-
         <div className="admin-activity-toolbar">
-
-          {/* SEARCH */}
-
           <div className="admin-activity-search">
             <Search size={16} />
-
             <input
               type="text"
               placeholder="Search activities..."
               value={searchTerm}
-              onChange={
-                handleSearchChange
-              }
+              onChange={(event) => {
+                setSearchTerm(event.target.value);
+                setCurrentPage(1);
+              }}
+              aria-label="Search activities"
             />
           </div>
 
-          {/* FILTERS */}
-
           <div className="admin-activity-filters">
-
-            {/* ACTIVITY TYPE */}
-
             <select
               value={activityFilter}
-              onChange={
-                handleActivityFilterChange
-              }
+              onChange={(event) => {
+                setActivityFilter(event.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Filter activities by type"
             >
-              <option value="all">
-                All Activity
-              </option>
-
-              <option value="user">
-                User Activity
-              </option>
-
-              <option value="project">
-                Project Activity
-              </option>
-
-              <option value="resource">
-                Resource Activity
-              </option>
-
-              <option value="system">
-                System Activity
-              </option>
+              <option value="all">All Activity</option>
+              <option value="user">User Activity</option>
+              <option value="project">Project Activity</option>
+              <option value="resource">Resource Activity</option>
+              <option value="system">System Activity</option>
             </select>
-
-            {/* TIME PERIOD */}
 
             <select
               value={timeFilter}
-              onChange={
-                handleTimeFilterChange
-              }
+              onChange={(event) => {
+                setTimeFilter(event.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Filter activities by time"
             >
-              <option value="today">
-                Today
-              </option>
-
-              <option value="week">
-                This Week
-              </option>
-
-              <option value="month">
-                This Month
-              </option>
-
-              <option value="all">
-                All Time
-              </option>
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="week">This Week</option>
+              <option value="month">This Month</option>
             </select>
-
           </div>
         </div>
 
-        {/* ====================================================
-            ACTIVITY LIST
-        ==================================================== */}
-
-        <div className="admin-activity-list">
-
-          {paginatedActivities.length > 0 ? (
-
-            paginatedActivities.map(
-              (activity) => (
-                <div
-                  className="admin-activity-item"
-                  key={activity.id}
-                >
-
-                  <div
-                    className={`admin-activity-icon ${getActivityClass(
-                      activity.type
-                    )}`}
-                  >
-                    {getActivityIcon(
-                      activity.type
-                    )}
-                  </div>
-
-                  <div className="admin-activity-content">
-
-                    <div className="admin-activity-main">
-
-                      <strong>
-                        {activity.title}
-                      </strong>
-
-                      <span>
-                        {activity.description}
-                      </span>
-
-                    </div>
-
-                    <div className="admin-activity-meta">
-
-                      <span>
-                        By {activity.user}
-                      </span>
-
-                      <span className="admin-activity-dot">
-                        •
-                      </span>
-
-                      <span>
-                        {activity.date}
-                      </span>
-
-                    </div>
-
-                  </div>
-
-                  <div className="admin-activity-time">
-
-                    <Clock3 size={14} />
-
-                    <span>
-                      {activity.time}
-                    </span>
-
-                  </div>
-
-                </div>
-              )
-            )
-
-          ) : (
-
-            <div
-              className="admin-activity-empty"
-              style={{
-                padding: "2rem",
-                textAlign: "center",
-                color:
-                  "var(--color-text-muted)",
-                fontSize: "0.72rem",
-              }}
-            >
-              No activities found.
+        <div className="admin-activity-list" aria-live="polite">
+          {isLoading && activities.length === 0 ? (
+            <div className="admin-activity-empty">
+              <p>Loading live activities...</p>
             </div>
+          ) : activities.length > 0 ? (
+            activities.map((activity) => (
+              <div className="admin-activity-item" key={activity.id}>
+                <div
+                  className={`admin-activity-icon ${getActivityClass(
+                    activity.type
+                  )}`}
+                >
+                  {getActivityIcon(activity.type)}
+                </div>
 
+                <div className="admin-activity-content">
+                  <div className="admin-activity-main">
+                    <strong>{activity.title}</strong>
+                    <span>{activity.description}</span>
+                  </div>
+
+                  <div className="admin-activity-meta">
+                    <span>By {activity.user}</span>
+                    <span className="admin-activity-dot">•</span>
+                    <span>{activity.date}</span>
+                  </div>
+                </div>
+
+                <div className="admin-activity-time">
+                  <Clock3 size={14} />
+                  <span>{activity.time}</span>
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="admin-activity-empty">
+              <p>No live activities found.</p>
+              {(searchTerm ||
+                activityFilter !== "all" ||
+                timeFilter !== "all") && (
+                <button
+                  type="button"
+                  className="admin-activity-reset-btn"
+                  onClick={handleResetFilters}
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
           )}
-
         </div>
 
-        {/* ====================================================
-            FOOTER
-        ==================================================== */}
-
         <div className="admin-activity-footer">
-
           <span>
-            {filteredActivities.length === 0
-              ? "Showing 0 of 1,842 activities"
-              : `Showing ${
-                  startIndex + 1
-                }-${Math.min(
-                  endIndex,
-                  filteredActivities.length
-                )} of ${
-                  filteredActivities.length
-                } activities`}
+            {totalServerCount === 0
+              ? "Showing 0 of 0 activities"
+              : `Showing ${startIndex + 1}-${endIndex} of ${totalServerCount} activities`}
           </span>
 
           <div className="admin-activity-pagination">
-
-            {/* PREVIOUS */}
-
             <button
               type="button"
-              disabled={
-                safeCurrentPage === 1
-              }
-              onClick={() =>
-                handlePageChange(
-                  safeCurrentPage - 1
-                )
-              }
+              disabled={safeCurrentPage <= 1 || isLoading}
+              onClick={() => goToPage(safeCurrentPage - 1)}
             >
               Previous
             </button>
 
-            {/* PAGE NUMBERS */}
-
-            {pageNumbers.map(
-              (page) => (
-                <button
-                  type="button"
-                  key={page}
-                  className={
-                    safeCurrentPage === page
-                      ? "active"
-                      : ""
-                  }
-                  onClick={() =>
-                    handlePageChange(page)
-                  }
-                >
-                  {page}
-                </button>
-              )
-            )}
-
-            {/* NEXT */}
+            {pageNumbers.map((page) => (
+              <button
+                type="button"
+                key={page}
+                disabled={isLoading}
+                className={safeCurrentPage === page ? "active" : ""}
+                onClick={() => goToPage(page)}
+              >
+                {page}
+              </button>
+            ))}
 
             <button
               type="button"
-              disabled={
-                safeCurrentPage ===
-                totalPages
-              }
-              onClick={() =>
-                handlePageChange(
-                  safeCurrentPage + 1
-                )
-              }
+              disabled={safeCurrentPage >= totalPages || isLoading}
+              onClick={() => goToPage(safeCurrentPage + 1)}
             >
               Next
             </button>
-
           </div>
-
         </div>
-
       </div>
     </section>
   );

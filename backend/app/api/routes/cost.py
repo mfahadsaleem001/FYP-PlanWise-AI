@@ -9,7 +9,6 @@ from fastapi import (
     APIRouter,
     Depends,
     File,
-    Form,
     HTTPException,
     UploadFile,
     status,
@@ -23,6 +22,7 @@ from app.cost_model import predict_project_cost, train_cost_model
 from app.database.connection import get_db
 from app.models.model_inference_log import ModelInferenceLog
 from app.models.user import User
+from app.services.activity_log_service import create_activity_log
 
 router = APIRouter(prefix="/api", tags=["Cost Estimation"])
 
@@ -33,6 +33,33 @@ class CostEstimateRequest(BaseModel):
     project_type: Literal["Web", "Mobile", "E-commerce", "AI"] = "Web"
     team_size: int = Field(default=2, ge=1)
     project_id: Optional[int] = Field(default=None, ge=1)
+
+
+def _record_activity_safe(
+    db: Session,
+    *,
+    user_id: int | None,
+    action: str,
+    description: str,
+    category: str,
+) -> None:
+    if user_id is None:
+        return
+    try:
+        with db.begin_nested():
+            create_activity_log(
+                db=db,
+                user_id=int(user_id),
+                action=action,
+                category=category,
+                description=description,
+            )
+        db.commit()
+    except Exception:
+        try:
+            db.rollback()
+        except Exception:
+            pass
 
 
 def _record_cost_inference_log(
@@ -155,6 +182,7 @@ def _execute_cost_training_and_log(
     db: Session,
     df: pd.DataFrame,
     dataset_source: str,
+    actor_user_id: int | None = None,
 ) -> dict[str, Any]:
     try:
         result = train_cost_model(df=df)
@@ -193,6 +221,14 @@ def _execute_cost_training_and_log(
     except Exception:
         db.rollback()
 
+    _record_activity_safe(
+        db=db,
+        user_id=actor_user_id,
+        action="report_generated",
+        category="system",
+        description=f"Cost model trained on {len(df)} records ({dataset_source}).",
+    )
+
     return result if isinstance(result, dict) else {"result": result}
 
 
@@ -224,6 +260,7 @@ def train_cost_endpoint(
         db=db,
         df=df,
         dataset_source=dataset_source,
+        actor_user_id=current_admin.id,
     )
 
     return {
@@ -262,6 +299,7 @@ async def train_cost_upload_endpoint(
         db=db,
         df=df,
         dataset_source=dataset_source,
+        actor_user_id=current_admin.id,
     )
 
     return {
@@ -309,3 +347,20 @@ def estimate_cost_endpoint(
             latency_ms=elapsed_ms,
             had_error=had_error,
         )
+        if not had_error:
+            total_cost = cost_result.get("estimated_total_cost")
+            if total_cost is None:
+                total_cost = cost_result.get("total_cost", 0)
+            currency = cost_result.get("currency", "PKR")
+            project_label = (
+                f"project #{payload.project_id}"
+                if payload.project_id
+                else f"{payload.project_type} ({payload.complexity})"
+            )
+            _record_activity_safe(
+                db=db,
+                user_id=current_user.id,
+                action="estimate_generated",
+                category="project",
+                description=f"Cost estimate generated for {project_label}: {currency} {total_cost}.",
+            )

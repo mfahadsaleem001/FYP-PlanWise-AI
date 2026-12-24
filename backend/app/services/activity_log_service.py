@@ -9,12 +9,17 @@ def create_activity_log(
     user_id: int,
     action: str,
     description: str,
+    category: str | None = None,
 ) -> ActivityLog:
-    activity = ActivityLog(
-        user_id=user_id,
-        action=action,
-        description=description,
-    )
+    kwargs = {
+        "user_id": user_id,
+        "action": action,
+        "description": description,
+    }
+    if category is not None and hasattr(ActivityLog, "category"):
+        kwargs["category"] = category
+
+    activity = ActivityLog(**kwargs)
 
     db.add(activity)
     db.commit()

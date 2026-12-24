@@ -1,4 +1,3 @@
-
 import logging
 from datetime import datetime
 from html import escape
@@ -48,6 +47,30 @@ router = APIRouter(
 )
 
 
+def _record_employee_activity(
+    db: Session,
+    *,
+    user_id: int,
+    action: str,
+    description: str,
+    entity_id: int,
+) -> None:
+    try:
+        create_activity_log(
+            db=db,
+            user_id=user_id,
+            action=action,
+            category="resource",
+            description=description,
+        )
+    except Exception:
+        db.rollback()
+        logger.exception(
+            "Activity log creation failed for employee_id=%s",
+            entity_id,
+        )
+
+
 def build_employee_response(
     employee: Employee,
     user: User,
@@ -92,7 +115,6 @@ def send_employee_setup_email(
     safe_email = escape(user.email or "Not provided")
     safe_setup_url = escape(setup_url, quote=True)
 
-    # Use the actual employee profile when available.
     job_title = (
         employee.job_title
         if employee and employee.job_title
@@ -120,7 +142,6 @@ def send_employee_setup_email(
     safe_experience = escape(str(experience))
     safe_location = escape(str(location))
 
-    # Render skills as separate email-safe tags.
     skills_html = ""
 
     for skill in skills:
@@ -151,7 +172,6 @@ def send_employee_setup_email(
             ">No skills provided</span>
         """
 
-    # A two-letter avatar is more reliable than remote images in email.
     initials = "".join(
         part[0] for part in (user.name or "E").split() if part
     )[:2].upper()
@@ -180,7 +200,6 @@ def send_employee_setup_email(
         <tr>
           <td align="center" style="padding: 28px 12px;">
 
-            <!-- Main email container -->
             <table role="presentation" width="600" cellspacing="0"
               cellpadding="0" border="0" style="
                 width: 100%;
@@ -189,7 +208,6 @@ def send_employee_setup_email(
                 border: 1px solid #E8DED2;
               ">
 
-              <!-- Brand header -->
               <tr>
                 <td style="
                   padding: 25px 28px;
@@ -235,7 +253,6 @@ def send_employee_setup_email(
                 </td>
               </tr>
 
-              <!-- Welcome section -->
               <tr>
                 <td style="padding: 30px 26px 20px;">
                   <p style="
@@ -269,7 +286,6 @@ def send_employee_setup_email(
                 </td>
               </tr>
 
-              <!-- Employee profile card -->
               <tr>
                 <td style="padding: 0 26px 24px;">
                   <table role="presentation" width="100%" cellspacing="0"
@@ -279,7 +295,6 @@ def send_employee_setup_email(
                       background-color: #FFFFFF;
                     ">
 
-                    <!-- Profile heading -->
                     <tr>
                       <td style="
                         padding: 18px;
@@ -327,7 +342,6 @@ def send_employee_setup_email(
                       </td>
                     </tr>
 
-                    <!-- Employee information -->
                     <tr>
                       <td style="padding: 20px 18px 6px;">
                         <p style="
@@ -340,7 +354,6 @@ def send_employee_setup_email(
                           text-transform: uppercase;
                         ">Employee details</p>
 
-                        <!-- Email -->
                         <table role="presentation" width="100%"
                           cellspacing="0" cellpadding="0" border="0">
                           <tr>
@@ -365,7 +378,6 @@ def send_employee_setup_email(
                           </tr>
                         </table>
 
-                        <!-- Phone and experience -->
                         <table role="presentation" width="100%"
                           cellspacing="0" cellpadding="0" border="0">
                           <tr>
@@ -408,7 +420,6 @@ def send_employee_setup_email(
                           </tr>
                         </table>
 
-                        <!-- Location -->
                         <table role="presentation" width="100%"
                           cellspacing="0" cellpadding="0" border="0">
                           <tr>
@@ -431,7 +442,6 @@ def send_employee_setup_email(
                           </tr>
                         </table>
 
-                        <!-- Skills -->
                         <table role="presentation" width="100%"
                           cellspacing="0" cellpadding="0" border="0">
                           <tr>
@@ -459,7 +469,6 @@ def send_employee_setup_email(
                 </td>
               </tr>
 
-              <!-- Setup action -->
               <tr>
                 <td style="padding: 0 26px 26px;">
                   <table role="presentation" width="100%" cellspacing="0"
@@ -551,7 +560,6 @@ def send_employee_setup_email(
                 </td>
               </tr>
 
-              <!-- Footer -->
               <tr>
                 <td style="
                   padding: 22px 26px;
@@ -684,23 +692,17 @@ def create_new_employee(
             ),
         )
 
-    try:
-        create_activity_log(
-            db=db,
-            user_id=current_admin.id,
-            action="employee_created",
-            description=(
-                f"Created employee {user.email} "
-                f"with employee profile {employee.id}; "
-                "setup email sent"
-            ),
-        )
-    except Exception:
-        db.rollback()
-        logger.exception(
-            "Activity log creation failed for employee_id=%s",
-            employee.id,
-        )
+    _record_employee_activity(
+        db=db,
+        user_id=current_admin.id,
+        action="employee_created",
+        entity_id=employee.id,
+        description=(
+            f"Created employee {user.email} "
+            f"with employee profile {employee.id}; "
+            "setup email sent"
+        ),
+    )
 
     return build_employee_response(
         employee=employee,
@@ -856,6 +858,14 @@ def resend_employee_setup_email(
             ),
         )
 
+    _record_employee_activity(
+        db=db,
+        user_id=current_admin.id,
+        action="employee_setup_resent",
+        entity_id=employee.id,
+        description=f"Resent setup email to {user.email}.",
+    )
+
     return {
         "message": "Setup email sent successfully."
     }
@@ -970,6 +980,14 @@ def update_existing_employee(
         db.rollback()
         raise
 
+    _record_employee_activity(
+        db=db,
+        user_id=current_admin.id,
+        action="employee_updated",
+        entity_id=updated_employee.id,
+        description=f"Updated employee profile for {user.email}.",
+    )
+
     return build_employee_response(
         employee=updated_employee,
         user=user,
@@ -996,69 +1014,20 @@ def delete_existing_employee(
             detail="Employee not found",
         )
 
+    user = get_user_by_id(db=db, user_id=employee.user_id)
+    employee_label = user.email if user else f"employee #{employee.id}"
+
     delete_employee(
         db=db,
         employee=employee,
     )
 
-    return None
-
-
-@router.post(
-    "/setup-password",
-    response_model=EmployeePasswordSetupResponse,
-)
-def setup_employee_password(
-    setup_data: EmployeePasswordSetupRequest,
-    db: Session = Depends(get_db),
-):
-    setup_token = get_valid_setup_token(
-        db,
-        raw_token=setup_data.token,
-    )
-
-    if setup_token is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired setup link",
-        )
-
-    user = get_user_by_id(
+    _record_employee_activity(
         db=db,
-        user_id=setup_token.user_id,
+        user_id=current_admin.id,
+        action="employee_deleted",
+        entity_id=employee_id,
+        description=f"Deleted employee {employee_label}.",
     )
 
-    if (
-        user is None
-        or user.role != "employee"
-        or user.status != "pending_setup"
-        or user.password_hash is not None
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This account cannot be activated with this link",
-        )
-
-    try:
-        user.password_hash = hash_password(setup_data.password)
-        user.status = "active"
-        setup_token.used_at = datetime.utcnow()
-        db.commit()
-
-    except Exception:
-        db.rollback()
-        logger.exception(
-            "Employee password setup failed for user_id=%s",
-            setup_token.user_id,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Unable to complete account setup",
-        )
-
-    return EmployeePasswordSetupResponse(
-        message=(
-            "Password created successfully. "
-            "Your account is now active."
-        )
-    )
+    return None
