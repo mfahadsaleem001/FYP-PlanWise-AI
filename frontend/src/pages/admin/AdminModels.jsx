@@ -56,7 +56,7 @@ const MODEL_BACKEND_CONFIG = {
     statusEndpoint: (runId) => `/api/models/2/train/${runId}`,
     predictEndpoint: "/api/estimate-effort",
     trainable: true,
-    actionLabel: "Check / Queue Train",
+    actionLabel: "Retrain Model",
     uploadLabel: "Select Dataset & Train",
   },
   3: {
@@ -66,7 +66,7 @@ const MODEL_BACKEND_CONFIG = {
     statusEndpoint: (runId) => `/api/models/3/train/${runId}`,
     predictEndpoint: "/api/estimate-effort",
     trainable: true,
-    actionLabel: "Check / Queue Train",
+    actionLabel: "Retrain Model",
     uploadLabel: "Select Dataset & Train",
   },
   4: {
@@ -257,11 +257,64 @@ const COST_RUN_NAMES = new Set([
 ]);
 
 const MODEL_RUN_ALIASES = {
-  1: ["effort", "effort_baseline", "effort_estimator", "word_char_ridge", "word_ridge"],
+  1: [
+    "effort",
+    "effort_baseline",
+    "effort_estimator",
+    "word_char_ridge",
+    "word_ridge",
+  ],
   2: ["semantic_effort_minilm_ridge", "minilm_ridge", "minilm + ridge"],
   3: ["task_scope_minilm_logreg", "scope", "complexity", "minilm + logistic"],
   4: ["risk", "risk_classifier", "risk_full_pipeline", "histgradientboosting"],
   5: ["cost", "cost_estimator", "cost_model", "ridge"],
+};
+
+const formatDatasetLabel = (rawSource = "") => {
+  const value = String(rawSource || "").trim();
+  if (!value) return "Default Dataset";
+
+  // Strip trailing parenthetical metadata like "(C:\Users\...; sha256:...)" or "(4,000 rows)"
+  const primaryPart = value.split(" (")[0].trim();
+
+  if (primaryPart.includes(":") && !/^[A-Za-z]:\\/.test(primaryPart)) {
+    const [prefix, rest] = primaryPart.split(":");
+    return rest ? `${prefix} (${rest})` : prefix;
+  }
+
+  const baseName =
+    primaryPart.replace(/\\/g, "/").split("/").pop() || primaryPart;
+
+  return baseName.replace(/_[0-9a-f]{8}(?=\.csv$)/i, "") || "Uploaded CSV";
+};
+
+const extractSourceMeta = (rawSource = "") => {
+  const value = String(rawSource || "").trim();
+  const hashMatch = value.match(/sha256:[0-9a-f]+/i);
+  const rowsMatch = value.match(/\(([\d,]+ (?:rows|records))\)/i);
+  return {
+    fullText: value,
+    sha256: hashMatch ? hashMatch[0] : null,
+    rowsText: rowsMatch ? rowsMatch[1] : null,
+  };
+};
+
+const renderDatasetBadge = (rawSource, extraRowsLabel = "") => {
+  const label = formatDatasetLabel(rawSource);
+  const meta = extractSourceMeta(rawSource);
+  const rowsSuffix = extraRowsLabel || (meta.rowsText ? ` (${meta.rowsText})` : "");
+
+  return (
+    <span
+      className="admin-models-dataset-pill"
+      title={meta.fullText || label}
+    >
+      <span>
+        {label}
+        {rowsSuffix}
+      </span>
+    </span>
+  );
 };
 
 const readTrainedLocks = () => {
@@ -515,6 +568,19 @@ function AdminModels() {
     [recentLogs]
   );
 
+  const uniqueTrainingRuns = useMemo(() => {
+    const seen = new Set();
+    return trainingRuns.filter((run) => {
+      const key =
+        run?.id != null
+          ? `id:${run.id}`
+          : `${run?.model_name}-${run?.trained_at}-${run?.status}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [trainingRuns]);
+
   useEffect(() => {
     const controllers = abortControllersRef.current;
     return () => {
@@ -557,7 +623,9 @@ function AdminModels() {
           const totalPreds = Number(live?.total_predictions || 0);
           const errorRateNum =
             live?.error_rate_pct != null ? Number(live.error_rate_pct) : 0;
-          const isFreshlyTrained = Boolean(recentlyTrainedIdsRef.current[model.id]);
+          const isFreshlyTrained = Boolean(
+            recentlyTrainedIdsRef.current[model.id]
+          );
           const hasPersistedLock = Boolean(locks[String(model.id)]?.trained);
 
           const runStatus = (run?.status || "").toLowerCase();
@@ -569,8 +637,7 @@ function AdminModels() {
           } else if (runStatus === "failed") {
             computedStatus = "Needs Review";
           } else if (runStatus === "completed") {
-            const isHealthyRun =
-              run?.r2 == null || Number(run.r2) >= 0;
+            const isHealthyRun = run?.r2 == null || Number(run.r2) >= 0;
             computedStatus = isHealthyRun ? "Healthy" : "Needs Review";
             if (isHealthyRun) {
               writeTrainedLock(model.id, {
@@ -620,7 +687,9 @@ function AdminModels() {
 
           const datasetLabel = run?.dataset_source
             ? run.dataset_rows
-              ? `${run.dataset_source} (${Number(run.dataset_rows).toLocaleString()} rows)`
+              ? `${run.dataset_source} (${Number(
+                  run.dataset_rows
+                ).toLocaleString()} rows)`
               : run.dataset_source
             : locks[String(model.id)]?.dataset || model.dataset;
 
@@ -711,7 +780,10 @@ function AdminModels() {
         model.version.toLowerCase().includes(normalizedQuery) ||
         model.algorithm.toLowerCase().includes(normalizedQuery) ||
         model.type.toLowerCase().includes(normalizedQuery) ||
-        model.dataset.toLowerCase().includes(normalizedQuery);
+        model.dataset.toLowerCase().includes(normalizedQuery) ||
+        formatDatasetLabel(model.dataset)
+          .toLowerCase()
+          .includes(normalizedQuery);
       return matchesStatus && matchesSearch;
     });
 
@@ -753,9 +825,7 @@ function AdminModels() {
   const monitoringModels = models.filter(
     (m) => m.status === "Monitoring"
   ).length;
-  const reviewModels = models.filter(
-    (m) => m.status === "Needs Review"
-  ).length;
+  const reviewModels = models.filter((m) => m.status === "Needs Review").length;
 
   const pctModelsWithAccuracy = models.filter((m) => {
     if (retrainingIds[m.id]) return false;
@@ -830,7 +900,10 @@ function AdminModels() {
       .filter((log) => Number.isFinite(Number(log.latency_ms)))
       .sort((a, b) => new Date(a.created_at) - new Date(b.created_at))
       .slice(-24);
-    const maxLatency = Math.max(...rows.map((row) => Number(row.latency_ms)), 1);
+    const maxLatency = Math.max(
+      ...rows.map((row) => Number(row.latency_ms)),
+      1
+    );
     const point = (value, index, max) =>
       `${rows.length < 2 ? 50 : (index / (rows.length - 1)) * 100},${
         36 - (value / max) * 30
@@ -848,10 +921,10 @@ function AdminModels() {
 
   const effortTraining = useMemo(
     () =>
-      trainingRuns.find(
+      uniqueTrainingRuns.find(
         (run) => EFFORT_RUN_NAMES.has(run.model_name) && run.mae_hours != null
       ),
-    [trainingRuns]
+    [uniqueTrainingRuns]
   );
 
   const resetPagination = () => setCurrentPage(1);
@@ -1039,7 +1112,8 @@ function AdminModels() {
           )
         );
         const msg =
-          payload?.detail || "Admin authorization required to retrain this model.";
+          payload?.detail ||
+          "Admin authorization required to retrain this model.";
         setRetrainingNotice(msg);
         setStatusNotice(msg);
         return;
@@ -1194,7 +1268,8 @@ function AdminModels() {
           )
         );
         const msg =
-          payload?.detail || "Admin authorization required to retrain this model.";
+          payload?.detail ||
+          "Admin authorization required to retrain this model.";
         setRetrainingNotice(msg);
         setStatusNotice(msg);
         return;
@@ -1328,6 +1403,17 @@ function AdminModels() {
       });
     }
   };
+
+  const effortMae = Number(effortTraining?.mae_hours);
+  const effortBaselineMae = Number(effortTraining?.baseline_mae_hours);
+  const hasEffortComparison =
+    Number.isFinite(effortMae) && Number.isFinite(effortBaselineMae);
+  const isEffortAboveBaseline =
+    hasEffortComparison && effortMae > effortBaselineMae + 0.01;
+  const isEffortTiedWithBaseline =
+    hasEffortComparison &&
+    !isEffortAboveBaseline &&
+    Math.abs(effortMae - effortBaselineMae) <= 0.01;
 
   return (
     <div className="admin-models">
@@ -1561,10 +1647,13 @@ function AdminModels() {
                     : Math.min(100, Math.max(0, parsed.value * 100))
                   : 0;
                 const isNegative = parsed != null && parsed.value < 0;
+                const isCostModel = Number(model.id) === 5;
                 const labelText = isRetrainingNow
                   ? "Retraining..."
                   : parsed != null
                   ? model.accuracy
+                  : isCostModel
+                  ? "Live only (PKR)"
                   : "No evaluation yet";
 
                 return (
@@ -1579,6 +1668,8 @@ function AdminModels() {
                       title={
                         parsed != null
                           ? `Reported score: ${model.accuracy}`
+                          : isCostModel
+                          ? "Live PKR inference active; offline evaluation run pending"
                           : "No evaluation yet"
                       }
                     >
@@ -1649,42 +1740,60 @@ function AdminModels() {
               <BarChart3 size={18} />
             </div>
             {effortTraining?.mae_hours != null ? (
-              <div className="admin-models-error-comparison">
-                {["mae_hours", "baseline_mae_hours", "rmse_hours"].map((key) => {
-                  const value = effortTraining[key];
-                  const ceiling = Math.max(
-                    Number(effortTraining.mae_hours) || 0,
-                    Number(effortTraining.baseline_mae_hours) || 0,
-                    Number(effortTraining.rmse_hours) || 0,
-                    1
-                  );
-                  return (
-                    <div className="admin-models-error-row" key={key}>
-                      <span>
-                        {key === "mae_hours"
-                          ? "Model MAE"
-                          : key === "baseline_mae_hours"
-                          ? "Baseline MAE"
-                          : "Model RMSE"}
-                      </span>
-                      <div className="admin-models-bar-track">
-                        <span
-                          style={{
-                            width: `${
-                              value == null
-                                ? 0
-                                : (Number(value) / ceiling) * 100
-                            }%`,
-                          }}
-                        />
-                      </div>
-                      <strong>
-                        {value == null ? "N/A" : `${Number(value).toFixed(2)} h`}
-                      </strong>
-                    </div>
-                  );
-                })}
-              </div>
+              <>
+                <div className="admin-models-error-comparison">
+                  {["mae_hours", "baseline_mae_hours", "rmse_hours"].map(
+                    (key) => {
+                      const value = effortTraining[key];
+                      const ceiling = Math.max(
+                        Number(effortTraining.mae_hours) || 0,
+                        Number(effortTraining.baseline_mae_hours) || 0,
+                        Number(effortTraining.rmse_hours) || 0,
+                        1
+                      );
+                      return (
+                        <div className="admin-models-error-row" key={key}>
+                          <span>
+                            {key === "mae_hours"
+                              ? "Model MAE"
+                              : key === "baseline_mae_hours"
+                              ? "Baseline MAE"
+                              : "Model RMSE"}
+                          </span>
+                          <div className="admin-models-bar-track">
+                            <span
+                              style={{
+                                width: `${
+                                  value == null
+                                    ? 0
+                                    : (Number(value) / ceiling) * 100
+                                }%`,
+                              }}
+                            />
+                          </div>
+                          <strong>
+                            {value == null
+                              ? "N/A"
+                              : `${Number(value).toFixed(2)} h`}
+                          </strong>
+                        </div>
+                      );
+                    }
+                  )}
+                </div>
+                {isEffortAboveBaseline && (
+                  <p className="admin-models-hint-text">
+                    Latest upload run is valid, though MAE is slightly above the
+                    median baseline — multi-project data recommended.
+                  </p>
+                )}
+                {isEffortTiedWithBaseline && (
+                  <p className="admin-models-hint-text">
+                    Model MAE matches the median baseline (
+                    {effortMae.toFixed(2)} h) on current single-project data.
+                  </p>
+                )}
+              </>
             ) : (
               <p className="admin-models-empty">
                 No evaluated effort run is available yet.
@@ -1740,11 +1849,11 @@ function AdminModels() {
               <span className="admin-models-section-label">TRAINING AUDIT</span>
               <h2>Recent training runs</h2>
             </div>
-            <span>{trainingRuns.length} database records</span>
+            <span>{uniqueTrainingRuns.length} database records</span>
           </div>
-          {trainingRuns.length ? (
+          {uniqueTrainingRuns.length ? (
             <div className="admin-models-run-strip">
-              {trainingRuns.slice(0, 8).map((run) => (
+              {uniqueTrainingRuns.slice(0, 8).map((run) => (
                 <article
                   className={`admin-models-run-card status-${String(
                     run.status
@@ -1766,7 +1875,11 @@ function AdminModels() {
                   </div>
                   <p>{run.model_name}</p>
                   <small>
-                    {run.dataset_source ? `${run.dataset_source} · ` : ""}
+                    {run.dataset_source ? (
+                      <>
+                        {renderDatasetBadge(run.dataset_source)} ·{" "}
+                      </>
+                    ) : null}
                     {run.trained_at
                       ? new Date(run.trained_at).toLocaleString()
                       : "Time unavailable"}
@@ -1963,6 +2076,14 @@ function AdminModels() {
                 const requiresDataset = needsDatasetForModel(model);
                 const isBusy = Boolean(retrainingIds[model.id]);
                 const uploadCfg = MODEL_BACKEND_CONFIG[model.id];
+                const isCostModel = Number(model.id) === 5;
+                const accuracyLabel = isBusy
+                  ? "Retraining..."
+                  : model.accuracy !== "N/A"
+                  ? model.accuracy
+                  : isCostModel
+                  ? "Live only"
+                  : "No eval";
 
                 return (
                   <tr key={model.id}>
@@ -1987,7 +2108,7 @@ function AdminModels() {
                         <div>
                           <strong>{model.name}</strong>
                           <span>
-                            {model.version} · {model.dataset}
+                            {model.version} · {renderDatasetBadge(model.dataset)}
                           </span>
                         </div>
                       </div>
@@ -2000,8 +2121,15 @@ function AdminModels() {
                     <td>{model.algorithm}</td>
 
                     <td>
-                      <strong className="admin-model-metric">
-                        {isBusy ? "Retraining..." : model.accuracy}
+                      <strong
+                        className="admin-model-metric"
+                        title={
+                          isCostModel && model.accuracy === "N/A"
+                            ? "Live PKR inference active; offline evaluation run pending"
+                            : undefined
+                        }
+                      >
+                        {accuracyLabel}
                       </strong>
                     </td>
 
@@ -2122,10 +2250,7 @@ function AdminModels() {
       </section>
 
       {showModelModal && selectedModel && (
-        <div
-          className="admin-models-modal-overlay"
-          onClick={closeModel}
-        >
+        <div className="admin-models-modal-overlay" onClick={closeModel}>
           <div
             className="admin-models-modal"
             role="dialog"
@@ -2176,7 +2301,11 @@ function AdminModels() {
                   <strong>
                     {isSelectedRetraining
                       ? "Retraining..."
-                      : selectedModel.accuracy}
+                      : selectedModel.accuracy !== "N/A"
+                      ? selectedModel.accuracy
+                      : Number(selectedModel.id) === 5
+                      ? "Live only (PKR)"
+                      : "No evaluation yet"}
                   </strong>
                 </div>
                 <div>
@@ -2209,11 +2338,15 @@ function AdminModels() {
                 </div>
                 <div>
                   <span>Training Dataset</span>
-                  <strong>{selectedModel.dataset}</strong>
+                  <strong title={selectedModel.dataset}>
+                    {selectedModel.dataset}
+                  </strong>
                 </div>
                 <div>
                   <span>Artifact</span>
-                  <strong>{selectedModel.artifact}</strong>
+                  <strong title={selectedModel.artifact}>
+                    {selectedModel.artifact}
+                  </strong>
                 </div>
               </div>
 
@@ -2393,7 +2526,8 @@ function AdminModels() {
                   <Upload size={15} />
                   {isSelectedRetraining
                     ? "Retraining..."
-                    : selectedModelConfig?.uploadLabel || "Select Dataset & Train"}
+                    : selectedModelConfig?.uploadLabel ||
+                      "Select Dataset & Train"}
                 </button>
               ) : (
                 <button
@@ -2522,7 +2656,11 @@ function AdminModels() {
                           <strong>{label}</strong>
                         </td>
                         {comparisonModels.map((model) => (
-                          <td key={model.id}>{model[key]}</td>
+                          <td key={model.id}>
+                            {key === "dataset"
+                              ? renderDatasetBadge(model[key])
+                              : model[key]}
+                          </td>
                         ))}
                       </tr>
                     ))}

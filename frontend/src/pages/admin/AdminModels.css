@@ -2368,3 +2368,107 @@
   font-size: 12px;
   color: #64748b;
 }
+
+/* Dataset pill, SHA256 badge, Cost clarity & handover hint */
+.admin-models-dataset-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.admin-models-dataset-pill > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-models-hash-tag {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.16);
+  color: #64748b;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.admin-models-run-card small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.admin-models-hint-text {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #475569;
+  background: rgba(148, 163, 184, 0.12);
+  border-left: 3px solid #64748b;
+}
+
+/* Confirm Dialog & Modal Footer Buttons (Cancel/Close left white, Confirm right burgundy) */
+.admin-models-confirm-actions,
+.admin-models-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.admin-models-confirm-actions .admin-models-modal-secondary,
+.admin-models-modal-footer .admin-models-modal-secondary {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-models-confirm-actions .admin-models-modal-secondary:hover:not(:disabled),
+.admin-models-modal-footer .admin-models-modal-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.admin-models-confirm-actions .admin-models-modal-primary,
+.admin-models-modal-footer .admin-models-modal-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: #6f1d2f;
+  color: #ffffff;
+  border: 1px solid #6f1d2f;
+  border-radius: 10px;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-models-confirm-actions .admin-models-modal-primary:hover:not(:disabled),
+.admin-models-modal-footer .admin-models-modal-primary:hover:not(:disabled) {
+  background: #581524;
+  border-color: #581524;
+}
+
+.admin-models-confirm-actions button:disabled,
+.admin-models-modal-footer button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
