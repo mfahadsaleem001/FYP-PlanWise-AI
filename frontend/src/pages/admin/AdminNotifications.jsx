@@ -1,906 +1,590 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
 import {
-  Bell,
-  Search,
   AlertTriangle,
-  UserPlus,
-  FolderPlus,
-  Users,
+  Bell,
   BrainCircuit,
-  FileWarning,
-  CheckCircle2,
+  Calculator,
   Check,
   CheckCheck,
-  Calculator,
+  FileWarning,
   Flag,
-  Wallet,
+  FolderPlus,
+  Info,
+  RefreshCw,
+  Search,
   ShieldCheck,
   Target,
+  UserPlus,
+  Users,
+  Wallet,
+  X,
 } from "lucide-react";
-
-import { useMemo, useState } from "react";
 
 import "./AdminNotifications.css";
 
-function AdminNotifications() {
-  // ============================================================
-  // DEMO NOTIFICATION DATA
-  // ============================================================
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+const NOTIFICATIONS_ENDPOINT = "/api/admin/notifications";
+const NOTIFICATIONS_PER_PAGE = 10;
+const VISIBLE_PAGE_BUTTONS = 3;
 
-  const initialNotifications = [
-    {
-      id: 1,
-      type: "resource",
-      title: "Resource shortage detected",
-      description:
-        "AI Recommendation Engine requires an additional ML Engineer.",
-      time: "12 minutes ago",
-      status: "unread",
-    },
+const NOTIFICATION_ICONS = {
+  resource: Users,
+  conflict: Users,
+  risk: AlertTriangle,
+  user: UserPlus,
+  project: FolderPlus,
+  model: BrainCircuit,
+  analysis: BrainCircuit,
+  report: FileWarning,
+  system: CheckCircleFallback,
+  estimate: Calculator,
+  milestone: Flag,
+  cost: Wallet,
+  security: ShieldCheck,
+  target: Target,
+};
 
-    {
-      id: 2,
-      type: "risk",
-      title: "High-risk project requires attention",
-      description:
-        "PlanWise AI currently has a high project risk level.",
-      time: "35 minutes ago",
-      status: "unread",
-    },
+function CheckCircleFallback(props) {
+  return <ShieldCheck {...props} />;
+}
 
-    {
-      id: 3,
-      type: "user",
-      title: "New user registered",
-      description:
-        "Sara Khan has created a new PlanWise account.",
-      time: "1 hour ago",
-      status: "unread",
-    },
+const getAuthHeaders = () => {
+  const token =
+    localStorage.getItem("planwise_access_token") ||
+    localStorage.getItem("access_token") ||
+    localStorage.getItem("token") ||
+    localStorage.getItem("authToken") ||
+    sessionStorage.getItem("access_token") ||
+    "";
+  return token ? { Authorization: `Bearer ${token}` } : {};
+};
 
-    {
-      id: 4,
-      type: "project",
-      title: "New project created",
-      description:
-        "Customer Mobile App has been added to the system.",
-      time: "2 hours ago",
-      status: "read",
-    },
+const parseRelativeTime = (rawDate, fallback = "Just now") => {
+  if (!rawDate) return fallback;
+  const parsed = new Date(rawDate);
+  if (Number.isNaN(parsed.getTime())) return fallback;
 
-    {
-      id: 5,
-      type: "model",
-      title: "Model validation completed",
-      description:
-        "The latest project estimation model validation completed successfully.",
-      time: "4 hours ago",
-      status: "read",
-    },
-
-    {
-      id: 6,
-      type: "conflict",
-      title: "Resource conflict detected",
-      description:
-        "Hassan Ali is assigned to overlapping project schedules.",
-      time: "5 hours ago",
-      status: "read",
-    },
-
-    {
-      id: 7,
-      type: "report",
-      title: "Estimation report ready",
-      description:
-        "The project estimation report for Customer Mobile App is ready to review.",
-      time: "6 hours ago",
-      status: "read",
-    },
-
-    {
-      id: 8,
-      type: "system",
-      title: "System health check completed",
-      description:
-        "All monitored PlanWise services are currently operational.",
-      time: "Yesterday",
-      status: "read",
-    },
-
-    {
-      id: 9,
-      type: "estimate",
-      title: "Project estimate completed",
-      description:
-        "Cost, effort, duration, and team size estimation was completed for SaaS Analytics Platform.",
-      time: "Yesterday",
-      status: "read",
-    },
-
-    {
-      id: 10,
-      type: "milestone",
-      title: "Milestone approaching",
-      description:
-        "The Requirements Analysis milestone for AI Recommendation Engine is due in 3 days.",
-      time: "Yesterday",
-      status: "read",
-    },
-
-    {
-      id: 11,
-      type: "cost",
-      title: "Cost variance detected",
-      description:
-        "Estimated project cost for E-Commerce Platform is above the planned financial threshold.",
-      time: "Yesterday",
-      status: "unread",
-    },
-
-    {
-      id: 12,
-      type: "analysis",
-      title: "AI requirements analysis completed",
-      description:
-        "PlanWise AI completed requirement and feature analysis for Customer Mobile App.",
-      time: "Yesterday",
-      status: "read",
-    },
-
-    {
-      id: 13,
-      type: "resource",
-      title: "Resource availability gap",
-      description:
-        "The current project plan has insufficient frontend development capacity for the upcoming phase.",
-      time: "2 days ago",
-      status: "read",
-    },
-
-    {
-      id: 14,
-      type: "risk",
-      title: "Risk mitigation recommendation available",
-      description:
-        "PlanWise AI generated mitigation recommendations for the resource availability risk.",
-      time: "2 days ago",
-      status: "read",
-    },
-
-    {
-      id: 15,
-      type: "project",
-      title: "Project status updated",
-      description:
-        "AI Recommendation Engine has moved from Planning to In Progress.",
-      time: "2 days ago",
-      status: "read",
-    },
-
-    {
-      id: 16,
-      type: "model",
-      title: "Model drift detected",
-      description:
-        "The Risk Classification Model shows increased prediction error and requires monitoring.",
-      time: "3 days ago",
-      status: "unread",
-    },
-
-    {
-      id: 17,
-      type: "milestone",
-      title: "Milestone completed",
-      description:
-        "The Planning & Estimation milestone for SaaS Analytics Platform was completed successfully.",
-      time: "3 days ago",
-      status: "read",
-    },
-
-    {
-      id: 18,
-      type: "report",
-      title: "Comparison report generated",
-      description:
-        "A project comparison report was generated for two estimation scenarios.",
-      time: "4 days ago",
-      status: "read",
-    },
-  ];
-
-  // ============================================================
-  // STATE
-  // ============================================================
-
-  const [notifications, setNotifications] = useState(
-    initialNotifications
+  const diffSeconds = Math.max(
+    0,
+    Math.floor((Date.now() - parsed.getTime()) / 1000)
   );
+  if (diffSeconds < 60) return "Just now";
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) {
+    return `${diffMinutes} minute${diffMinutes === 1 ? "" : "s"} ago`;
+  }
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `${diffHours} hour${diffHours === 1 ? "" : "s"} ago`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return "Yesterday";
+  return `${diffDays} days ago`;
+};
+
+const normalizeNotification = (item, index = 0) => {
+  const rawDate = item?.created_at || item?.date || "";
+  const type = String(item?.type || "system").toLowerCase();
+  const isRead =
+    item?.status === "read" ||
+    item?.is_read === true ||
+    Boolean(item?.read_at);
+
+  return {
+    id: item?.id ?? `notification-${index}`,
+    type,
+    title: item?.title || "System notification",
+    description: item?.description || item?.message || "",
+    time: item?.time || parseRelativeTime(rawDate),
+    status: isRead ? "read" : "unread",
+  };
+};
+
+const parseErrorMessage = async (response) => {
+  try {
+    const data = await response.json();
+    if (typeof data?.detail === "string") return data.detail;
+    if (Array.isArray(data?.detail) && data.detail[0]?.msg) {
+      return data.detail[0].msg;
+    }
+    if (typeof data?.message === "string") return data.message;
+  } catch {
+    // Ignore non-JSON error responses
+  }
+  return `Request failed (HTTP ${response.status}).`;
+};
+
+function AdminNotifications() {
+  const [notifications, setNotifications] = useState([]);
+  const [serverSummary, setServerSummary] = useState(null);
+  const [totalServerCount, setTotalServerCount] = useState(0);
 
   const [searchTerm, setSearchTerm] = useState("");
-
-  const [notificationFilter, setNotificationFilter] =
-    useState("all");
-
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [notificationFilter, setNotificationFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
-  // 10 NOTIFICATIONS PER PAGE
-  const notificationsPerPage = 10;
+  const [isLoading, setIsLoading] = useState(false);
+  const [isUpdatingAll, setIsUpdatingAll] = useState(false);
+  const [updatingIds, setUpdatingIds] = useState({});
+  const [statusNotice, setStatusNotice] = useState(null);
 
-  // ============================================================
-  // NOTIFICATION ICON
-  // ============================================================
+  const abortControllerRef = useRef(null);
 
-  const getNotificationIcon = (type) => {
-    switch (type) {
-      case "resource":
-        return <Users size={17} />;
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchTerm.trim());
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [searchTerm]);
 
-      case "risk":
-        return <AlertTriangle size={17} />;
+  const fetchNotifications = useCallback(
+    async (pageOverride = currentPage) => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
 
-      case "user":
-        return <UserPlus size={17} />;
+      setIsLoading(true);
+      try {
+        const params = new URLSearchParams({
+          filter: notificationFilter,
+          limit: String(NOTIFICATIONS_PER_PAGE),
+          offset: String((pageOverride - 1) * NOTIFICATIONS_PER_PAGE),
+        });
+        if (debouncedSearch) {
+          params.set("search", debouncedSearch);
+        }
 
-      case "project":
-        return <FolderPlus size={17} />;
+        const response = await fetch(
+          `${API_BASE_URL}${NOTIFICATIONS_ENDPOINT}?${params.toString()}`,
+          {
+            headers: { ...getAuthHeaders() },
+            signal: controller.signal,
+          }
+        );
 
-      case "model":
-        return <BrainCircuit size={17} />;
+        if (response.status === 401 || response.status === 403) {
+          const detail = await parseErrorMessage(response);
+          setNotifications([]);
+          setTotalServerCount(0);
+          setServerSummary(null);
+          setStatusNotice({
+            type: "error",
+            text: detail || "Admin authorization required to view notifications.",
+          });
+          return;
+        }
 
-      case "conflict":
-        return <Users size={17} />;
+        if (!response.ok) {
+          throw new Error(await parseErrorMessage(response));
+        }
 
-      case "report":
-        return <FileWarning size={17} />;
+        const payload = await response.json();
+        const rows = Array.isArray(payload?.items)
+          ? payload.items
+          : Array.isArray(payload)
+          ? payload
+          : [];
+        const total =
+          typeof payload?.total === "number" ? payload.total : rows.length;
 
-      case "system":
-        return <CheckCircle2 size={17} />;
+        setNotifications(rows.map((item, idx) => normalizeNotification(item, idx)));
+        setTotalServerCount(total);
+        setServerSummary(
+          payload?.summary && typeof payload.summary === "object"
+            ? payload.summary
+            : null
+        );
 
-      case "estimate":
-        return <Calculator size={17} />;
+        setStatusNotice((prev) => (prev?.type === "error" ? null : prev));
+      } catch (error) {
+        if (error?.name === "AbortError") return;
+        setStatusNotice({
+          type: "error",
+          text: error?.message || "Could not load live notifications.",
+        });
+      } finally {
+        if (abortControllerRef.current === controller) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [currentPage, debouncedSearch, notificationFilter]
+  );
 
-      case "milestone":
-        return <Flag size={17} />;
+  useEffect(() => {
+    fetchNotifications(currentPage);
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [currentPage, fetchNotifications]);
 
-      case "cost":
-        return <Wallet size={17} />;
-
-      case "analysis":
-        return <BrainCircuit size={17} />;
-
-      case "security":
-        return <ShieldCheck size={17} />;
-
-      case "target":
-        return <Target size={17} />;
-
-      default:
-        return <Bell size={17} />;
+  const summary = useMemo(() => {
+    if (serverSummary) {
+      return {
+        total: Number(serverSummary.total ?? totalServerCount) || 0,
+        unread: Number(serverSummary.unread ?? 0) || 0,
+        resource: Number(serverSummary.resource ?? 0) || 0,
+        risk: Number(serverSummary.risk ?? 0) || 0,
+      };
     }
-  };
 
-  // ============================================================
-  // NOTIFICATION CLASS
-  // ============================================================
-
-  const getNotificationClass = (type) => {
-    switch (type) {
-      case "resource":
-        return "resource";
-
-      case "risk":
-        return "risk";
-
-      case "user":
-        return "user";
-
-      case "project":
-        return "project";
-
-      case "model":
-        return "model";
-
-      case "conflict":
-        return "conflict";
-
-      case "report":
-        return "report";
-
-      case "system":
-        return "system";
-
-      case "estimate":
-        return "estimate";
-
-      case "milestone":
-        return "milestone";
-
-      case "cost":
-        return "cost";
-
-      case "analysis":
-        return "analysis";
-
-      case "security":
-        return "security";
-
-      case "target":
-        return "target";
-
-      default:
-        return "default";
-    }
-  };
-
-  // ============================================================
-  // FILTER NOTIFICATIONS
-  // ============================================================
-
-  const filteredNotifications = useMemo(() => {
-    const normalizedSearch =
-      searchTerm.trim().toLowerCase();
-
-    return notifications.filter((notification) => {
-      // --------------------------------------------------------
-      // SEARCH
-      // --------------------------------------------------------
-
-      const matchesSearch =
-        normalizedSearch === "" ||
-        notification.title
-          .toLowerCase()
-          .includes(normalizedSearch) ||
-        notification.description
-          .toLowerCase()
-          .includes(normalizedSearch) ||
-        notification.type
-          .toLowerCase()
-          .includes(normalizedSearch);
-
-      // --------------------------------------------------------
-      // FILTER
-      // --------------------------------------------------------
-
-      let matchesFilter = true;
-
-      if (notificationFilter === "unread") {
-        matchesFilter =
-          notification.status === "unread";
-      }
-
-      if (notificationFilter === "resource") {
-        matchesFilter =
-          notification.type === "resource";
-      }
-
-      if (notificationFilter === "risk") {
-        matchesFilter =
-          notification.type === "risk";
-      }
-
-      if (notificationFilter === "system") {
-        matchesFilter =
-          notification.type === "system";
-      }
-
-      return (
-        matchesSearch &&
-        matchesFilter
-      );
-    });
-  }, [
-    notifications,
-    searchTerm,
-    notificationFilter,
-  ]);
-
-  // ============================================================
-  // UNREAD COUNT
-  // ============================================================
-
-  const unreadCount =
-    notifications.filter(
-      (notification) =>
-        notification.status === "unread"
-    ).length;
-
-  // ============================================================
-  // PAGINATION
-  // ============================================================
+    return {
+      total: totalServerCount,
+      unread: notifications.filter((n) => n.status === "unread").length,
+      resource: notifications.filter((n) => n.type === "resource").length,
+      risk: notifications.filter((n) => n.type === "risk").length,
+    };
+  }, [notifications, serverSummary, totalServerCount]);
 
   const totalPages = Math.max(
     1,
-    Math.ceil(
-      filteredNotifications.length /
-        notificationsPerPage
-    )
+    Math.ceil(totalServerCount / NOTIFICATIONS_PER_PAGE)
   );
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const startIndex = (safeCurrentPage - 1) * NOTIFICATIONS_PER_PAGE;
+  const endIndex = Math.min(startIndex + notifications.length, totalServerCount);
 
-  const safeCurrentPage = Math.min(
-    currentPage,
-    totalPages
-  );
+  const pageNumbers = useMemo(() => {
+    const windowSize = Math.min(VISIBLE_PAGE_BUTTONS, totalPages);
+    let start = Math.max(1, safeCurrentPage - Math.floor(windowSize / 2));
+    const end = Math.min(totalPages, start + windowSize - 1);
+    start = Math.max(1, end - windowSize + 1);
+    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }, [safeCurrentPage, totalPages]);
 
-  const startIndex =
-    (safeCurrentPage - 1) *
-    notificationsPerPage;
+  const handleMarkAsRead = async (notificationId) => {
+    setUpdatingIds((prev) => ({ ...prev, [notificationId]: true }));
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}${NOTIFICATIONS_ENDPOINT}/${notificationId}/read`,
+        {
+          method: "PATCH",
+          headers: { ...getAuthHeaders() },
+        }
+      );
 
-  const endIndex =
-    startIndex + notificationsPerPage;
+      if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+      }
 
-  const paginatedNotifications =
-    filteredNotifications.slice(
-      startIndex,
-      endIndex
-    );
-
-  // ============================================================
-  // SEARCH HANDLER
-  // ============================================================
-
-  const handleSearchChange = (event) => {
-    setSearchTerm(event.target.value);
-    setCurrentPage(1);
-  };
-
-  // ============================================================
-  // FILTER HANDLER
-  // ============================================================
-
-  const handleFilterChange = (event) => {
-    setNotificationFilter(
-      event.target.value
-    );
-
-    setCurrentPage(1);
-  };
-
-  // ============================================================
-  // MARK SINGLE NOTIFICATION AS READ
-  // ============================================================
-
-  const handleMarkAsRead = (notificationId) => {
-    setNotifications((previous) =>
-      previous.map((notification) =>
-        notification.id === notificationId
-          ? {
-              ...notification,
-              status: "read",
-            }
-          : notification
-      )
-    );
-  };
-
-  // ============================================================
-  // MARK ALL AS READ
-  // ============================================================
-
-  const handleMarkAllAsRead = () => {
-    setNotifications((previous) =>
-      previous.map((notification) => ({
-        ...notification,
-        status: "read",
-      }))
-    );
-  };
-
-  // ============================================================
-  // PAGE CHANGE
-  // ============================================================
-
-  const handlePageChange = (page) => {
-    if (
-      page < 1 ||
-      page > totalPages
-    ) {
-      return;
+      setNotifications((prev) =>
+        prev.map((item) =>
+          item.id === notificationId ? { ...item, status: "read" } : item
+        )
+      );
+      setServerSummary((prev) =>
+        prev
+          ? { ...prev, unread: Math.max(0, Number(prev.unread || 0) - 1) }
+          : prev
+      );
+      setStatusNotice({
+        type: "success",
+        text: "Notification marked as read.",
+      });
+    } catch (error) {
+      setStatusNotice({
+        type: "error",
+        text: error?.message || "Failed to mark notification as read.",
+      });
+    } finally {
+      setUpdatingIds((prev) => {
+        const next = { ...prev };
+        delete next[notificationId];
+        return next;
+      });
     }
-
-    setCurrentPage(page);
   };
 
-  // ============================================================
-  // PAGE NUMBERS
-  // ============================================================
+  const handleMarkAllAsRead = async () => {
+    setIsUpdatingAll(true);
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}${NOTIFICATIONS_ENDPOINT}/read-all`,
+        {
+          method: "PATCH",
+          headers: { ...getAuthHeaders() },
+        }
+      );
 
-  const pageNumbers = Array.from(
-    { length: totalPages },
-    (_, index) => index + 1
-  );
+      if (!response.ok) {
+        throw new Error(await parseErrorMessage(response));
+      }
 
-  // ============================================================
-  // RETURN
-  // ============================================================
+      setNotifications((prev) =>
+        prev.map((item) => ({ ...item, status: "read" }))
+      );
+      setServerSummary((prev) => (prev ? { ...prev, unread: 0 } : prev));
+      setStatusNotice({
+        type: "success",
+        text: "All notifications marked as read.",
+      });
+    } catch (error) {
+      setStatusNotice({
+        type: "error",
+        text: error?.message || "Failed to mark all notifications as read.",
+      });
+    } finally {
+      setIsUpdatingAll(false);
+    }
+  };
+
+  const renderIcon = (type) => {
+    const IconComponent = NOTIFICATION_ICONS[type] || Bell;
+    return <IconComponent size={17} />;
+  };
 
   return (
     <section className="admin-notifications">
-
-      {/* ======================================================
-          PAGE HEADER
-      ====================================================== */}
-
       <div className="admin-page-header">
-
         <div className="admin-page-header-content">
-
-          <span className="admin-page-eyebrow">
-            SYSTEM
-          </span>
-
-          <h1>
-            Notifications
-          </h1>
-
+          <span className="admin-page-eyebrow">SYSTEM</span>
+          <h1>Notifications</h1>
           <p>
-            Review project risks, estimation
-            updates, resource issues, AI
-            analysis events, and important
-            PlanWise system notifications.
+            Review project risks, estimation updates, resource issues, AI
+            analysis events, and important PlanWise system notifications.
           </p>
-
         </div>
 
-        <button
-          type="button"
-          className="admin-mark-all"
-          onClick={handleMarkAllAsRead}
-          disabled={unreadCount === 0}
-          title={
-            unreadCount === 0
-              ? "All notifications are already read"
-              : "Mark all notifications as read"
-          }
-        >
-          <CheckCheck size={16} />
+        <div className="admin-notifications-actions">
+          <button
+            type="button"
+            className="admin-notifications-refresh"
+            onClick={() => fetchNotifications(safeCurrentPage)}
+            disabled={isLoading}
+          >
+            <RefreshCw
+              size={15}
+              className={isLoading ? "admin-spin" : undefined}
+            />
+            <span>{isLoading ? "Syncing..." : "Refresh"}</span>
+          </button>
 
-          <span>
-            Mark All Read
-          </span>
-        </button>
-
+          <button
+            type="button"
+            className="admin-mark-all"
+            onClick={handleMarkAllAsRead}
+            disabled={summary.unread === 0 || isUpdatingAll}
+            title={
+              summary.unread === 0
+                ? "All notifications are already read"
+                : "Mark all notifications as read"
+            }
+          >
+            <CheckCheck size={16} />
+            <span>{isUpdatingAll ? "Updating..." : "Mark All Read"}</span>
+          </button>
+        </div>
       </div>
 
-      {/* ======================================================
-          SUMMARY
-      ====================================================== */}
+      {statusNotice && (
+        <div
+          className={`admin-notifications-notice ${
+            statusNotice.type === "error" ? "is-error" : "is-success"
+          }`}
+          role={statusNotice.type === "error" ? "alert" : "status"}
+        >
+          <div>
+            <Info size={15} />
+            <span>{statusNotice.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setStatusNotice(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       <div className="admin-notification-summary">
-
         <div className="admin-notification-summary-card">
-
           <div className="admin-notification-summary-icon">
             <Bell size={18} />
           </div>
-
           <div>
-            <span>
-              Total Notifications
-            </span>
-
-            <strong>
-              42
-            </strong>
+            <span>Total Notifications</span>
+            <strong>{summary.total.toLocaleString()}</strong>
           </div>
-
         </div>
 
         <div className="admin-notification-summary-card">
-
           <div className="admin-notification-summary-icon unread">
             <AlertTriangle size={18} />
           </div>
-
           <div>
-            <span>
-              Unread
-            </span>
-
-            <strong>
-              {unreadCount}
-            </strong>
+            <span>Unread</span>
+            <strong>{summary.unread.toLocaleString()}</strong>
           </div>
-
         </div>
 
         <div className="admin-notification-summary-card">
-
           <div className="admin-notification-summary-icon">
             <Users size={18} />
           </div>
-
           <div>
-            <span>
-              Resource Alerts
-            </span>
-
-            <strong>
-              8
-            </strong>
+            <span>Resource Alerts</span>
+            <strong>{summary.resource.toLocaleString()}</strong>
           </div>
-
         </div>
 
         <div className="admin-notification-summary-card">
-
           <div className="admin-notification-summary-icon">
             <AlertTriangle size={18} />
           </div>
-
           <div>
-            <span>
-              Risk Alerts
-            </span>
-
-            <strong>
-              6
-            </strong>
+            <span>Risk Alerts</span>
+            <strong>{summary.risk.toLocaleString()}</strong>
           </div>
-
         </div>
-
       </div>
 
-      {/* ======================================================
-          NOTIFICATION PANEL
-      ====================================================== */}
-
       <div className="admin-notifications-panel">
-
-        {/* ====================================================
-            TOOLBAR
-        ==================================================== */}
-
         <div className="admin-notifications-toolbar">
-
-          {/* SEARCH */}
-
           <div className="admin-notification-search">
-
             <Search size={16} />
-
             <input
-              type="text"
+              type="search"
               placeholder="Search notifications..."
               value={searchTerm}
-              onChange={
-                handleSearchChange
-              }
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              onChange={(event) => {
+                setSearchTerm(event.target.value);
+                setCurrentPage(1);
+              }}
+              aria-label="Search notifications"
             />
-
           </div>
-
-          {/* FILTER */}
 
           <div className="admin-notification-filters">
-
             <select
               value={notificationFilter}
-              onChange={
-                handleFilterChange
-              }
+              onChange={(event) => {
+                setNotificationFilter(event.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="Filter notifications"
             >
-              <option value="all">
-                All Notifications
-              </option>
-
-              <option value="unread">
-                Unread
-              </option>
-
-              <option value="resource">
-                Resource Alerts
-              </option>
-
-              <option value="risk">
-                Risk Alerts
-              </option>
-
-              <option value="system">
-                System Events
-              </option>
+              <option value="all">All Notifications</option>
+              <option value="unread">Unread</option>
+              <option value="resource">Resource Alerts</option>
+              <option value="risk">Risk Alerts</option>
+              <option value="system">System Events</option>
             </select>
-
           </div>
-
         </div>
 
-        {/* ====================================================
-            NOTIFICATION LIST
-        ==================================================== */}
+        <div className="admin-notification-list" aria-live="polite">
+          {isLoading && notifications.length === 0 ? (
+            <div className="admin-notification-empty">
+              Loading notifications...
+            </div>
+          ) : notifications.length > 0 ? (
+            notifications.map((notification) => {
+              const isUnread = notification.status === "unread";
+              const isBusy = Boolean(updatingIds[notification.id]);
 
-        <div className="admin-notification-list">
-
-          {paginatedNotifications.length > 0 ? (
-
-            paginatedNotifications.map(
-              (notification) => (
-
+              return (
                 <div
                   className={`admin-notification-item ${
-                    notification.status === "unread"
-                      ? "unread"
-                      : ""
+                    isUnread ? "unread" : ""
                   }`}
                   key={notification.id}
                 >
-
-                  {/* ICON */}
-
                   <div
-                    className={`admin-notification-icon ${getNotificationClass(
-                      notification.type
-                    )}`}
+                    className={`admin-notification-icon ${notification.type}`}
                   >
-                    {getNotificationIcon(
-                      notification.type
-                    )}
+                    {renderIcon(notification.type)}
                   </div>
 
-                  {/* CONTENT */}
-
                   <div className="admin-notification-content">
-
                     <div className="admin-notification-title-row">
-
-                      <strong>
-                        {notification.title}
-                      </strong>
-
-                      {notification.status ===
-                        "unread" && (
-                        <span className="admin-unread-dot"></span>
-                      )}
-
+                      <strong>{notification.title}</strong>
+                      {isUnread && <span className="admin-unread-dot" />}
                     </div>
 
-                    <p>
-                      {notification.description}
-                    </p>
+                    <p>{notification.description}</p>
 
                     <span className="admin-notification-time">
                       {notification.time}
                     </span>
-
                   </div>
 
-                  {/* MARK AS READ */}
-
-                  {notification.status ===
-                  "unread" ? (
-
-                    <button
-                      type="button"
-                      className="admin-notification-read"
-                      title="Mark as read"
-                      aria-label={`Mark ${notification.title} as read`}
-                      onClick={() =>
-                        handleMarkAsRead(
-                          notification.id
-                        )
-                      }
-                    >
-                      <Check size={15} />
-                    </button>
-
-                  ) : (
-
-                    <button
-                      type="button"
-                      className="admin-notification-read"
-                      title="Already read"
-                      aria-label={`${notification.title} is already read`}
-                      disabled
-                    >
-                      <Check size={15} />
-                    </button>
-
-                  )}
-
+                  <button
+                    type="button"
+                    className="admin-notification-read"
+                    title={isUnread ? "Mark as read" : "Already read"}
+                    aria-label={
+                      isUnread
+                        ? `Mark ${notification.title} as read`
+                        : `${notification.title} is already read`
+                    }
+                    disabled={!isUnread || isBusy}
+                    onClick={() => handleMarkAsRead(notification.id)}
+                  >
+                    <Check size={15} />
+                  </button>
                 </div>
-              )
-            )
-
+              );
+            })
           ) : (
-
-            <div
-              style={{
-                padding: "2rem",
-                textAlign: "center",
-                color:
-                  "var(--color-text-muted)",
-                fontSize: "0.72rem",
-              }}
-            >
+            <div className="admin-notification-empty">
               No notifications found.
             </div>
-
           )}
-
         </div>
 
-        {/* ====================================================
-            FOOTER
-        ==================================================== */}
-
         <div className="admin-notifications-footer">
-
           <span>
-            {filteredNotifications.length === 0
-              ? "Showing 0 of 42 notifications"
-              : `Showing ${
-                  startIndex + 1
-                }-${Math.min(
-                  endIndex,
-                  filteredNotifications.length
-                )} of ${
-                  filteredNotifications.length
-                } notifications`}
+            {totalServerCount === 0
+              ? "Showing 0 of 0 notifications"
+              : `Showing ${startIndex + 1}-${endIndex} of ${totalServerCount} notifications`}
           </span>
 
           <div className="admin-notifications-pagination">
-
-            {/* PREVIOUS */}
-
             <button
               type="button"
-              disabled={
-                safeCurrentPage === 1
-              }
+              disabled={safeCurrentPage <= 1 || isLoading}
               onClick={() =>
-                handlePageChange(
-                  safeCurrentPage - 1
-                )
+                setCurrentPage((page) => Math.max(1, page - 1))
               }
             >
               Previous
             </button>
 
-            {/* PAGE NUMBERS */}
-
-            {pageNumbers.map(
-              (page) => (
-
-                <button
-                  type="button"
-                  key={page}
-                  className={
-                    safeCurrentPage === page
-                      ? "active"
-                      : ""
-                  }
-                  onClick={() =>
-                    handlePageChange(page)
-                  }
-                >
-                  {page}
-                </button>
-
-              )
-            )}
-
-            {/* NEXT */}
+            {pageNumbers.map((page) => (
+              <button
+                type="button"
+                key={page}
+                disabled={isLoading}
+                className={safeCurrentPage === page ? "active" : ""}
+                onClick={() => setCurrentPage(page)}
+              >
+                {page}
+              </button>
+            ))}
 
             <button
               type="button"
-              disabled={
-                safeCurrentPage ===
-                totalPages
-              }
+              disabled={safeCurrentPage >= totalPages || isLoading}
               onClick={() =>
-                handlePageChange(
-                  safeCurrentPage + 1
-                )
+                setCurrentPage((page) => Math.min(totalPages, page + 1))
               }
             >
               Next
             </button>
-
           </div>
-
         </div>
-
       </div>
     </section>
   );
