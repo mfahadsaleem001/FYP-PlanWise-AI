@@ -50,6 +50,53 @@
   line-height: 1.6;
 }
 
+.admin-settings-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.admin-settings-refresh {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.6rem 0.95rem;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-dark);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.admin-settings-refresh:hover:not(:disabled) {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.admin-settings-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-spin {
+  animation: adminSettingsSpin 0.85s linear infinite;
+}
+
 /* ============================================================
    SETTINGS LAYOUT
    ============================================================ */
@@ -962,7 +1009,7 @@
 }
 
 /* ============================================================
-   SAVE STATUS
+   SAVE / ERROR STATUS
    ============================================================ */
 
 .admin-settings-save-message {
@@ -977,6 +1024,12 @@
   border-radius: 7px;
   color: var(--color-success);
   animation: adminSettingsMessageIn 0.25s ease;
+}
+
+.admin-settings-save-message.is-error {
+  background: rgba(163, 59, 59, 0.08);
+  border-color: rgba(163, 59, 59, 0.24);
+  color: var(--color-danger);
 }
 
 .admin-settings-save-message span {
@@ -1055,7 +1108,7 @@
   color: var(--color-text-muted);
 }
 
-.admin-settings-reset:hover {
+.admin-settings-reset:hover:not(:disabled) {
   border-color: var(--color-primary);
   color: var(--color-primary);
   background: var(--color-surface-muted);
@@ -1063,7 +1116,12 @@
   box-shadow: var(--shadow-sm);
 }
 
-.admin-settings-reset:active {
+.admin-settings-reset:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-settings-reset:active:not(:disabled) {
   transform: translateY(0);
 }
 
@@ -1138,6 +1196,12 @@
 :root[data-theme="dark"] .admin-settings-save-message {
   background: rgba(114, 169, 130, 0.1);
   border-color: rgba(114, 169, 130, 0.2);
+}
+
+:root[data-theme="dark"] .admin-settings-save-message.is-error {
+  background: rgba(213, 106, 106, 0.12);
+  border-color: rgba(213, 106, 106, 0.24);
+  color: var(--color-danger);
 }
 
 :root[data-theme="dark"] .admin-settings {
@@ -1297,6 +1361,16 @@
    ============================================================ */
 
 @media (max-width: 600px) {
+  .admin-page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-settings-header-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
   .admin-page-header h1 {
     font-size: 1.4rem;
   }
@@ -1415,11 +1489,19 @@
   }
 }
 
+@keyframes adminSettingsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* ============================================================
    REDUCED MOTION
    ============================================================ */
 
 @media (prefers-reduced-motion: reduce) {
+  .admin-spin,
+  .admin-settings-refresh,
   .admin-settings-card,
   .admin-settings-card::before,
   .admin-settings-card-icon,
