@@ -1,3 +1,4 @@
+import { adminFetch } from "../../services/adminSession";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -220,6 +221,7 @@ function AdminSettings() {
       localStorage.setItem("planwise-settings", JSON.stringify(nextSettings));
       localStorage.setItem("planwise-project-types", JSON.stringify(nextTypes));
       localStorage.setItem("planwise-admin-theme", nextTheme);
+      window.dispatchEvent(new Event("admin-settings-updated"));
     },
     []
   );
@@ -233,7 +235,7 @@ function AdminSettings() {
 
     setIsLoading(true);
     try {
-      const response = await fetch(`${API_BASE_URL}${SETTINGS_ENDPOINT}`, {
+      const response = await adminFetch(`${API_BASE_URL}${SETTINGS_ENDPOINT}`, {
         headers: { ...getAuthHeaders() },
         signal: controller.signal,
       });
@@ -338,7 +340,7 @@ function AdminSettings() {
   const handleSaveSettings = async () => {
     setIsSaving(true);
     try {
-      const response = await fetch(`${API_BASE_URL}${SETTINGS_ENDPOINT}`, {
+      const response = await adminFetch(`${API_BASE_URL}${SETTINGS_ENDPOINT}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -401,7 +403,7 @@ function AdminSettings() {
 
     setIsResetting(true);
     try {
-      const response = await fetch(
+      const response = await adminFetch(
         `${API_BASE_URL}${SETTINGS_ENDPOINT}/reset`,
         {
           method: "POST",
@@ -416,6 +418,7 @@ function AdminSettings() {
         applyThemeToDocument("light");
         localStorage.setItem("planwise-admin-theme", "light");
         localStorage.removeItem("planwise-settings");
+        window.dispatchEvent(new Event("admin-settings-updated"));
         localStorage.removeItem("planwise-project-types");
         setNewProjectType("");
         setHasChanges(false);

@@ -29,6 +29,7 @@ import {
   assignProjectEmployees,
 } from "../../services/api";
 
+import "./AdminDashboard.css";
 import "./AdminProjects.css";
 
 // ============================================================
@@ -314,8 +315,6 @@ function AdminProjects() {
 
     try {
       const response = await getAdminProjects();
-      console.log("Admin Projects API response:", response);
-      console.log("Number of projects received:", response?.length);
 
       const projectList = Array.isArray(response)
         ? response
@@ -760,51 +759,61 @@ function AdminProjects() {
             project risks.
           </p>
         </div>
+        <button
+          type="button"
+          className="admin-project-refresh"
+          onClick={fetchProjects}
+          disabled={loading}
+          title="Refresh projects"
+          aria-label="Refresh projects"
+        >
+          <RefreshCw
+            size={16}
+            className={loading ? "admin-projects-spin" : ""}
+          />
+          Refresh
+        </button>
       </div>
 
-      {/* SUMMARY CARDS */}
-
-      <div className="admin-project-summary">
-        <div className="project-summary-card">
-          <div className="project-summary-icon">
-            <FolderKanban size={19} />
+      <section className="admin-dashboard admin-projects-summary" aria-label="Project statistics">
+        <div className="admin-stat-grid">
+          <div className="admin-stat-card admin-anim-card accent-burgundy" style={{ "--delay": "0ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><FolderKanban size={19} /></div>
+              <span className="admin-stat-label">TOTAL PROJECTS</span>
+            </div>
+            <div className="admin-stat-value">{loading && !projects.length ? "—" : totalProjects}</div>
+            <div className="admin-stat-footer">all project records</div>
           </div>
-          <div>
-            <span>Total Projects</span>
-            <strong>{loading ? "—" : totalProjects}</strong>
+
+          <div className="admin-stat-card admin-anim-card accent-indigo" style={{ "--delay": "60ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><Activity size={19} /></div>
+              <span className="admin-stat-label">ACTIVE PROJECTS</span>
+            </div>
+            <div className="admin-stat-value">{loading && !projects.length ? "—" : activeProjects}</div>
+            <div className="admin-stat-footer">planning or in progress</div>
+          </div>
+
+          <div className="admin-stat-card admin-anim-card accent-teal" style={{ "--delay": "120ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><CheckCircle2 size={19} /></div>
+              <span className="admin-stat-label">COMPLETED</span>
+            </div>
+            <div className="admin-stat-value">{loading && !projects.length ? "—" : completedProjects}</div>
+            <div className="admin-stat-footer">finished projects</div>
+          </div>
+
+          <div className="admin-stat-card admin-anim-card accent-rose" style={{ "--delay": "180ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><AlertTriangle size={19} /></div>
+              <span className="admin-stat-label">HIGH RISK</span>
+            </div>
+            <div className="admin-stat-value">{loading && !projects.length ? "—" : highRiskProjects}</div>
+            <div className="admin-stat-footer">high or critical risk</div>
           </div>
         </div>
-
-        <div className="project-summary-card">
-          <div className="project-summary-icon">
-            <Activity size={19} />
-          </div>
-          <div>
-            <span>Active Projects</span>
-            <strong>{loading ? "—" : activeProjects}</strong>
-          </div>
-        </div>
-
-        <div className="project-summary-card">
-          <div className="project-summary-icon">
-            <CheckCircle2 size={19} />
-          </div>
-          <div>
-            <span>Completed</span>
-            <strong>{loading ? "—" : completedProjects}</strong>
-          </div>
-        </div>
-
-        <div className="project-summary-card">
-          <div className="project-summary-icon">
-            <AlertTriangle size={19} />
-          </div>
-          <div>
-            <span>High Risk</span>
-            <strong>{loading ? "—" : highRiskProjects}</strong>
-          </div>
-        </div>
-      </div>
+      </section>
 
       {/* PROJECT PANEL */}
 
@@ -814,9 +823,9 @@ function AdminProjects() {
             <div className="admin-project-panel-title">
               <span>Project Directory</span>
               <small>
-                {loading
-                  ? "Loading projects..."
-                  : `${filteredProjects.length} projects`}
+                {loading && !projects.length
+                  ? "Loading..."
+                  : `${filteredProjects.length} ${filteredProjects.length === 1 ? "project" : "projects"}`}
               </small>
             </div>
           </div>
@@ -839,7 +848,7 @@ function AdminProjects() {
               onChange={handleStatusChange}
               aria-label="Filter by project status"
             >
-              <option value="All">All Status</option>
+              <option value="All">All Statuses</option>
               {projectStatuses.map((status) => (
                 <option key={status} value={status}>
                   {status}
@@ -860,20 +869,6 @@ function AdminProjects() {
                 </option>
               ))}
             </select>
-
-            <button
-              type="button"
-              className="project-action-btn"
-              onClick={fetchProjects}
-              disabled={loading}
-              title="Refresh projects"
-              aria-label="Refresh projects"
-            >
-              <RefreshCw
-                size={16}
-                className={loading ? "admin-projects-spin" : ""}
-              />
-            </button>
           </div>
         </div>
 
@@ -906,7 +901,7 @@ function AdminProjects() {
             </thead>
 
             <tbody>
-              {loading ? (
+              {loading && !projects.length ? (
                 <tr>
                   <td colSpan="9" className="project-empty-cell">
                     <RefreshCw
@@ -1436,7 +1431,7 @@ function AdminProjects() {
             <div className="project-modal-actions">
               <button
                 type="button"
-                className="project-primary-btn"
+                className="project-secondary-btn"
                 onClick={closeFullProject}
               >
                 Close
@@ -1444,7 +1439,7 @@ function AdminProjects() {
 
               <button
                 type="button"
-                className="project-secondary-btn"
+                className="project-primary-btn"
                 onClick={backToProjectDetails}
               >
                 <ChevronLeft size={16} />

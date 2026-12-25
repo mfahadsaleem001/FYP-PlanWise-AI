@@ -1,3 +1,4 @@
+import { endAdminSession } from "../../services/adminSession";
 import {
   LayoutDashboard,
   Users,
@@ -14,12 +15,7 @@ import {
 function AdminSidebar() {
   const currentPath = window.location.pathname;
 
-  const handleLogout = () => {
-    localStorage.removeItem("planwise-admin-auth");
-    sessionStorage.removeItem("planwise-admin-auth");
-
-    window.location.replace("/admin/login");
-  };
+  const handleLogout = () => endAdminSession(false);
 
   return (
     <aside className="app-sidebar">

@@ -327,7 +327,10 @@ function AdminTopbar() {
     setSearchQuery("");
     setShowResults(false);
 
-    window.location.href = path;
+    if (path !== window.location.pathname) {
+      window.history.pushState(null, "", path);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    }
   };
 
   return (
@@ -430,7 +433,7 @@ function AdminTopbar() {
 
         <button
           className="admin-topbar-icon-btn"
-          title="Notifications"
+          title="Notifications" aria-label="Notifications" onClick={() => handleResultClick("/admin/notifications")}
         >
           <Bell size={18} />
         </button>

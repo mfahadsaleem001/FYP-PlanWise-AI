@@ -66,143 +66,6 @@
    SUMMARY CARDS
 ============================================================ */
 
-.admin-project-summary {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.project-summary-card {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  padding: 15px;
-  border: 1px solid var(--color-border);
-  border-radius: 9px;
-  background: var(--color-surface);
-  box-shadow: var(--shadow-sm);
-  overflow: hidden;
-  opacity: 0;
-  animation: adminProjectCardIn 0.45s ease forwards;
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.project-summary-card::before {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: var(--color-primary);
-  content: "";
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.3s ease;
-}
-
-.project-summary-card::after {
-  position: absolute;
-  right: -30px;
-  bottom: -35px;
-  width: 85px;
-  height: 85px;
-  border-radius: 50%;
-  background: rgba(177, 138, 82, 0.045);
-  content: "";
-  pointer-events: none;
-  transition:
-    transform 0.35s ease,
-    opacity 0.35s ease;
-}
-
-.project-summary-card:nth-child(1) {
-  animation-delay: 70ms;
-}
-
-.project-summary-card:nth-child(2) {
-  animation-delay: 120ms;
-}
-
-.project-summary-card:nth-child(3) {
-  animation-delay: 170ms;
-}
-
-.project-summary-card:nth-child(4) {
-  animation-delay: 220ms;
-}
-
-.project-summary-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(113, 29, 60, 0.22);
-  box-shadow: var(--shadow-md);
-}
-
-.project-summary-card:hover::before {
-  transform: scaleX(1);
-}
-
-.project-summary-card:hover::after {
-  transform: scale(1.35);
-  opacity: 0.9;
-}
-
-.project-summary-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
-  background: var(--color-surface-muted);
-  color: var(--color-primary);
-  transition:
-    transform 0.25s ease,
-    background 0.25s ease,
-    color 0.25s ease,
-    border-color 0.25s ease;
-}
-
-.project-summary-card:hover .project-summary-icon {
-  transform: translateY(-1px);
-  border-color: rgba(113, 29, 60, 0.18);
-  background: rgba(113, 29, 60, 0.06);
-}
-
-.project-summary-card > div:last-child {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-
-.project-summary-card span {
-  color: var(--color-text-muted);
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.08em;
-  line-height: 1.25;
-  text-transform: uppercase;
-}
-
-.project-summary-card strong {
-  display: flex;
-  align-items: center;
-  min-height: 25px;
-  color: var(--color-dark);
-  font-size: 25px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.025em;
-}
-
 /* ============================================================
    MAIN PANEL
 ============================================================ */
@@ -248,138 +111,13 @@
    TOOLBAR
 ============================================================ */
 
-.admin-project-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  min-height: 68px;
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
-.admin-project-toolbar-left {
-  min-width: 0;
-}
-
-.admin-project-panel-title {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-}
-
-.admin-project-panel-title span {
-  color: var(--color-dark);
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.admin-project-panel-title small {
-  color: var(--color-text-muted);
-  font-size: 10px;
-  font-weight: 600;
-}
-
-.admin-project-toolbar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 /* ============================================================
    SEARCH
 ============================================================ */
 
-.project-search-box {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 235px;
-  height: 35px;
-  padding: 0 10px;
-  box-sizing: border-box;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
-  background: var(--color-background);
-  color: var(--color-text-muted);
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    background 0.2s ease,
-    transform 0.2s ease;
-}
-
-.project-search-box:hover {
-  border-color: rgba(113, 29, 60, 0.2);
-}
-
-.project-search-box:focus-within {
-  border-color: var(--color-primary);
-  background: var(--color-surface);
-  box-shadow: 0 0 0 3px rgba(113, 29, 60, 0.07);
-  transform: translateY(-1px);
-}
-
-.project-search-box svg {
-  flex: 0 0 auto;
-}
-
-.project-search-box input {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: var(--color-dark);
-  font-family: var(--font-body);
-  font-size: 10px;
-  appearance: none;
-  box-shadow: none;
-}
-
-.project-search-box input:focus,
-.project-search-box input:focus-visible {
-  outline: none;
-  box-shadow: none;
-}
-
-.project-search-box input::placeholder {
-  color: var(--color-text-muted);
-  opacity: 0.8;
-}
-
 /* ============================================================
    FILTERS
 ============================================================ */
-
-.admin-project-filter {
-  height: 35px;
-  padding: 0 28px 0 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 7px;
-  outline: none;
-  background-color: var(--color-background);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: 10px;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
-}
-
-.admin-project-filter:hover {
-  border-color: rgba(113, 29, 60, 0.2);
-}
-
-.admin-project-filter:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(113, 29, 60, 0.07);
-}
 
 /* ============================================================
    TABLE
@@ -431,7 +169,7 @@
 .admin-project-row {
   opacity: 0;
   animation: adminProjectRowReveal 0.42s ease forwards;
-  animation-delay: calc(var(--row-index) * 45ms);
+  animation-delay: min(calc(var(--row-index, 0) * 38ms), 320ms);
   transition:
     background 0.2s ease,
     box-shadow 0.2s ease;
@@ -1150,16 +888,6 @@
    MODAL ACTIONS
 ============================================================ */
 
-.project-modal-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 13px 20px;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
 .project-primary-btn,
 .project-secondary-btn {
   display: inline-flex;
@@ -1296,22 +1024,6 @@
    DARK MODE
 ============================================================ */
 
-:root[data-theme="dark"]
-  .project-search-box:focus-within {
-  box-shadow: 0 0 0 3px rgba(154, 61, 95, 0.12);
-}
-
-:root[data-theme="dark"] .project-summary-card:hover {
-  border-color: rgba(154, 61, 95, 0.28);
-}
-
-:root[data-theme="dark"]
-  .project-summary-card:hover
-  .project-summary-icon {
-  background: rgba(154, 61, 95, 0.1);
-  border-color: rgba(154, 61, 95, 0.25);
-}
-
 :root[data-theme="dark"] .project-name-icon {
   background: rgba(154, 61, 95, 0.12);
   border-color: rgba(154, 61, 95, 0.22);
@@ -1348,12 +1060,6 @@
    RESPONSIVE
 ============================================================ */
 
-@media (max-width: 1250px) {
-  .admin-project-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 900px) {
   .admin-projects {
     padding: 2px 0 20px;
@@ -1362,20 +1068,6 @@
   .admin-projects-header {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .admin-project-toolbar {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
-  .admin-project-toolbar-right {
-    width: 100%;
-  }
-
-  .project-search-box {
-    flex: 1;
-    width: auto;
   }
 }
 
@@ -1396,34 +1088,6 @@
   .admin-projects-header p {
     margin-top: 6px;
     font-size: 12px;
-  }
-
-  .admin-project-summary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .project-summary-card {
-    padding: 13px;
-  }
-
-  .project-summary-card strong {
-    font-size: 23px;
-  }
-
-  .admin-project-toolbar {
-    gap: 12px;
-    padding: 14px 16px;
-  }
-
-  .admin-project-toolbar-right {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .project-search-box,
-  .admin-project-filter {
-    width: 100%;
   }
 
   .projects-footer {
@@ -1454,28 +1118,9 @@
 }
 
 @media (max-width: 430px) {
-  .admin-project-summary {
-    grid-template-columns: 1fr;
-  }
-
-  .project-summary-card {
-    padding: 14px;
-  }
-
-  .project-summary-card strong {
-    font-size: 24px;
-  }
-
-  .admin-project-toolbar {
-    padding: 13px 14px;
-  }
 
   .projects-footer {
     padding: 10px 14px;
-  }
-
-  .project-modal-actions {
-    flex-direction: column-reverse;
   }
 
   .project-primary-btn,
@@ -1487,7 +1132,6 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-projects,
   .admin-projects-header,
-  .project-summary-card,
   .admin-project-panel,
   .admin-project-row,
   .project-modal,
@@ -1497,11 +1141,6 @@
     transform: none !important;
   }
 
-  .project-summary-card,
-  .project-summary-card::before,
-  .project-summary-card::after,
-  .project-summary-icon,
-  .project-search-box,
   .project-action-btn,
   .projects-page-btn,
   .project-modal-close,
@@ -1808,136 +1447,33 @@
 
 
 /* Modal footer buttons only */
-.project-modal-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 20px;
-}
 
 /* Both Close buttons: same color */
-.project-modal-actions .project-primary-btn {
-  background: #711d3c;
-  border: 1px solid #711d3c;
-  color: #ffffff;
-}
-
-.project-modal-actions .project-primary-btn:hover {
-  background: #57152e;
-  border-color: #57152e;
-  color: #ffffff;
-}
 
 /* Back to Details: same color as View Full Project inside the modal */
-.project-modal-actions .project-secondary-btn {
-  background: #f7f0e5;
-  border: 1px solid #b18a52;
-  color: #711d3c;
-}
-
-.project-modal-actions .project-secondary-btn:hover {
-  background: #711d3c;
-  border-color: #711d3c;
-  color: #ffffff;
-}
 
 /* Mobile spacing */
-@media (max-width: 430px) {
-  .project-modal-actions {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .project-modal-actions .project-primary-btn,
-  .project-modal-actions .project-secondary-btn {
-    flex: 1;
-    width: auto;
-    min-width: 0;
-  }
-}
 
 
 /* Both Close buttons — same burgundy color */
-.project-modal-actions .project-primary-btn {
-  background: #711d3c;
-  border: 1px solid #711d3c;
-  color: #ffffff;
-}
-
-.project-modal-actions .project-primary-btn:hover {
-  background: #57152e;
-  border-color: #57152e;
-  color: #ffffff;
-}
 
 /* Back to Details and View Full Project — same color */
-.project-modal-actions .project-secondary-btn {
-  background: #f7f0e5;
-  border: 1px solid #b18a52;
-  color: #711d3c;
-}
-
-.project-modal-actions .project-secondary-btn:hover {
-  background: #711d3c;
-  border-color: #711d3c;
-  color: #ffffff;
-}
 
 /* Space between modal buttons */
-.project-modal-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 
 
 /* ===== FIX MODAL BUTTON COLORS ===== */
 
 /* Dono modals ka first button: CLOSE — Burgundy */
-.admin-projects .project-modal .project-modal-actions button:first-child {
-  background-color: #711d3c !important;
-  border: 1px solid #711d3c !important;
-  color: #ffffff !important;
-}
 
 /* Dono modals ka second button:
    View Full Project / Back to Details — Ivory + Gold */
-.admin-projects .project-modal .project-modal-actions button:last-child {
-  background-color: #f7f0e5 !important;
-  border: 1px solid #b18a52 !important;
-  color: #711d3c !important;
-}
 
 /* Close button hover */
-.admin-projects .project-modal .project-modal-actions button:first-child:hover {
-  background-color: #57152e !important;
-  border-color: #57152e !important;
-  color: #ffffff !important;
-}
 
 /* View Full Project / Back to Details hover */
-.admin-projects .project-modal .project-modal-actions button:last-child:hover {
-  background-color: #711d3c !important;
-  border-color: #711d3c !important;
-  color: #ffffff !important;
-}
 
 /* Button spacing */
-.admin-projects .project-modal .project-modal-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-.admin-projects .project-modal .project-modal-actions button {
-  transition: background-color 0.2s ease,
-              border-color 0.2s ease,
-              color 0.2s ease;
-}
 
 /* ================================
    Employee Assignment Modal
@@ -2040,21 +1576,6 @@
   text-transform: capitalize;
 }
 
-.project-assignment-modal .project-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 12px;
-  padding: 18px 24px;
-  border-top: 1px solid #eee3d9;
-  background: #fffdf9;
-}
-
-.project-assignment-modal .project-modal-actions button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
 /* ================================
    Responsive Assignment Modal
 ================================ */
@@ -2077,11 +1598,6 @@
   .project-assignment-status {
     padding: 4px 6px;
     font-size: 0.65rem;
-  }
-
-  .project-assignment-modal .project-modal-actions {
-    padding: 14px 16px;
-    flex-wrap: wrap;
   }
 }
 
@@ -2491,17 +2007,6 @@
    FOOTER AND BUTTONS
 ------------------------------------------------------------ */
 
-.project-assignment-modal .project-modal-actions {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 9px;
-  padding: 13px 20px;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface);
-}
-
 .project-assignment-modal .project-primary-btn,
 .project-assignment-modal .project-secondary-btn {
   min-height: 35px;
@@ -2614,21 +2119,9 @@
   .project-assignment-modal .assignment-selected-indicator span {
     display: none;
   }
-
-  .project-assignment-modal .project-modal-actions {
-    padding: 12px 16px;
-  }
 }
 
 @media (max-width: 400px) {
-  .project-assignment-modal .project-modal-actions {
-    flex-direction: column-reverse;
-    align-items: stretch;
-  }
-
-  .project-assignment-modal .project-modal-actions button {
-    width: 100%;
-  }
 
   .project-assignment-modal .assignment-summary-hint {
     font-size: 9px;
@@ -2639,4 +2132,252 @@
   .project-assignment-modal .project-assignment-option {
     transition: none;
   }
+}
+
+/* Match the shared dashboard palette and layout. */
+
+.admin-projects {
+  --color-surface: var(--pw-card);
+  --color-surface-muted: var(--pw-soft);
+  --color-text: var(--pw-text);
+  --color-text-muted: var(--pw-muted);
+  --color-dark: var(--pw-text);
+  --color-border: var(--pw-line);
+  min-height: 0;
+  padding: 2px 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-projects-header {
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+
+.admin-projects-header h1 { margin: 4px 0 0; line-height: 1.22; letter-spacing: -.035em; }
+
+.admin-projects-header p { font-size: 14px; margin: 6px 0 0; line-height: 1.5; }
+
+.admin-projects-eyebrow, .admin-projects .project-modal-label { color: var(--pw-accent); }
+
+.admin-projects .admin-projects-summary { padding: 0; }
+
+.admin-projects-summary .admin-stat-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+
+@container dashboard (max-width: 800px) {
+  .admin-projects-summary .admin-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+@container dashboard (max-width: 300px) {
+  .admin-projects-summary .admin-stat-grid { grid-template-columns: 1fr; }
+}
+
+/* Directory controls respond to panel width, including when the sidebar is open. */
+
+.admin-project-panel { container: project-directory / inline-size; }
+
+.admin-projects .admin-project-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(550px, 660px);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--pw-card);
+  border-bottom: 1px solid var(--pw-line);
+}
+
+.admin-project-panel-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-project-panel-title span {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--pw-text);
+}
+
+.admin-project-panel-title small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pw-accent);
+  background: var(--pw-tint);
+  border-radius: 20px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.admin-projects .admin-project-toolbar-right {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 142px 172px;
+  gap: 9px;
+  min-width: 0;
+  align-items: center;
+}
+
+.admin-project-toolbar-right :is(.project-search-box,select.admin-project-filter) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 38px;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 10px;
+  background-color: var(--pw-soft);
+  color: var(--pw-text);
+  border: 1px solid var(--pw-line);
+  border-radius: 9px;
+  font: 500 12px/1.4 var(--font-body, sans-serif);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.admin-project-toolbar-right select.admin-project-filter {
+  cursor: pointer;
+  padding-right: 6px;
+  text-overflow: ellipsis;
+}
+
+.project-search-box { display: flex; align-items: center; gap: 8px; }
+
+.project-search-box svg { flex: none; color: var(--pw-muted); }
+
+.admin-projects .project-search-box input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--pw-text);
+  border: none;
+  box-shadow: none;
+  outline: none;
+  font: inherit;
+}
+
+.project-search-box input::placeholder { color: var(--pw-muted); opacity: 1; }
+
+.admin-project-toolbar-right :is(.project-search-box,select.admin-project-filter):hover { border-color: var(--pw-muted); }
+
+.admin-project-toolbar-right :is(.project-search-box,select.admin-project-filter):focus-within {
+  border-color: var(--pw-accent);
+  box-shadow: 0 0 0 3px var(--pw-tint);
+  outline: none;
+}
+
+@container project-directory (max-width: 885px) {
+  .admin-projects .admin-project-toolbar { grid-template-columns: minmax(0,1fr); gap: 10px; padding: 12px; }
+}
+
+@container project-directory (max-width: 600px) {
+  .admin-projects .admin-project-toolbar-right { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .project-search-box { grid-column: 1 / -1; }
+}
+
+@container project-directory (max-width: 310px) {
+  .admin-projects .admin-project-toolbar-right { grid-template-columns: minmax(0,1fr); }
+}
+
+.admin-projects .admin-projects-header { display:flex; justify-content:space-between; }
+
+.admin-project-refresh, .admin-projects .project-modal-actions button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 0 15px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+.admin-project-refresh { color:white; background:var(--pw-brand); }
+
+.admin-project-refresh:hover:not(:disabled) { background:#902a51; transform:translateY(-1px); }
+
+.admin-projects button:disabled { cursor:not-allowed; opacity:.6; }
+
+.admin-projects button:focus-visible { outline:2px solid var(--pw-accent); outline-offset:2px; }
+
+.admin-project-panel { border-radius:var(--pw-radius); box-shadow:var(--pw-shadow); }
+
+.admin-project-table th { white-space:nowrap; padding:10px 12px; }
+
+.admin-project-table td { padding:8px 12px; height:56px; font-size:12px; }
+
+.admin-projects .project-action-btn { width:34px; height:34px; border-radius:9px; }
+
+.admin-projects .project-action-btn:hover:not(:disabled) { background:var(--pw-brand); border-color:var(--pw-brand); color:white; }
+
+.admin-projects .projects-footer { padding:10px 14px; gap:10px; flex-wrap:wrap; }
+
+.admin-projects .projects-pagination { max-width:100%; flex-wrap:wrap; }
+
+.admin-projects .project-modal {
+  border-radius:var(--pw-radius);
+  max-height:calc(100dvh - 32px);
+  box-shadow:0 20px 65px #21101f38;
+  overscroll-behavior:contain;
+}
+
+.admin-projects .project-modal-header {
+  align-items:center;
+  padding:15px clamp(12px,4vw,20px);
+  background:linear-gradient(110deg,var(--pw-tint),var(--pw-card) 85%);
+}
+
+.admin-projects .project-modal-header h2 { font-size:20px; line-height:1.25; overflow-wrap:anywhere; }
+
+.admin-projects .project-modal-close { flex:none; width:35px; height:35px; border-radius:10px; }
+
+.admin-projects .project-modal-actions {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:12px clamp(10px,3vw,20px);
+  background:var(--pw-card);
+  border-top:1px solid var(--pw-line);
+  flex-shrink:0;
+}
+
+.admin-projects .project-modal-actions button { width:auto; padding:0 clamp(8px,3vw,16px); }
+
+.admin-projects .project-modal-actions .project-secondary-btn {
+  background:var(--pw-card); color:var(--pw-text); border-color:var(--pw-line);
+}
+
+.admin-projects .project-modal-actions .project-secondary-btn:hover:not(:disabled) {
+  background:var(--pw-soft); color:var(--pw-text); border-color:var(--pw-muted);
+}
+
+.admin-projects .project-modal-actions .project-primary-btn {
+  color:var(--pw-accent); background:var(--pw-tint); border-color:color-mix(in srgb,var(--pw-accent) 25%,transparent);
+}
+
+.admin-projects .project-modal-actions .project-primary-btn:hover:not(:disabled) {
+  color:white; background:var(--pw-brand); border-color:var(--pw-brand); box-shadow:0 4px 12px #711d3c26;
+}
+
+@keyframes pwProjectRise { from { opacity:0; translate:0 9px; } }
+
+@media (prefers-reduced-motion:no-preference) {
+  .admin-projects :is(.project-modal-section,.project-assignment-option) { animation:pwProjectRise .38s ease .08s backwards; }
+  .admin-projects .project-action-btn svg { transition:transform .2s ease; }
+  .admin-projects .project-action-btn:hover svg { transform:scale(1.12); }
+}
+
+@media (max-width:480px) {
+  .admin-projects .project-modal-actions button { font-size:12px; gap:4px; }
+  .admin-projects .project-modal-actions { flex-wrap:wrap; }
 }

@@ -31,10 +31,30 @@ def check_database_status(db: Session) -> dict:
 
 
 def check_ml_model_status() -> dict:
+    from math import isfinite
+    from app.services.ml_models_service import (
+        _extract_estimator, _load_artifact, _resolve_effort_baseline_path,
+    )
+
+    # Probe the real estimator directly so heuristic fallback cannot mask a failure.
+    try:
+        path = _resolve_effort_baseline_path()
+        if not path.is_file():
+            raise FileNotFoundError(path)
+        model = _extract_estimator(_load_artifact(str(path)))
+        hours = float(model.predict(["Create a project dashboard"])[0])
+        if not isfinite(hours):
+            raise ValueError("Invalid effort prediction")
+    except Exception:
+        return {
+            "name": "ML Model",
+            "status": "unavailable",
+            "message": "Effort model prediction check failed",
+        }
     return {
         "name": "ML Model",
-        "status": "not_connected",
-        "message": "ML inference service is not connected yet",
+        "status": "operational",
+        "message": "Effort model prediction check passed",
     }
 
 

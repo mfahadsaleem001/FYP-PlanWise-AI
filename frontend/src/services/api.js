@@ -1,3 +1,4 @@
+import { adminFetch } from "./adminSession";
 const API_BASE_URL = "http://127.0.0.1:8000";
 
 // ========================================
@@ -106,7 +107,7 @@ async function apiRequest(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(
+  const response = await (authenticated ? adminFetch : fetch)(
     `${API_BASE_URL}${endpoint}`,
     {
       method,

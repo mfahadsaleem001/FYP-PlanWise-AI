@@ -1,3 +1,4 @@
+import { loginNotice, clearLoginNotice, recordLogin } from "../../services/adminSession";
 import {
   ShieldCheck,
   Mail,
@@ -16,13 +17,14 @@ import { adminLogin } from "../../services/api";
 function AdminLogin() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(loginNotice);
   const [loading, setLoading] = useState(false);
 
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
+    clearLoginNotice();
     setError("");
     setLoading(true);
 
@@ -43,8 +45,8 @@ function AdminLogin() {
         data.access_token
       );
 
-      window.location.href =
-        "/admin/dashboard";
+      recordLogin();
+      window.location.replace("/admin/dashboard");
 
     } catch (error) {
       setError(
@@ -241,7 +243,7 @@ function AdminLogin() {
 
             {error && (
 
-              <div className="admin-login-message">
+              <div className="admin-login-message" role="alert">
 
                 <AlertCircle size={15} />
 

@@ -11,90 +11,57 @@ import AdminActivity from "../pages/admin/AdminActivity";
 import AdminNotifications from "../pages/admin/AdminNotifications";
 import AdminSettings from "../pages/admin/AdminSettings";
 
+import { useEffect, useState } from "react";
+import { watchAdminSession, sessionDue } from "../services/adminSession";
+import "./AdminPolish.css";
+
+const pages = {
+  "/admin/dashboard": AdminDashboard,
+  "/admin/users": AdminUsers,
+  "/admin/employees": AdminEmployees,
+  "/admin/projects": AdminProjects,
+  "/admin/project-requests": AdminProjectRequests,
+  "/admin/models": AdminModels,
+  "/admin/activity": AdminActivity,
+  "/admin/notifications": AdminNotifications,
+  "/admin/settings": AdminSettings,
+};
+
+function ProtectedAdmin() {
+  const [path, setPath] = useState(window.location.pathname);
+  useEffect(watchAdminSession, []);
+  useEffect(() => {
+    function switchPage() {
+      setPath(window.location.pathname);
+      window.scrollTo(0, 0);
+      document.querySelector(".admin-content")?.scrollTo(0, 0);
+      document.querySelector(".admin-main")?.scrollTo(0, 0);
+    }
+    function follow(event) {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest?.("a[href]");
+      if (!link || link.target || link.hasAttribute("download") || link.origin !== location.origin || !pages[link.pathname] || link.search || link.hash) return;
+      event.preventDefault();
+      if (link.pathname !== location.pathname) {
+        history.pushState(null, "", link.pathname);
+        switchPage();
+      }
+    }
+    document.addEventListener("click", follow);
+    window.addEventListener("popstate", switchPage);
+    return () => {
+      document.removeEventListener("click", follow);
+      window.removeEventListener("popstate", switchPage);
+    };
+  }, []);
+  const token = localStorage.getItem("planwise_access_token");
+  if (sessionDue(token)) return null;
+  const Page = pages[path] || AdminDashboard;
+  return <AdminLayout><Page /></AdminLayout>;
+}
+
 function AdminRoutes() {
-  const path = window.location.pathname;
-
-  if (path === "/admin/login") {
-    return <AdminLogin />;
-  }
-
-  if (path === "/admin/dashboard") {
-    return (
-      <AdminLayout>
-        <AdminDashboard />
-      </AdminLayout>
-    );
-  }
-
-  if (path === "/admin/users") {
-    return (
-      <AdminLayout>
-        <AdminUsers />
-      </AdminLayout>
-    );
-  }
-
-  if (path === "/admin/employees") {
-    return (
-      <AdminLayout>
-        <AdminEmployees />
-      </AdminLayout>
-    );
-  }
-
-  if (path === "/admin/projects") {
-    return (
-      <AdminLayout>
-        <AdminProjects />
-      </AdminLayout>
-    );
-  }
-
-  if (path === "/admin/project-requests") {
-    return (
-      <AdminLayout>
-        <AdminProjectRequests />
-      </AdminLayout>
-    );
-  }
-
-  if (path === "/admin/models") {
-    return (
-      <AdminLayout>
-        <AdminModels />
-      </AdminLayout>
-    );
-  }
-
-  if (path === "/admin/activity") {
-    return (
-      <AdminLayout>
-        <AdminActivity />
-      </AdminLayout>
-    );
-  }
-
-  if (path === "/admin/notifications") {
-    return (
-      <AdminLayout>
-        <AdminNotifications />
-      </AdminLayout>
-    );
-  }
-
-  if (path === "/admin/settings") {
-    return (
-      <AdminLayout>
-        <AdminSettings />
-      </AdminLayout>
-    );
-  }
-
-  return (
-    <AdminLayout>
-      <AdminDashboard />
-    </AdminLayout>
-  );
+  return window.location.pathname === "/admin/login" ? <AdminLogin /> : <ProtectedAdmin />;
 }
 
 export default AdminRoutes;

@@ -1,3 +1,4 @@
+import { adminFetch } from "../../services/adminSession";
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -17,6 +18,7 @@ import {
   UserX,
 } from "lucide-react";
 
+import "./AdminDashboard.css";
 import "./AdminUsers.css";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
@@ -56,7 +58,7 @@ function AdminUsers() {
         );
       }
 
-      const response = await fetch(
+      const response = await adminFetch(
         `${API_BASE_URL}/api/admin/users`,
         {
           method: "GET",
@@ -67,11 +69,6 @@ function AdminUsers() {
       );
 
       if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error(
-            "Your admin session has expired. Please sign in again."
-          );
-        }
 
         if (response.status === 403) {
           throw new Error(
@@ -111,7 +108,7 @@ function AdminUsers() {
         );
       }
 
-      const response = await fetch(
+      const response = await adminFetch(
         `${API_BASE_URL}/api/admin/users/${userId}`,
         {
           method: "GET",
@@ -122,11 +119,6 @@ function AdminUsers() {
       );
 
       if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error(
-            "Your admin session has expired."
-          );
-        }
 
         if (response.status === 403) {
           throw new Error(
@@ -157,6 +149,7 @@ function AdminUsers() {
 
   const fetchUserActivities = async (user) => {
     setSelectedUser(user);
+    setShowUserModal(false);
     setShowActivityModal(true);
     setLoadingActivity(true);
     setActivityError("");
@@ -171,7 +164,7 @@ function AdminUsers() {
         );
       }
 
-      const response = await fetch(
+      const response = await adminFetch(
         `${API_BASE_URL}/api/admin/users/${user.id}/activities`,
         {
           method: "GET",
@@ -182,11 +175,6 @@ function AdminUsers() {
       );
 
       if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error(
-            "Your admin session has expired."
-          );
-        }
 
         if (response.status === 403) {
           throw new Error(
@@ -348,7 +336,7 @@ function AdminUsers() {
           PAGE HEADER
       ===================================================== */}
 
-      <header className="admin-users-header admin-users-animate">
+      <header className="admin-users-header">
         <div className="admin-users-header-content">
           <span className="admin-users-eyebrow">
             MANAGEMENT
@@ -391,7 +379,7 @@ function AdminUsers() {
       ===================================================== */}
 
       {usersError && (
-        <div className="admin-users-error admin-users-animate">
+        <div className="admin-users-error" role="alert">
           <div className="admin-users-error-icon">
             <AlertCircle size={18} />
           </div>
@@ -417,112 +405,74 @@ function AdminUsers() {
           STAT CARDS
       ===================================================== */}
 
-      <section className="admin-user-stat-grid">
-        <div className="admin-user-stat-card admin-users-animate">
-          <div className="admin-user-stat-top">
-            <span className="admin-user-stat-label">
-              Total Users
-            </span>
+      <section className="admin-dashboard admin-users-summary" aria-label="User statistics">
+        <div className="admin-stat-grid">
+          <div className="admin-stat-card admin-anim-card accent-indigo" style={{ "--delay": "0ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon">
+                <Users size={19} />
+              </div>
+              <span className="admin-stat-label">TOTAL USERS</span>
+            </div>
 
-            <div className="admin-user-stat-icon">
-              <Users size={18} />
+            <div className="admin-stat-value">
+              {loadingUsers && !users.length ? "—" : totalUsers}
+            </div>
+
+            <div className="admin-stat-footer">
+              Registered accounts
             </div>
           </div>
 
-          <div className="admin-user-stat-value">
-            {loadingUsers ? (
-              <Loader2
-                size={22}
-                className="admin-users-spin"
-              />
-            ) : (
-              totalUsers
-            )}
-          </div>
+          <div className="admin-stat-card admin-anim-card accent-teal" style={{ "--delay": "60ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon">
+                <UserCheck size={19} />
+              </div>
+              <span className="admin-stat-label">ACTIVE USERS</span>
+            </div>
 
-          <div className="admin-user-stat-footer">
-            Registered accounts
-          </div>
-        </div>
+            <div className="admin-stat-value">
+              {loadingUsers && !users.length ? "—" : activeUsers}
+            </div>
 
-        <div className="admin-user-stat-card admin-users-animate">
-          <div className="admin-user-stat-top">
-            <span className="admin-user-stat-label">
-              Active Users
-            </span>
-
-            <div className="admin-user-stat-icon">
-              <UserCheck size={18} />
+            <div className="admin-stat-footer">
+              Currently active
             </div>
           </div>
 
-          <div className="admin-user-stat-value">
-            {loadingUsers ? (
-              <Loader2
-                size={22}
-                className="admin-users-spin"
-              />
-            ) : (
-              activeUsers
-            )}
-          </div>
+          <div className="admin-stat-card admin-anim-card accent-rose" style={{ "--delay": "120ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon">
+                <UserX size={19} />
+              </div>
+              <span className="admin-stat-label">INACTIVE USERS</span>
+            </div>
 
-          <div className="admin-user-stat-footer">
-            Currently active
-          </div>
-        </div>
+            <div className="admin-stat-value">
+              {loadingUsers && !users.length ? "—" : inactiveUsers}
+            </div>
 
-        <div className="admin-user-stat-card admin-users-animate">
-          <div className="admin-user-stat-top">
-            <span className="admin-user-stat-label">
-              Inactive Users
-            </span>
-
-            <div className="admin-user-stat-icon">
-              <UserX size={18} />
+            <div className="admin-stat-footer">
+              Currently inactive
             </div>
           </div>
 
-          <div className="admin-user-stat-value">
-            {loadingUsers ? (
-              <Loader2
-                size={22}
-                className="admin-users-spin"
-              />
-            ) : (
-              inactiveUsers
-            )}
-          </div>
-
-          <div className="admin-user-stat-footer">
-            Currently inactive
-          </div>
-        </div>
-
-        <div className="admin-user-stat-card admin-users-animate">
-          <div className="admin-user-stat-top">
-            <span className="admin-user-stat-label">
-              New This Month
-            </span>
-
-            <div className="admin-user-stat-icon">
-              <CalendarDays size={18} />
+          <div className="admin-stat-card admin-anim-card accent-sky" style={{ "--delay": "180ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon">
+                <CalendarDays size={19} />
+              </div>
+              <span className="admin-stat-label">NEW THIS MONTH</span>
             </div>
-          </div>
 
-          <div className="admin-user-stat-value">
-            {loadingUsers ? (
-              <Loader2
-                size={22}
-                className="admin-users-spin"
-              />
-            ) : (
-              newThisMonth
-            )}
-          </div>
+            <div className="admin-stat-value">
+              {loadingUsers && !users.length ? "—" : newThisMonth}
+            </div>
 
-          <div className="admin-user-stat-footer">
-            Newly registered users
+            <div className="admin-stat-footer">
+              Newly registered users
+            </div>
           </div>
         </div>
       </section>
@@ -531,14 +481,14 @@ function AdminUsers() {
           USERS PANEL
       ===================================================== */}
 
-      <section className="admin-users-panel admin-users-animate">
+      <section className="admin-users-panel">
         <div className="admin-users-toolbar">
           <div className="admin-users-toolbar-left">
             <div className="admin-users-panel-title">
               <span>Registered Users</span>
 
               <small>
-                {loadingUsers
+                {loadingUsers && !users.length
                   ? "Loading..."
                   : `${filteredUsers.length} ${
                       filteredUsers.length === 1
@@ -555,7 +505,8 @@ function AdminUsers() {
 
               <input
                 type="text"
-                placeholder="Search users..."
+                aria-label="Search users"
+                  placeholder="Search users..."
                 value={search}
                 onChange={(event) =>
                   setSearch(
@@ -566,7 +517,8 @@ function AdminUsers() {
             </div>
 
             <select
-              className="admin-users-status-filter"
+              aria-label="Filter by account status"
+                className="admin-users-status-filter"
               value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(
@@ -581,8 +533,8 @@ function AdminUsers() {
           </div>
         </div>
 
-        <div className="admin-users-table-wrapper">
-          <table className="admin-users-table">
+        <div className="admin-users-table-wrapper" tabIndex={0} role="region" aria-label="User directory">
+          <table className="admin-users-table" aria-label="Registered users">
             <thead>
               <tr>
                 <th>User</th>
@@ -596,7 +548,7 @@ function AdminUsers() {
             </thead>
 
             <tbody>
-              {loadingUsers ? (
+              {loadingUsers && !users.length ? (
                 <tr>
                   <td
                     colSpan="7"
@@ -753,31 +705,6 @@ function AdminUsers() {
             <strong>{totalUsers}</strong>{" "}
             users
           </span>
-
-          <div className="admin-users-pagination">
-            <button
-              type="button"
-              className="admin-pagination-button"
-              disabled
-            >
-              Previous
-            </button>
-
-            <button
-              type="button"
-              className="admin-pagination-current"
-            >
-              1
-            </button>
-
-            <button
-              type="button"
-              className="admin-pagination-button"
-              disabled
-            >
-              Next
-            </button>
-          </div>
         </div>
       </section>
 
@@ -791,7 +718,7 @@ function AdminUsers() {
           onClick={closeUserModal}
         >
           <div
-            className="admin-user-modal"
+            className="admin-user-modal" role="dialog" aria-label="User details"
             onClick={(event) =>
               event.stopPropagation()
             }
@@ -811,119 +738,129 @@ function AdminUsers() {
                 type="button"
                 className="admin-user-modal-close"
                 onClick={closeUserModal}
-                title="Close"
+                aria-label="Close dialog" title="Close"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="admin-user-modal-profile">
-              <div className="admin-user-modal-avatar">
-                {selectedUser.name
-                  ?.charAt(0)
-                  .toUpperCase()}
-              </div>
+            <div className="pw-dialog-body">
+              <div className="admin-user-modal-profile">
+                <div className="admin-user-modal-avatar">
+                  {selectedUser.name
+                    ?.charAt(0)
+                    .toUpperCase()}
+                </div>
 
-              <div className="admin-user-modal-profile-info">
-                <h3>
-                  {selectedUser.name}
-                </h3>
+                <div className="admin-user-modal-profile-info">
+                  <h3>
+                    {selectedUser.name}
+                  </h3>
 
-                <div className="admin-user-modal-email">
-                  <Mail size={14} />
+                  <div className="admin-user-modal-email">
+                    <Mail size={14} />
 
-                  <span>
-                    {selectedUser.email}
+                    <span>
+                      {selectedUser.email}
+                    </span>
+                  </div>
+
+                  <span
+                    className={`admin-user-status admin-user-status-${selectedUser.status?.toLowerCase()}`}
+                  >
+                    <span className="admin-user-status-dot" />
+
+                    {selectedUser.status}
                   </span>
                 </div>
-
-                <span
-                  className={`admin-user-status admin-user-status-${selectedUser.status?.toLowerCase()}`}
-                >
-                  <span className="admin-user-status-dot" />
-
-                  {selectedUser.status}
-                </span>
-              </div>
-            </div>
-
-            <div className="admin-user-details-grid">
-              <div className="admin-user-detail-card">
-                <div className="admin-user-detail-icon">
-                  <FolderKanban size={17} />
-                </div>
-
-                <div>
-                  <span>Projects</span>
-
-                  <strong>
-                    {selectedUser.projects ??
-                      "—"}
-                  </strong>
-                </div>
               </div>
 
-              <div className="admin-user-detail-card">
-                <div className="admin-user-detail-icon">
-                  <FileChartColumn size={17} />
+              <div className="admin-user-details-grid">
+                <div className="admin-user-detail-card">
+                  <div className="admin-user-detail-icon">
+                    <FolderKanban size={17} />
+                  </div>
+
+                  <div>
+                    <span>Projects</span>
+
+                    <strong>
+                      {selectedUser.projects ??
+                        "—"}
+                    </strong>
+                  </div>
                 </div>
 
-                <div>
-                  <span>Estimates</span>
+                <div className="admin-user-detail-card">
+                  <div className="admin-user-detail-icon">
+                    <FileChartColumn size={17} />
+                  </div>
 
-                  <strong>—</strong>
+                  <div>
+                    <span>Estimates</span>
+
+                    <strong>—</strong>
+                  </div>
+                </div>
+
+                <div className="admin-user-detail-card">
+                  <div className="admin-user-detail-icon">
+                    <CalendarDays size={17} />
+                  </div>
+
+                  <div>
+                    <span>Registered</span>
+
+                    <strong>
+                      {formatDate(
+                        selectedUser.created_at
+                      )}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="admin-user-detail-card">
+                  <div className="admin-user-detail-icon">
+                    <Clock3 size={17} />
+                  </div>
+
+                  <div>
+                    <span>Last Activity</span>
+
+                    <strong>
+                      {formatDateTime(
+                        selectedUser.last_activity
+                      )}
+                    </strong>
+                  </div>
                 </div>
               </div>
 
-              <div className="admin-user-detail-card">
-                <div className="admin-user-detail-icon">
-                  <CalendarDays size={17} />
+              <div className="admin-user-status-note">
+                <div className="admin-user-status-note-title">
+                  Account Status
                 </div>
 
-                <div>
-                  <span>Registered</span>
-
-                  <strong>
-                    {formatDate(
-                      selectedUser.created_at
-                    )}
-                  </strong>
-                </div>
+                <p>
+                  User status is determined by
+                  system activity and backend
+                  records. Administrators can view
+                  the current status but cannot
+                  manually activate or deactivate
+                  user accounts from this panel.
+                </p>
               </div>
-
-              <div className="admin-user-detail-card">
-                <div className="admin-user-detail-icon">
-                  <Clock3 size={17} />
-                </div>
-
-                <div>
-                  <span>Last Activity</span>
-
-                  <strong>
-                    {formatDateTime(
-                      selectedUser.last_activity
-                    )}
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            <div className="admin-user-status-note">
-              <div className="admin-user-status-note-title">
-                Account Status
-              </div>
-
-              <p>
-                User status is determined by
-                system activity and backend
-                records. Administrators can view
-                the current status but cannot
-                manually activate or deactivate
-                user accounts from this panel.
-              </p>
             </div>
 
             <div className="admin-user-modal-actions">
+              <button
+                type="button"
+                className="admin-user-modal-secondary"
+                onClick={closeUserModal}
+              >
+                Close
+              </button>
+
               <button
                 type="button"
                 className="admin-user-modal-primary"
@@ -935,14 +872,6 @@ function AdminUsers() {
               >
                 <History size={15} />
                 View Activity
-              </button>
-
-              <button
-                type="button"
-                className="admin-user-modal-secondary"
-                onClick={closeUserModal}
-              >
-                Close
               </button>
             </div>
           </div>
@@ -959,7 +888,7 @@ function AdminUsers() {
           onClick={closeActivityModal}
         >
           <div
-            className="admin-user-activity-modal"
+            className="admin-user-activity-modal" role="dialog" aria-label="Activity history"
             onClick={(event) =>
               event.stopPropagation()
             }
@@ -979,109 +908,111 @@ function AdminUsers() {
                 type="button"
                 className="admin-user-modal-close"
                 onClick={closeActivityModal}
-                title="Close"
+                aria-label="Close dialog" title="Close"
               >
                 <X size={18} />
               </button>
             </div>
 
-            <div className="admin-user-activity-summary">
-              <div className="admin-user-modal-avatar">
-                {selectedUser.name
-                  ?.charAt(0)
-                  .toUpperCase()}
-              </div>
-
-              <div>
-                <strong>
-                  {selectedUser.name}
-                </strong>
-
-                <span>
-                  {selectedUser.email}
-                </span>
-              </div>
-            </div>
-
-            <div className="admin-user-activity-content">
-              {loadingActivity ? (
-                <div className="admin-users-loading">
-                  <Loader2
-                    size={24}
-                    className="admin-users-spin"
-                  />
-
-                  <span>
-                    Loading activity history...
-                  </span>
+            <div className="pw-dialog-body">
+              <div className="admin-user-activity-summary">
+                <div className="admin-user-modal-avatar">
+                  {selectedUser.name
+                    ?.charAt(0)
+                    .toUpperCase()}
                 </div>
-              ) : activityError ? (
-                <div className="admin-users-empty">
-                  <AlertCircle size={28} />
 
+                <div>
                   <strong>
-                    Unable to load activity
+                    {selectedUser.name}
                   </strong>
 
                   <span>
-                    {activityError}
+                    {selectedUser.email}
                   </span>
                 </div>
-              ) : activities.length > 0 ? (
-                <div className="admin-user-activity-list">
-                  {activities.map(
-                    (activity, index) => (
-                      <div
-                        className="admin-user-activity-item"
-                        key={activity.id}
-                        style={{
-                          "--activity-index":
-                            index,
-                        }}
-                      >
-                        <div className="admin-user-activity-marker">
-                          <History size={15} />
-                        </div>
+              </div>
 
-                        <div className="admin-user-activity-body">
-                          <div className="admin-user-activity-top">
-                            <strong>
-                              {formatActivityAction(
-                                activity.action
-                              )}
-                            </strong>
+              <div className="admin-user-activity-content">
+                {loadingActivity ? (
+                  <div className="admin-users-loading">
+                    <Loader2
+                      size={24}
+                      className="admin-users-spin"
+                    />
 
-                            <time>
-                              {formatDateTime(
-                                activity.created_at
-                              )}
-                            </time>
+                    <span>
+                      Loading activity history...
+                    </span>
+                  </div>
+                ) : activityError ? (
+                  <div className="admin-users-empty">
+                    <AlertCircle size={28} />
+
+                    <strong>
+                      Unable to load activity
+                    </strong>
+
+                    <span>
+                      {activityError}
+                    </span>
+                  </div>
+                ) : activities.length > 0 ? (
+                  <div className="admin-user-activity-list">
+                    {activities.map(
+                      (activity, index) => (
+                        <div
+                          className="admin-user-activity-item"
+                          key={activity.id}
+                          style={{
+                            "--activity-index":
+                              index,
+                          }}
+                        >
+                          <div className="admin-user-activity-marker">
+                            <History size={15} />
                           </div>
 
-                          <p>
-                            {
-                              activity.description
-                            }
-                          </p>
+                          <div className="admin-user-activity-body">
+                            <div className="admin-user-activity-top">
+                              <strong>
+                                {formatActivityAction(
+                                  activity.action
+                                )}
+                              </strong>
+
+                              <time>
+                                {formatDateTime(
+                                  activity.created_at
+                                )}
+                              </time>
+                            </div>
+
+                            <p>
+                              {
+                                activity.description
+                              }
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    )
-                  )}
-                </div>
-              ) : (
-                <div className="admin-users-empty">
-                  <History size={30} />
+                      )
+                    )}
+                  </div>
+                ) : (
+                  <div className="admin-users-empty">
+                    <History size={30} />
 
-                  <strong>
-                    No activity recorded yet
-                  </strong>
+                    <strong>
+                      No activity recorded yet
+                    </strong>
 
-                  <span>
-                    This user has no recorded
-                    activity history.
-                  </span>
-                </div>
-              )}
+                    <span>
+                      This user has no recorded
+                      activity history.
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="admin-user-modal-actions">

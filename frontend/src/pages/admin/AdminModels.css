@@ -2472,3 +2472,147 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+/* Inventory only. The comparison dialog has its own table. */
+.admin-content .admin-models .admin-models-table-section {
+  container: inventory / inline-size;
+  overflow: hidden;
+  margin-bottom: 12px;
+  padding: 0;
+}
+.admin-models .admin-models-table-section > .admin-models-section-heading {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(520px, 58%);
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  margin: 0;
+}
+.admin-models-table-section .admin-models-section-heading h2 { margin: 3px 0; font-size: 18px; }
+.admin-models-table-section .admin-models-section-heading p { margin: 0; color: var(--pw-muted); font-size: 12px; }
+.admin-content .admin-models-table-section .admin-models-inventory-actions {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 148px max-content;
+  align-items: center;
+  gap: 9px;
+  justify-self: end;
+  min-width: 0;
+  width: min(100%,640px);
+}
+.admin-content .admin-models-table-section .admin-models-inventory-actions > :is(.admin-models-search-box,.admin-models-status-select,.admin-models-compare-btn) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 11px;
+  font-size: 12px;
+  background-color: var(--pw-soft);
+  color: var(--pw-text);
+  border: 1px solid var(--pw-line);
+  border-radius: 9px;
+}
+.admin-content .admin-models-table-section .admin-models-search-box input { min-width: 0; font-size: 12px; }
+.admin-content .admin-models-table-section .admin-models-search-box input::placeholder { color: var(--pw-muted); }
+.admin-content .admin-models-table-section .admin-models-inventory-actions > .admin-models-compare-btn {
+  color: var(--pw-accent);
+  background: var(--pw-tint);
+  font-weight: 600;
+}
+.admin-content .admin-models-table-section .admin-models-inventory-actions > .admin-models-compare-btn:hover:not(:disabled),
+.admin-content .admin-models-table-section .admin-model-actions button:hover:not(:disabled) {
+  color: white;
+  background: var(--pw-brand);
+  border-color: var(--pw-brand);
+}
+.admin-content .admin-models-table-section .admin-models-inventory-actions > :focus-within {
+  border-color: var(--pw-accent);
+  box-shadow: 0 0 0 3px var(--pw-tint);
+}
+.admin-models-table-section .admin-models-selection-info { margin: 0 14px 10px; }
+.admin-content .admin-models-table-section .admin-models-table-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 0;
+  border-top: 1px solid var(--pw-line);
+  border-radius: 0;
+  box-shadow: none;
+  scrollbar-width: thin;
+}
+.admin-content .admin-models-table-section .admin-models-table {
+  width: 100%;
+  table-layout: fixed;
+  min-width: 1150px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.admin-content .admin-models-table-section .admin-models-table :is(th,td) {
+  box-sizing: border-box;
+  padding: 9px 6px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  border-color: var(--pw-line);
+}
+.admin-content .admin-models-table-section .admin-models-table th {
+  font-size: 10px;
+  letter-spacing: .01em;
+  background: var(--pw-soft);
+  color: var(--pw-muted);
+}
+.admin-models-table-section .admin-models-sort-btn {
+  text-align: left;
+  white-space: normal;
+  gap: 3px;
+  padding: 0;
+  max-width: 100%;
+}
+.admin-models-table-section .admin-models-sort-btn svg { flex: none; }
+.admin-models-table-section th:nth-child(1) { width: 66px; }
+.admin-models-table-section th:nth-child(2) { width: auto; }
+.admin-models-table-section th:nth-child(3) { width: 98px; }
+.admin-models-table-section th:nth-child(4) { width: 12%; }
+.admin-models-table-section th:nth-child(5) { width: 92px; }
+.admin-models-table-section th:nth-child(6) { width: 66px; }
+.admin-models-table-section th:nth-child(7) { width: 95px; }
+.admin-models-table-section th:nth-child(8) { width: 78px; }
+.admin-models-table-section th:nth-child(9) { width: 81px; }
+.admin-models-table-section th:nth-child(10) { width: 65px; }
+.admin-models-table-section th:nth-child(11) { width: 103px; }
+.admin-models-table-section th:nth-child(12) { width: 102px; }
+.admin-content .admin-models-table-section .admin-models-table :is(th,td):first-child { text-align: center; }
+.admin-content .admin-models-table-section .admin-models-table :is(th,td):last-child:not([colspan]) {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: var(--pw-card);
+  text-align: center;
+  box-shadow: -1px 0 var(--pw-line);
+}
+.admin-content .admin-models-table-section .admin-models-table th:last-child:not([colspan]) { background: var(--pw-soft); }
+.admin-content .admin-models-table-section .admin-model-name { min-width: 0; gap: 7px; }
+.admin-models-table-section .admin-model-name strong { white-space: normal; overflow-wrap: anywhere; }
+.admin-models-table-section .admin-model-name > div > span { max-width: 100%; }
+.admin-models-table-section .admin-model-name-icon { width: 29px; height: 29px; }
+.admin-models-table-section :is(.admin-model-status,.admin-model-type) { white-space: normal; max-width: 100%; padding: 5px 6px; }
+.admin-models-table-section .admin-model-actions { display: flex; flex-direction: column; align-items: stretch; gap: 5px; }
+.admin-content .admin-models-table-section .admin-model-actions button {
+  width: 100%;
+  min-width: 0;
+  justify-content: center;
+  white-space: normal;
+  padding: 7px 3px;
+  border-radius: 8px;
+  font-size: 11px;
+  gap: 4px;
+}
+@container inventory (max-width: 880px) {
+  .admin-models .admin-models-table-section > .admin-models-section-heading { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .admin-content .admin-models-table-section .admin-models-inventory-actions { width: 100%; }
+}
+@container inventory (max-width: 560px) {
+  .admin-content .admin-models-table-section .admin-models-inventory-actions { grid-template-columns: minmax(0,1fr) max-content; }
+  .admin-content .admin-models-table-section .admin-models-search-box { grid-column: 1 / -1; }
+  .admin-models .admin-models-table-section > .admin-models-section-heading { padding: 12px; }
+}

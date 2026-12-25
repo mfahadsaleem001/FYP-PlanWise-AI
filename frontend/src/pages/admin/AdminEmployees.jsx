@@ -1,4 +1,3 @@
-
 import {
   useCallback,
   useEffect,
@@ -35,6 +34,7 @@ import {
   deleteEmployee,
 } from "../../services/api";
 
+import "./AdminDashboard.css";
 import "./AdminEmployees.css";
 
 const ROLE_OPTIONS = [
@@ -707,87 +707,53 @@ function Employees() {
 
       {/* SUMMARY CARDS */}
 
-      <div className="admin-employees-stat-grid">
-        <div className="admin-employees-stat-card">
-          <div className="admin-employees-stat-top">
-            <span>Total Employees</span>
-            <div className="admin-employees-stat-icon">
-              <Users size={17} />
+      <section className="admin-dashboard admin-employees-summary" aria-label="Employee statistics">
+        <div className="admin-stat-grid">
+          <div className="admin-stat-card admin-anim-card accent-indigo" style={{ "--delay": "0ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon">
+                <Users size={19} />
+              </div>
+              <span className="admin-stat-label">TOTAL EMPLOYEES</span>
             </div>
+            <div className="admin-stat-value">{loading && !employees.length ? "—" : employees.length}</div>
+            <div className="admin-stat-footer">employee records</div>
           </div>
 
-          <strong>
-            {loading ? (
-              <Loader2 size={20} />
-            ) : (
-              employees.length
-            )}
-          </strong>
-
-          <small>
-            Employee records in the database
-          </small>
-        </div>
-
-        <div className="admin-employees-stat-card">
-          <div className="admin-employees-stat-top">
-            <span>Active Accounts</span>
-            <div className="admin-employees-stat-icon">
-              <UserCheck size={17} />
+          <div className="admin-stat-card admin-anim-card accent-teal" style={{ "--delay": "60ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon">
+                <UserCheck size={19} />
+              </div>
+              <span className="admin-stat-label">ACTIVE ACCOUNTS</span>
             </div>
+            <div className="admin-stat-value">{loading && !employees.length ? "—" : activeCount}</div>
+            <div className="admin-stat-footer">active accounts</div>
           </div>
 
-          <strong>
-            {loading ? (
-              <Loader2 size={20} />
-            ) : (
-              activeCount
-            )}
-          </strong>
-
-          <small>Accounts marked active</small>
-        </div>
-
-        <div className="admin-employees-stat-card">
-          <div className="admin-employees-stat-top">
-            <span>Pending Setup</span>
-            <div className="admin-employees-stat-icon">
-              <ShieldCheck size={17} />
+          <div className="admin-stat-card admin-anim-card accent-amber" style={{ "--delay": "120ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon">
+                <ShieldCheck size={19} />
+              </div>
+              <span className="admin-stat-label">PENDING SETUP</span>
             </div>
+            <div className="admin-stat-value">{loading && !employees.length ? "—" : pendingCount}</div>
+            <div className="admin-stat-footer">awaiting password setup</div>
           </div>
 
-          <strong>
-            {loading ? (
-              <Loader2 size={20} />
-            ) : (
-              pendingCount
-            )}
-          </strong>
-
-          <small>Awaiting password setup</small>
-        </div>
-
-        <div className="admin-employees-stat-card">
-          <div className="admin-employees-stat-top">
-            <span>Other Statuses</span>
-            <div className="admin-employees-stat-icon">
-              <UserX size={17} />
+          <div className="admin-stat-card admin-anim-card accent-rose" style={{ "--delay": "180ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon">
+                <UserX size={19} />
+              </div>
+              <span className="admin-stat-label">OTHER STATUSES</span>
             </div>
+            <div className="admin-stat-value">{loading && !employees.length ? "—" : otherCount}</div>
+            <div className="admin-stat-footer">inactive or other accounts</div>
           </div>
-
-          <strong>
-            {loading ? (
-              <Loader2 size={20} />
-            ) : (
-              otherCount
-            )}
-          </strong>
-
-          <small>
-            Inactive or other account statuses
-          </small>
         </div>
-      </div>
+      </section>
 
       {/* RESOURCE DIRECTORY */}
 
@@ -798,9 +764,9 @@ function Employees() {
               <span>Resource Directory</span>
 
               <small>
-                {loading
+                {loading && !employees.length
                   ? "Loading..."
-                  : `${filteredEmployees.length} employees`}
+                  : `${filteredEmployees.length} ${filteredEmployees.length === 1 ? "employee" : "employees"}`}
               </small>
             </div>
           </div>
@@ -811,7 +777,7 @@ function Employees() {
 
               <input
                 type="text"
-                placeholder="Search employees, roles or skills..."
+                aria-label="Search employees, roles or skills" placeholder="Search employees, roles or skills"
                 value={searchTerm}
                 onChange={(event) =>
                   setSearchTerm(event.target.value)
@@ -820,14 +786,13 @@ function Employees() {
             </label>
 
             <select
-              className="admin-employees-filter"
-              value={statusFilter}
+              className="admin-employees-filter" aria-label="Filter by status" value={statusFilter}
               onChange={(event) =>
                 setStatusFilter(event.target.value)
               }
             >
               <option value="All">
-                All Account Statuses
+                All Statuses
               </option>
               <option value="Active">Active</option>
               <option value="Pending Setup">
@@ -840,8 +805,7 @@ function Employees() {
             </select>
 
             <select
-              className="admin-employees-filter"
-              value={roleFilter}
+              className="admin-employees-filter" aria-label="Filter by role" value={roleFilter}
               onChange={(event) =>
                 setRoleFilter(event.target.value)
               }
@@ -866,7 +830,7 @@ function Employees() {
 
         {/* EMPLOYEES TABLE */}
 
-        <div className="admin-employees-table-wrapper">
+        <div className="admin-employees-table-wrapper" role="region" aria-label="Employee directory" tabIndex={0}>
           <table className="admin-employees-table">
             <thead>
               <tr>
@@ -882,7 +846,7 @@ function Employees() {
             </thead>
 
             <tbody>
-              {loading ? (
+              {loading && !employees.length ? (
                 <tr>
                   <td
                     colSpan="8"
@@ -1070,7 +1034,7 @@ function Employees() {
           onClick={closeEmployee}
         >
           <div
-            className="admin-employee-modal"
+            className="admin-employee-modal" role="dialog" aria-label="Employee details"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="admin-employee-modal-header">
@@ -1091,116 +1055,118 @@ function Employees() {
               </button>
             </div>
 
-            <div className="admin-employee-profile">
-              <div className="admin-employee-modal-avatar">
-                {getInitials(selectedEmployee.name)}
-              </div>
-
-              <div>
-                <h3>{selectedEmployee.name}</h3>
-
-                <span className="admin-employee-modal-email">
-                  <Mail size={12} />
-                  {selectedEmployee.email}
-                </span>
-
-                <span
-                  className={`admin-account-status ${getAccountStatusClass(
-                    selectedEmployee.accountStatus
-                  )}`}
-                >
-                  <span className="admin-account-status-dot" />
-                  {selectedEmployee.accountStatus}
-                </span>
-              </div>
-            </div>
-
-            <div className="admin-employee-details-grid">
-              <div className="admin-employee-detail-card">
-                <div className="admin-employee-detail-icon">
-                  <BriefcaseBusiness size={14} />
+            <div className="pw-dialog-body">
+              <div className="admin-employee-profile">
+                <div className="admin-employee-modal-avatar">
+                  {getInitials(selectedEmployee.name)}
                 </div>
 
                 <div>
-                  <span>Role</span>
-                  <strong>
-                    {selectedEmployee.role}
-                  </strong>
+                  <h3>{selectedEmployee.name}</h3>
+
+                  <span className="admin-employee-modal-email">
+                    <Mail size={12} />
+                    {selectedEmployee.email}
+                  </span>
+
+                  <span
+                    className={`admin-account-status ${getAccountStatusClass(
+                      selectedEmployee.accountStatus
+                    )}`}
+                  >
+                    <span className="admin-account-status-dot" />
+                    {selectedEmployee.accountStatus}
+                  </span>
                 </div>
               </div>
 
-              <div className="admin-employee-detail-card">
-                <div className="admin-employee-detail-icon">
-                  <BriefcaseBusiness size={14} />
+              <div className="admin-employee-details-grid">
+                <div className="admin-employee-detail-card">
+                  <div className="admin-employee-detail-icon">
+                    <BriefcaseBusiness size={14} />
+                  </div>
+
+                  <div>
+                    <span>Role</span>
+                    <strong>
+                      {selectedEmployee.role}
+                    </strong>
+                  </div>
                 </div>
 
-                <div>
-                  <span>Experience</span>
-                  <strong>
-                    {selectedEmployee.experience ||
-                      "Not provided"}
-                  </strong>
+                <div className="admin-employee-detail-card">
+                  <div className="admin-employee-detail-icon">
+                    <BriefcaseBusiness size={14} />
+                  </div>
+
+                  <div>
+                    <span>Experience</span>
+                    <strong>
+                      {selectedEmployee.experience ||
+                        "Not provided"}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="admin-employee-detail-card">
+                  <div className="admin-employee-detail-icon">
+                    <Phone size={14} />
+                  </div>
+
+                  <div>
+                    <span>Phone</span>
+                    <strong>
+                      {selectedEmployee.phone ||
+                        "Not provided"}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className="admin-employee-detail-card">
+                  <div className="admin-employee-detail-icon">
+                    <MapPin size={14} />
+                  </div>
+
+                  <div>
+                    <span>Location</span>
+                    <strong>
+                      {selectedEmployee.location ||
+                        "Not provided"}
+                    </strong>
+                  </div>
                 </div>
               </div>
 
-              <div className="admin-employee-detail-card">
-                <div className="admin-employee-detail-icon">
-                  <Phone size={14} />
-                </div>
+              <div className="admin-employee-modal-section">
+                <span>Skills</span>
 
-                <div>
-                  <span>Phone</span>
-                  <strong>
-                    {selectedEmployee.phone ||
-                      "Not provided"}
-                  </strong>
-                </div>
-              </div>
-
-              <div className="admin-employee-detail-card">
-                <div className="admin-employee-detail-icon">
-                  <MapPin size={14} />
-                </div>
-
-                <div>
-                  <span>Location</span>
-                  <strong>
-                    {selectedEmployee.location ||
-                      "Not provided"}
-                  </strong>
-                </div>
-              </div>
-            </div>
-
-            <div className="admin-employee-modal-section">
-              <span>Skills</span>
-
-              <div className="admin-employee-modal-skills">
-                {selectedEmployee.skills.length > 0 ? (
-                  selectedEmployee.skills.map(
-                    (skill, index) => (
-                      <span key={`${skill}-${index}`}>
-                        {skill}
-                      </span>
+                <div className="admin-employee-modal-skills">
+                  {selectedEmployee.skills.length > 0 ? (
+                    selectedEmployee.skills.map(
+                      (skill, index) => (
+                        <span key={`${skill}-${index}`}>
+                          {skill}
+                        </span>
+                      )
                     )
-                  )
-                ) : (
-                  <span>No skills recorded</span>
-                )}
-              </div>
-            </div>
-
-            <div className="admin-employee-status-note">
-              <div>
-                <ShieldCheck size={14} />
+                  ) : (
+                    <span>No skills recorded</span>
+                  )}
+                </div>
               </div>
 
-              <p>
-                Account status:{" "}
-                <strong>
-                  {selectedEmployee.accountStatus}
-                </strong>
-              </p>
+              <div className="admin-employee-status-note">
+                <div>
+                  <ShieldCheck size={14} />
+                </div>
+
+                <p>
+                  Account status:{" "}
+                  <strong>
+                    {selectedEmployee.accountStatus}
+                  </strong>
+                </p>
+              </div>
             </div>
 
             <div className="admin-employee-modal-actions">
@@ -1235,7 +1201,7 @@ function Employees() {
           onClick={closeAddEmployee}
         >
           <div
-            className="admin-employee-form-modal"
+            className="admin-employee-form-modal" role="dialog" aria-label="Add employee"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="admin-employee-modal-header">
@@ -1261,104 +1227,106 @@ function Employees() {
               className="admin-employee-form"
               onSubmit={handleAddEmployee}
             >
-              <div className="admin-employee-form-grid">
-                <label>
-                  <span>Full Name</span>
-                  <input
-                    name="name"
-                    type="text"
-                    placeholder="Enter employee name"
-                    value={newEmployee.name}
-                    onChange={handleEmployeeInput}
-                    required
-                  />
-                </label>
+              <div className="pw-dialog-body">
+                <div className="admin-employee-form-grid">
+                  <label>
+                    <span>Full Name</span>
+                    <input
+                      name="name"
+                      type="text"
+                      placeholder="Enter employee name"
+                      value={newEmployee.name}
+                      onChange={handleEmployeeInput}
+                      required
+                    />
+                  </label>
 
-                <label>
-                  <span>Email Address</span>
-                  <input
-                    name="email"
-                    type="email"
-                    placeholder="employee@example.com"
-                    value={newEmployee.email}
-                    onChange={handleEmployeeInput}
-                    required
-                  />
-                </label>
+                  <label>
+                    <span>Email Address</span>
+                    <input
+                      name="email"
+                      type="email"
+                      placeholder="employee@example.com"
+                      value={newEmployee.email}
+                      onChange={handleEmployeeInput}
+                      required
+                    />
+                  </label>
 
-                <label>
-                  <span>Phone</span>
-                  <input
-                    name="phone"
-                    type="text"
-                    placeholder="+92 300 0000000"
-                    value={newEmployee.phone}
-                    onChange={handleEmployeeInput}
-                  />
-                </label>
+                  <label>
+                    <span>Phone</span>
+                    <input
+                      name="phone"
+                      type="text"
+                      placeholder="+92 300 0000000"
+                      value={newEmployee.phone}
+                      onChange={handleEmployeeInput}
+                    />
+                  </label>
 
-                <label>
-                  <span>Role</span>
-                  <select
-                    name="role"
-                    value={newEmployee.role}
-                    onChange={handleEmployeeInput}
-                  >
-                    {ROLE_OPTIONS.map((role) => (
-                      <option key={role} value={role}>
-                        {role}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                  <label>
+                    <span>Role</span>
+                    <select
+                      name="role"
+                      value={newEmployee.role}
+                      onChange={handleEmployeeInput}
+                    >
+                      {ROLE_OPTIONS.map((role) => (
+                        <option key={role} value={role}>
+                          {role}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <label>
-                  <span>Experience</span>
-                  <input
-                    name="experience"
-                    type="text"
-                    placeholder="e.g. 3 Years"
-                    value={newEmployee.experience}
-                    onChange={handleEmployeeInput}
-                  />
-                </label>
+                  <label>
+                    <span>Experience</span>
+                    <input
+                      name="experience"
+                      type="text"
+                      placeholder="e.g. 3 Years"
+                      value={newEmployee.experience}
+                      onChange={handleEmployeeInput}
+                    />
+                  </label>
 
-                <label>
-                  <span>Location</span>
-                  <input
-                    name="location"
-                    type="text"
-                    placeholder="City, Country"
-                    value={newEmployee.location}
-                    onChange={handleEmployeeInput}
-                  />
-                </label>
+                  <label>
+                    <span>Location</span>
+                    <input
+                      name="location"
+                      type="text"
+                      placeholder="City, Country"
+                      value={newEmployee.location}
+                      onChange={handleEmployeeInput}
+                    />
+                  </label>
 
-                <label className="admin-employee-form-full">
-                  <span>Skills</span>
-                  <input
-                    name="skills"
-                    type="text"
-                    placeholder="Python, FastAPI, PostgreSQL"
-                    value={newEmployee.skills}
-                    onChange={handleEmployeeInput}
-                  />
-                  <small>
-                    Separate multiple skills with commas.
-                  </small>
-                </label>
-              </div>
+                  <label className="admin-employee-form-full">
+                    <span>Skills</span>
+                    <input
+                      name="skills"
+                      type="text"
+                      placeholder="Python, FastAPI, PostgreSQL"
+                      value={newEmployee.skills}
+                      onChange={handleEmployeeInput}
+                    />
+                    <small>
+                      Separate multiple skills with commas.
+                    </small>
+                  </label>
+                </div>
 
-              <div className="admin-employee-secure-note">
-                <ShieldCheck size={16} />
-                <div>
-                  <strong>
-                    Secure employee account setup
-                  </strong>
-                  <span>
-                    The backend controls account creation
-                    and the employee password setup process.
-                  </span>
+                <div className="admin-employee-secure-note">
+                  <ShieldCheck size={16} />
+                  <div>
+                    <strong>
+                      Secure employee account setup
+                    </strong>
+                    <span>
+                      The backend controls account creation
+                      and the employee password setup process.
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -1406,7 +1374,7 @@ function Employees() {
           onClick={closeEditEmployee}
         >
           <div
-            className="admin-employee-form-modal"
+            className="admin-employee-form-modal" role="dialog" aria-label="Edit employee"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="admin-employee-modal-header">
@@ -1432,96 +1400,98 @@ function Employees() {
               className="admin-employee-form"
               onSubmit={handleUpdateEmployee}
             >
-              <div className="admin-employee-form-grid">
-                <label>
-                  <span>Full Name</span>
-                  <input
-                    name="name"
-                    value={editingEmployee.name}
-                    onChange={handleEditEmployeeInput}
-                    required
-                  />
-                </label>
+              <div className="pw-dialog-body">
+                <div className="admin-employee-form-grid">
+                  <label>
+                    <span>Full Name</span>
+                    <input
+                      name="name"
+                      value={editingEmployee.name}
+                      onChange={handleEditEmployeeInput}
+                      required
+                    />
+                  </label>
 
-                <label>
-                  <span>Email Address</span>
-                  <input
-                    name="email"
-                    type="email"
-                    value={editingEmployee.email}
-                    onChange={handleEditEmployeeInput}
-                    required
-                  />
-                </label>
+                  <label>
+                    <span>Email Address</span>
+                    <input
+                      name="email"
+                      type="email"
+                      value={editingEmployee.email}
+                      onChange={handleEditEmployeeInput}
+                      required
+                    />
+                  </label>
 
-                <label>
-                  <span>Phone</span>
-                  <input
-                    name="phone"
-                    value={editingEmployee.phone}
-                    onChange={handleEditEmployeeInput}
-                  />
-                </label>
+                  <label>
+                    <span>Phone</span>
+                    <input
+                      name="phone"
+                      value={editingEmployee.phone}
+                      onChange={handleEditEmployeeInput}
+                    />
+                  </label>
 
-                <label>
-                  <span>Role</span>
-                  <select
-                    name="role"
-                    value={editingEmployee.role}
-                    onChange={handleEditEmployeeInput}
-                  >
-                    {!ROLE_OPTIONS.includes(
-                      editingEmployee.role
-                    ) && (
-                      <option
-                        value={editingEmployee.role}
-                      >
-                        {editingEmployee.role}
-                      </option>
-                    )}
+                  <label>
+                    <span>Role</span>
+                    <select
+                      name="role"
+                      value={editingEmployee.role}
+                      onChange={handleEditEmployeeInput}
+                    >
+                      {!ROLE_OPTIONS.includes(
+                        editingEmployee.role
+                      ) && (
+                        <option
+                          value={editingEmployee.role}
+                        >
+                          {editingEmployee.role}
+                        </option>
+                      )}
 
-                    {ROLE_OPTIONS.map((role) => (
-                      <option key={role} value={role}>
-                        {role}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                      {ROLE_OPTIONS.map((role) => (
+                        <option key={role} value={role}>
+                          {role}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-                <label>
-                  <span>Experience</span>
-                  <input
-                    name="experience"
-                    value={editingEmployee.experience}
-                    onChange={handleEditEmployeeInput}
-                  />
-                </label>
+                  <label>
+                    <span>Experience</span>
+                    <input
+                      name="experience"
+                      value={editingEmployee.experience}
+                      onChange={handleEditEmployeeInput}
+                    />
+                  </label>
 
-                <label>
-                  <span>Location</span>
-                  <input
-                    name="location"
-                    value={editingEmployee.location}
-                    onChange={handleEditEmployeeInput}
-                  />
-                </label>
+                  <label>
+                    <span>Location</span>
+                    <input
+                      name="location"
+                      value={editingEmployee.location}
+                      onChange={handleEditEmployeeInput}
+                    />
+                  </label>
 
-                <label className="admin-employee-form-full">
-                  <span>Skills</span>
-                  <input
-                    type="text"
-                    value={editingSkillsInput}
-                    onChange={(event) =>
-                      setEditingSkillsInput(
-                        event.target.value
-                      )
-                    }
-                    placeholder="Python, FastAPI, PostgreSQL"
-                  />
-                  <small>
-                    Separate multiple skills with commas.
-                  </small>
-                </label>
+                  <label className="admin-employee-form-full">
+                    <span>Skills</span>
+                    <input
+                      type="text"
+                      value={editingSkillsInput}
+                      onChange={(event) =>
+                        setEditingSkillsInput(
+                          event.target.value
+                        )
+                      }
+                      placeholder="Python, FastAPI, PostgreSQL"
+                    />
+                    <small>
+                      Separate multiple skills with commas.
+                    </small>
+                  </label>
+                </div>
               </div>
 
               <div className="admin-employee-form-actions">

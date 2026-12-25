@@ -1,0 +1,453 @@
+/* Shared admin styles. Keep dashboard and public pages independent. */
+.admin-content > :is(.admin-activity,.admin-notifications,.admin-settings,.admin-models,.admin-project-requests) {
+  --color-surface: var(--pw-card);
+  --color-surface-muted: var(--pw-soft);
+  --color-border: var(--pw-line);
+  --color-dark: var(--pw-text);
+  --color-text: var(--pw-text);
+  --color-text-muted: var(--pw-muted);
+  --shadow-sm: var(--pw-shadow);
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-width: 1500px;
+  margin: auto;
+  padding: 2px 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+.admin-content :is(.admin-page-header,.admin-models-header,.admin-project-requests-header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.admin-content :is(.admin-page-header-content,.admin-models-header > div:first-child,.project-requests-header-content) {
+  flex: 1 1 390px;
+  min-width: 0;
+}
+.admin-content :is(.admin-page-header,.admin-models-header,.admin-project-requests-header) h1 {
+  margin: 4px 0 0;
+  font-size: clamp(25px,2.2vw,32px);
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -.035em;
+  color: var(--pw-text);
+}
+.admin-content :is(.admin-page-header,.admin-models-header,.admin-project-requests-header) p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--pw-muted);
+}
+.admin-content :is(.admin-page-eyebrow,.admin-models-eyebrow,.project-requests-eyebrow,.admin-models-section-label) {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--pw-accent);
+}
+.admin-content .pw-admin-summary { padding: 0; }
+.pw-admin-summary .admin-stat-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+@container dashboard (max-width: 800px) {
+  .pw-admin-summary .admin-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@container dashboard (max-width: 300px) {
+  .pw-admin-summary .admin-stat-grid { grid-template-columns: 1fr; }
+}
+.admin-content :is(.admin-models-header-actions,.admin-activity-actions,.admin-notifications-actions,.project-requests-header-actions,.admin-settings-header-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.admin-content :is(.admin-models-header-actions,.admin-activity-actions,.admin-notifications-actions,.project-requests-header-actions,.admin-settings-header-actions,.admin-settings-actions,.admin-models-modal-footer,.admin-models-confirm-actions,.project-request-modal-footer) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 39px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.admin-content :is(.admin-activity-actions,.admin-models-header-actions,.admin-notifications-actions,.project-requests-header-actions,.admin-settings-header-actions) button:first-child,
+.admin-content .admin-settings-actions .admin-settings-save {
+  background: var(--pw-brand);
+  border: 1px solid var(--pw-brand);
+  color: white;
+}
+.admin-content :is(.admin-activity-actions,.admin-models-header-actions,.admin-notifications-actions,.project-requests-header-actions,.admin-settings-header-actions) button:first-child:hover:not(:disabled),
+.admin-content .admin-settings-actions .admin-settings-save:hover:not(:disabled) {
+  background: #902a51;
+  border-color: #902a51;
+  color: white;
+}
+.admin-content :is(.admin-activity-actions,.admin-models-header-actions,.admin-notifications-actions) button:nth-child(2),
+.admin-content :is(.admin-models-modal-primary,.request-modal-primary-btn) {
+  background: var(--pw-tint);
+  border: 1px solid var(--pw-line);
+  color: var(--pw-accent);
+}
+.admin-content :is(.admin-activity-actions,.admin-models-header-actions,.admin-notifications-actions) button:nth-child(2):hover:not(:disabled),
+.admin-content :is(.admin-models-modal-primary,.request-modal-primary-btn):hover:not(:disabled) {
+  background: var(--pw-brand);
+  border-color: var(--pw-brand);
+  color: white;
+}
+.admin-content :is(.admin-models-modal-footer,.admin-models-confirm-actions,.project-request-modal-footer,.admin-settings-actions) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 9px;
+  padding: 12px 16px;
+}
+.admin-content :is(.admin-models-modal,.project-request-modal,.admin-settings-card,.admin-project-request-panel,.admin-model-health-card,.admin-models-chart-card,.admin-models-table-section,.admin-activity-panel,.admin-notifications-panel) {
+  min-width: 0;
+  border: 1px solid var(--pw-line);
+  border-radius: var(--pw-radius);
+  background: var(--pw-card);
+  box-shadow: var(--pw-shadow);
+}
+.admin-content :is(.admin-models-modal,.project-request-modal) {
+  box-shadow: 0 20px 65px #21101f38;
+  max-height: calc(100dvh - 32px);
+  overscroll-behavior: contain;
+}
+.admin-content :is(.admin-models-modal-header,.project-request-modal-header) {
+  background: linear-gradient(110deg,var(--pw-tint),var(--pw-card) 85%);
+  padding: 15px 18px;
+}
+.admin-content :is(.admin-settings-content,.admin-models-health-grid,.admin-models-chart-grid) { gap: 12px; }
+.admin-content :is(.admin-settings-card,.admin-model-health-card,.admin-models-chart-card) { padding: clamp(12px,1.4vw,17px); }
+.admin-content .admin-settings-card-header { margin-bottom: 12px; padding-bottom: 10px; }
+.admin-content .admin-settings-form-grid { gap: 14px; }
+.admin-content .admin-settings-card :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select) {
+  min-height: 39px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.admin-content :is(.admin-models-inventory-actions,.request-toolbar-controls,.admin-activity-filters,.admin-notification-filters) {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.admin-content :is(.admin-activity-panel,.admin-notifications-panel,.admin-project-request-panel) { container: admin-list / inline-size; }
+.admin-content :is(.admin-activity-toolbar,.admin-notifications-toolbar,.admin-project-request-toolbar) {
+  display: flex;
+  justify-content: space-between;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 16px;
+  min-height: 0;
+  background: var(--pw-card);
+  border-bottom: 1px solid var(--pw-line);
+}
+.admin-content :is(.admin-activity-search,.admin-notification-search,.project-request-search-box,.admin-request-filter,.admin-models-search-box,.admin-activity-filters select,.admin-notification-filters select) {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid var(--pw-line);
+  border-radius: 9px;
+  background: var(--pw-soft);
+  color: var(--pw-text);
+  font-size: 13px;
+}
+.admin-content :is(.admin-activity-search,.admin-notification-search,.project-request-search-box,.admin-models-search-box) {
+  width: min(100%,320px);
+  min-width: 0;
+  flex: 0 1 320px;
+}
+.admin-content :is(.admin-activity-search,.admin-notification-search,.project-request-search-box,.admin-models-search-box) input,
+.admin-content .admin-request-filter select {
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--pw-text);
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  padding: 0;
+  height: 100%;
+}
+.admin-content :is(.admin-activity-search,.admin-notification-search,.project-request-search-box,.admin-models-search-box,.admin-request-filter):focus-within {
+  border-color: var(--pw-accent);
+  box-shadow: 0 0 0 3px var(--pw-tint);
+}
+.admin-content .request-toolbar-controls { display: grid; grid-template-columns: minmax(160px,1fr) 178px; width: min(100%,510px); }
+.admin-content .request-toolbar-controls > * { width: 100%; min-width: 0; }
+.admin-content .admin-activity-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: min(100%,340px); }
+.admin-content .admin-activity-filters select { width: 100%; min-width: 0; }
+.admin-content .admin-notification-filters select { width: 185px; }
+.admin-content :is(.admin-activity-item,.admin-notification-item) { padding: 12px 16px; gap: 12px; }
+.admin-content :is(.admin-activity-footer,.admin-notifications-footer,.project-requests-footer) { padding: 10px 14px; gap: 9px; flex-wrap: wrap; }
+.admin-activity .admin-activity-meta .admin-activity-dot { display:inline; background:none; margin:0; width:auto; height:auto; box-shadow:none; animation:none; }
+.admin-content :is(.admin-project-request-table,.admin-models-table) td { padding: 9px 12px; font-size: 12px; }
+.admin-content :is(.admin-project-request-table,.admin-models-table) th { padding: 10px 12px; white-space: nowrap; }
+.admin-content :is(.admin-project-requests,.admin-models,.admin-settings,.admin-notifications,.admin-activity) button:focus-visible,
+.admin-login-page button:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 2px; }
+@container admin-list (max-width: 720px) {
+  .admin-content :is(.admin-activity-search,.admin-notification-search,.admin-activity-filters,.admin-notification-filters,.request-toolbar-controls) {
+    width: 100%; max-width: 100%; flex-basis: 100%;
+  }
+  .admin-content .admin-notification-filters select { width: 100%; }
+}
+@container admin-list (max-width: 450px) {
+  .admin-content .request-toolbar-controls { grid-template-columns: minmax(0,1fr); }
+  .admin-content :is(.admin-activity-toolbar,.admin-notifications-toolbar,.admin-project-request-toolbar) { padding: 10px; }
+}
+.admin-login-page .admin-login-card { border-radius: 18px; box-shadow: 0 14px 42px #29132712; border: 1px solid var(--pw-line); }
+.admin-login-page .admin-login-input-wrapper, .admin-login-page .admin-login-submit { border-radius: 10px; }
+.admin-login-page .admin-login-submit { background: var(--pw-brand); color: white; }
+.admin-login-page .admin-login-submit:hover:not(:disabled) { background: #902a51; }
+.admin-login-page .admin-login-message { border-radius: 9px; font-size: 13px; line-height: 1.5; }
+@keyframes pwAdminAppear { from { opacity:.55; translate:0 7px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .admin-content :is(.admin-page-header,.admin-project-requests-header,.admin-models-header,.admin-model-health-card,.admin-models-chart-card,.admin-settings-card,.admin-notification-item,.admin-activity-item),
+  .admin-login-page .admin-login-card { animation: pwAdminAppear .24s ease-out backwards; }
+  .admin-content :is(.admin-project-panel,.admin-users-panel,.admin-employees-panel,.admin-project-request-panel) {
+    opacity: 1;
+    animation: pwAdminAppear .23s ease-out backwards;
+  }
+  .admin-content :is(.admin-user-table-row,.admin-employee-row,.admin-project-row,.request-table-row) { animation-delay: 0ms !important; animation-duration: .22s; }
+  .admin-content .admin-dashboard .admin-anim-card { animation-duration: .32s; animation-delay: min(var(--delay,0ms),100ms); }
+  .admin-content .admin-dashboard .admin-dashboard-panel { animation-delay: 60ms; animation-duration: .32s; }
+  .admin-content :is(.admin-model-health-card,.admin-models-chart-card,.admin-settings-card) { transition: border-color .2s ease, box-shadow .2s ease; }
+  .admin-content :is(.admin-model-health-card,.admin-models-chart-card,.admin-settings-card):hover { border-color: color-mix(in srgb,var(--pw-accent) 22%,var(--pw-line)); box-shadow: 0 6px 18px #3015280c; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-content *, .admin-login-page * { animation:none !important; transition:none !important; }
+}
+
+/* Admin action dialogs share one viewport-safe height and scroll only their content. */
+.admin-content {
+  --pw-dialog-height: min(560px, calc(100dvh - 32px));
+}
+body:has(.admin-content [role="dialog"]) { overflow: hidden; }
+.admin-content > :has([role="dialog"]) {
+  animation: none;
+  transform: none;
+  opacity: 1;
+}
+.admin-layout .admin-content :is(.admin-user-modal-overlay,.admin-employee-modal-overlay,.project-modal-overlay,.project-request-modal-overlay,.admin-models-modal-overlay) {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  width: auto;
+  height: auto;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(31,20,30,.46);
+  backdrop-filter: blur(3px);
+}
+.admin-layout .admin-content .admin-models-confirm-overlay { z-index: 1110; }
+.admin-layout .admin-content :is(.admin-user-modal,.admin-user-activity-modal,.admin-employee-modal,.admin-employee-form-modal,.project-modal,.project-request-modal,.admin-models-modal) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: var(--pw-dialog-height);
+  max-height: var(--pw-dialog-height);
+  min-height: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--pw-radius);
+  background: var(--pw-card);
+  color: var(--pw-text);
+  box-shadow: 0 20px 65px #21101f38;
+}
+.admin-layout .admin-content :is(.admin-user-modal-header,.admin-employee-modal-header,.project-modal-header,.project-request-modal-header,.admin-models-modal-header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  flex: none;
+  border-bottom: 1px solid var(--pw-line);
+  background: linear-gradient(110deg,var(--pw-tint),var(--pw-card) 85%);
+}
+.admin-content [role="dialog"] :is(.admin-user-modal-header,.admin-employee-modal-header,.project-modal-header,.project-request-modal-header,.admin-models-modal-header) > div { min-width: 0; }
+.admin-content [role="dialog"] h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  line-height: 1.25;
+  color: var(--pw-text);
+  overflow-wrap: anywhere;
+  max-height: 2.5em;
+  overflow-y: auto;
+}
+.admin-layout .admin-content .admin-employee-form-modal .admin-employee-form {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.admin-layout .admin-content :is(.pw-dialog-body,.project-modal-body,.project-request-modal-body,.admin-models-modal-body,.request-chat-body) {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pw-muted) transparent;
+}
+.admin-content .pw-dialog-body { padding-block: 7px 12px; }
+.admin-layout .admin-content .pw-dialog-body .admin-user-activity-content,
+.admin-layout .admin-content .project-assignment-modal .project-assignment-list {
+  max-height: none;
+  overflow: visible;
+}
+.admin-layout .admin-content :is(.admin-user-modal-actions,.admin-employee-modal-actions,.admin-employee-form-actions,.project-modal-actions,.project-request-modal-footer,.admin-models-modal-footer,.admin-models-confirm-actions,.request-chat-composer) {
+  position: static;
+  display: flex;
+  flex: none;
+  flex-flow: row wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  padding: 12px 18px;
+  margin: 0;
+  border-top: 1px solid var(--pw-line);
+  background: var(--pw-card);
+}
+.admin-layout .admin-content :is(.admin-user-modal-actions,.admin-employee-modal-actions,.admin-employee-form-actions,.project-modal-actions,.project-request-modal-footer,.admin-models-modal-footer,.admin-models-confirm-actions,.request-chat-composer) > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  height: auto;
+  padding: 7px 15px;
+  font: 600 13px/1.35 var(--font-body,sans-serif);
+  border: 1px solid var(--pw-line);
+  border-radius: 9px;
+  background: var(--pw-tint);
+  color: var(--pw-accent);
+  white-space: normal;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, border-color .18s ease;
+}
+.admin-layout .admin-content :is(.admin-user-modal-actions,.admin-employee-modal-actions,.admin-employee-form-actions,.project-modal-actions,.project-request-modal-footer,.admin-models-modal-footer,.admin-models-confirm-actions,.request-chat-composer) > button:first-child {
+  margin-right: auto;
+  color: var(--pw-text);
+  background: var(--pw-card);
+}
+.admin-layout .admin-content :is(.admin-user-modal-actions,.admin-employee-modal-actions,.admin-employee-form-actions,.project-modal-actions,.project-request-modal-footer,.admin-models-modal-footer,.admin-models-confirm-actions,.request-chat-composer) > button:first-child:hover:not(:disabled) {
+  color: var(--pw-text);
+  background: var(--pw-soft);
+  border-color: var(--pw-muted);
+}
+.admin-layout .admin-content :is(.admin-user-modal-actions,.admin-employee-modal-actions,.admin-employee-form-actions,.project-modal-actions,.project-request-modal-footer,.admin-models-modal-footer,.admin-models-confirm-actions,.request-chat-composer) > button:not(:first-child):hover:not(:disabled) {
+  background: var(--pw-brand);
+  border-color: var(--pw-brand);
+  color: white;
+}
+.admin-layout .admin-content .project-request-modal-footer button.request-modal-danger-btn { color: var(--pw-danger); background: #e11d4812; }
+.admin-layout .admin-content .project-request-modal-footer button.request-modal-danger-btn:not(:first-child):hover:not(:disabled) { color: white; background: #ad2243; border-color: #ad2243; }
+.admin-content [role="dialog"] button:disabled { opacity: .55; cursor: not-allowed; }
+
+/* Keep the message list at its natural height inside a single scroll region. */
+.admin-layout .admin-content .request-chat-modal .request-chat-body {
+  display: block;
+  background: var(--pw-soft);
+  padding: 16px 18px;
+  overflow-x: hidden;
+}
+.admin-content .request-chat-modal .request-chat-project { flex: none; padding: 9px 18px; background: var(--pw-card); color: var(--pw-text); }
+.admin-content .request-chat-modal .request-chat-project > div { min-width: 0; }
+.admin-content .request-chat-modal .request-chat-project strong,
+.admin-content .request-chat-modal .request-chat-user-email { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--pw-muted); font-size: 13px; }
+.admin-content .request-chat-modal .request-chat-message-list { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; height: auto; }
+.admin-content .request-chat-modal .request-chat-message-row { display: flex; min-width: 0; height: auto; animation: none; opacity: 1; }
+.admin-content .request-chat-modal .request-chat-message-row.is-admin-message { justify-content: flex-end; }
+.admin-content .request-chat-modal .request-chat-message-row:not(.is-admin-message) { justify-content: flex-start; }
+.admin-content .request-chat-modal .request-chat-message-row .request-chat-message {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: fit-content;
+  min-width: 0;
+  max-width: min(85%,510px);
+  padding: 10px 14px;
+  border: 1px solid var(--pw-line);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--pw-card);
+  color: var(--pw-text);
+  overflow-wrap: anywhere;
+}
+.admin-content .request-chat-modal .request-chat-message-row.is-admin-message .request-chat-message {
+  background: #711d3c;
+  border-color: #711d3c;
+  border-radius: 14px 14px 4px 14px;
+  color: white;
+}
+.admin-content .request-chat-modal .request-chat-message-row .request-chat-message p {
+  display: block;
+  margin: 0;
+  color: inherit;
+  opacity: 1;
+  font-size: 15px;
+  line-height: 1.55;
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.admin-content .request-chat-modal .request-chat-message-row .request-chat-message .request-chat-sender { color: var(--pw-accent); font-weight: 700; font-size: 12px; }
+.admin-content .request-chat-modal .request-chat-message-row .request-chat-message time { color: var(--pw-muted); font-size: 12px; opacity: 1; }
+.admin-content .request-chat-modal .is-admin-message .request-chat-message :is(.request-chat-sender,time) { color: #ffe4ef; }
+.admin-layout .admin-content .request-chat-modal .request-chat-composer { flex-wrap: nowrap; }
+.admin-layout .admin-content .request-chat-modal .request-chat-composer textarea {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 46px;
+  min-height: 46px;
+  padding: 10px;
+  margin: 0;
+  border-radius: 9px;
+  background: var(--pw-soft);
+  color: var(--pw-text);
+  font-size: 15px;
+  line-height: 1.4;
+  resize: none;
+}
+.admin-content .request-chat-modal .request-chat-composer textarea::placeholder { color: var(--pw-muted); }
+@media (max-width: 560px), (max-height: 480px) {
+  .admin-layout .admin-content [role="dialog"] > :is(.admin-user-modal-header,.admin-employee-modal-header,.project-modal-header,.project-request-modal-header,.admin-models-modal-header) { padding: 9px 12px; }
+  .admin-layout .admin-content [role="dialog"] h2 { font-size: 17px; }
+  .admin-layout .admin-content [role="dialog"] :is(.admin-user-modal-actions,.admin-employee-modal-actions,.admin-employee-form-actions,.project-modal-actions,.project-request-modal-footer,.admin-models-modal-footer,.request-chat-composer) { padding: 9px 10px; gap: 6px; }
+  .admin-layout .admin-content [role="dialog"] :is(.admin-user-modal-actions,.admin-employee-modal-actions,.admin-employee-form-actions,.project-modal-actions,.project-request-modal-footer,.admin-models-modal-footer,.request-chat-composer) button { font-size: 12px; padding: 6px 9px; }
+  .admin-layout .admin-content .request-chat-modal .request-chat-composer { flex-wrap: wrap; }
+  .admin-layout .admin-content .request-chat-modal .request-chat-composer textarea { order: -1; flex-basis: 100%; font-size: 16px; }
+  .admin-content .request-chat-modal .request-chat-message-row .request-chat-message { max-width: 94%; }
+}
+@media (max-height: 480px) {
+  .admin-layout .admin-content .request-chat-modal .request-chat-composer { flex-wrap: nowrap; }
+  .admin-layout .admin-content .request-chat-modal .request-chat-composer textarea { order: 0; flex-basis: 0; }
+  .admin-content .request-chat-modal .request-chat-user-email { display: none; }
+}

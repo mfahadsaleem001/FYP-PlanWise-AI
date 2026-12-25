@@ -1,3 +1,4 @@
+import { adminFetch } from "../../services/adminSession";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -126,7 +127,7 @@ function AdminNotifications() {
   const [notificationFilter, setNotificationFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isUpdatingAll, setIsUpdatingAll] = useState(false);
   const [updatingIds, setUpdatingIds] = useState({});
   const [statusNotice, setStatusNotice] = useState(null);
@@ -136,7 +137,7 @@ function AdminNotifications() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(searchTerm.trim());
-    }, 300);
+    }, 180);
     return () => window.clearTimeout(timer);
   }, [searchTerm]);
 
@@ -159,7 +160,7 @@ function AdminNotifications() {
           params.set("search", debouncedSearch);
         }
 
-        const response = await fetch(
+        const response = await adminFetch(
           `${API_BASE_URL}${NOTIFICATIONS_ENDPOINT}?${params.toString()}`,
           {
             headers: { ...getAuthHeaders() },
@@ -167,7 +168,7 @@ function AdminNotifications() {
           }
         );
 
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 403) {
           const detail = await parseErrorMessage(response);
           setNotifications([]);
           setTotalServerCount(0);
@@ -262,7 +263,7 @@ function AdminNotifications() {
   const handleMarkAsRead = async (notificationId) => {
     setUpdatingIds((prev) => ({ ...prev, [notificationId]: true }));
     try {
-      const response = await fetch(
+      const response = await adminFetch(
         `${API_BASE_URL}${NOTIFICATIONS_ENDPOINT}/${notificationId}/read`,
         {
           method: "PATCH",
@@ -305,7 +306,7 @@ function AdminNotifications() {
   const handleMarkAllAsRead = async () => {
     setIsUpdatingAll(true);
     try {
-      const response = await fetch(
+      const response = await adminFetch(
         `${API_BASE_URL}${NOTIFICATIONS_ENDPOINT}/read-all`,
         {
           method: "PATCH",
@@ -404,47 +405,42 @@ function AdminNotifications() {
         </div>
       )}
 
-      <div className="admin-notification-summary">
-        <div className="admin-notification-summary-card">
-          <div className="admin-notification-summary-icon">
-            <Bell size={18} />
+      <section className="admin-dashboard pw-admin-summary" aria-label="Summary">
+        <div className="admin-stat-grid">
+          <div className="admin-stat-card admin-anim-card accent-indigo" style={{ "--delay": "0ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><Bell size={19} /></div>
+              <span className="admin-stat-label">TOTAL NOTIFICATIONS</span>
+            </div>
+            <div className="admin-stat-value">{isLoading && !notifications.length ? "—" : summary.total.toLocaleString()}</div>
+            <div className="admin-stat-footer">all notifications</div>
           </div>
-          <div>
-            <span>Total Notifications</span>
-            <strong>{summary.total.toLocaleString()}</strong>
+          <div className="admin-stat-card admin-anim-card accent-amber" style={{ "--delay": "45ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><AlertTriangle size={19} /></div>
+              <span className="admin-stat-label">UNREAD</span>
+            </div>
+            <div className="admin-stat-value">{isLoading && !notifications.length ? "—" : summary.unread.toLocaleString()}</div>
+            <div className="admin-stat-footer">not yet read</div>
           </div>
-        </div>
-
-        <div className="admin-notification-summary-card">
-          <div className="admin-notification-summary-icon unread">
-            <AlertTriangle size={18} />
+          <div className="admin-stat-card admin-anim-card accent-teal" style={{ "--delay": "90ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><Users size={19} /></div>
+              <span className="admin-stat-label">RESOURCE ALERTS</span>
+            </div>
+            <div className="admin-stat-value">{isLoading && !notifications.length ? "—" : summary.resource.toLocaleString()}</div>
+            <div className="admin-stat-footer">team and availability</div>
           </div>
-          <div>
-            <span>Unread</span>
-            <strong>{summary.unread.toLocaleString()}</strong>
-          </div>
-        </div>
-
-        <div className="admin-notification-summary-card">
-          <div className="admin-notification-summary-icon">
-            <Users size={18} />
-          </div>
-          <div>
-            <span>Resource Alerts</span>
-            <strong>{summary.resource.toLocaleString()}</strong>
-          </div>
-        </div>
-
-        <div className="admin-notification-summary-card">
-          <div className="admin-notification-summary-icon">
-            <AlertTriangle size={18} />
-          </div>
-          <div>
-            <span>Risk Alerts</span>
-            <strong>{summary.risk.toLocaleString()}</strong>
+          <div className="admin-stat-card admin-anim-card accent-rose" style={{ "--delay": "135ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><AlertTriangle size={19} /></div>
+              <span className="admin-stat-label">RISK ALERTS</span>
+            </div>
+            <div className="admin-stat-value">{isLoading && !notifications.length ? "—" : summary.risk.toLocaleString()}</div>
+            <div className="admin-stat-footer">project risk updates</div>
           </div>
         </div>
-      </div>
+      </section>
 
       <div className="admin-notifications-panel">
         <div className="admin-notifications-toolbar">

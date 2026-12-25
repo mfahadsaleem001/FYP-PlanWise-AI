@@ -1,3 +1,4 @@
+import { adminFetch } from "../../services/adminSession";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -162,7 +163,7 @@ function AdminActivity() {
   const [timeFilter, setTimeFilter] = useState("all");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [statusNotice, setStatusNotice] = useState(null);
 
@@ -171,7 +172,7 @@ function AdminActivity() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       setDebouncedSearch(searchTerm.trim());
-    }, 300);
+    }, 180);
     return () => window.clearTimeout(timer);
   }, [searchTerm]);
 
@@ -208,7 +209,7 @@ function AdminActivity() {
       setIsLoading(true);
       try {
         const params = buildQueryParams(pageOverride, true);
-        const response = await fetch(
+        const response = await adminFetch(
           `${API_BASE_URL}${ACTIVITY_ENDPOINT}?${params.toString()}`,
           {
             headers: { ...getAuthHeaders() },
@@ -216,7 +217,7 @@ function AdminActivity() {
           }
         );
 
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 403) {
           const detail = await parseErrorMessage(response);
           setActivities([]);
           setTotalServerCount(0);
@@ -282,7 +283,7 @@ function AdminActivity() {
     setIsExporting(true);
     try {
       const params = buildQueryParams(currentPage, false);
-      const response = await fetch(
+      const response = await adminFetch(
         `${API_BASE_URL}${EXPORT_ENDPOINT}?${params.toString()}`,
         { headers: { ...getAuthHeaders() } }
       );
@@ -443,47 +444,42 @@ function AdminActivity() {
         </div>
       )}
 
-      <div className="admin-activity-summary">
-        <div className="admin-activity-summary-card">
-          <div className="admin-activity-summary-icon">
-            <Activity size={18} />
+      <section className="admin-dashboard pw-admin-summary" aria-label="Summary">
+        <div className="admin-stat-grid">
+          <div className="admin-stat-card admin-anim-card accent-indigo" style={{ "--delay": "0ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><Activity size={19} /></div>
+              <span className="admin-stat-label">TOTAL ACTIVITIES</span>
+            </div>
+            <div className="admin-stat-value">{isLoading && !activities.length ? "—" : summaryCounts.total.toLocaleString()}</div>
+            <div className="admin-stat-footer">all matching events</div>
           </div>
-          <div>
-            <span>Total Activities</span>
-            <strong>{summaryCounts.total.toLocaleString()}</strong>
+          <div className="admin-stat-card admin-anim-card accent-amber" style={{ "--delay": "45ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><Clock3 size={19} /></div>
+              <span className="admin-stat-label">TODAY</span>
+            </div>
+            <div className="admin-stat-value">{isLoading && !activities.length ? "—" : summaryCounts.today.toLocaleString()}</div>
+            <div className="admin-stat-footer">today on this page</div>
           </div>
-        </div>
-
-        <div className="admin-activity-summary-card">
-          <div className="admin-activity-summary-icon">
-            <Clock3 size={18} />
+          <div className="admin-stat-card admin-anim-card accent-teal" style={{ "--delay": "90ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><UserPlus size={19} /></div>
+              <span className="admin-stat-label">USER</span>
+            </div>
+            <div className="admin-stat-value">{isLoading && !activities.length ? "—" : summaryCounts.user.toLocaleString()}</div>
+            <div className="admin-stat-footer">user events on this page</div>
           </div>
-          <div>
-            <span>Today (Page)</span>
-            <strong>{summaryCounts.today.toLocaleString()}</strong>
-          </div>
-        </div>
-
-        <div className="admin-activity-summary-card">
-          <div className="admin-activity-summary-icon">
-            <UserPlus size={18} />
-          </div>
-          <div>
-            <span>User (Page)</span>
-            <strong>{summaryCounts.user.toLocaleString()}</strong>
-          </div>
-        </div>
-
-        <div className="admin-activity-summary-card">
-          <div className="admin-activity-summary-icon">
-            <ShieldAlert size={18} />
-          </div>
-          <div>
-            <span>System (Page)</span>
-            <strong>{summaryCounts.system.toLocaleString()}</strong>
+          <div className="admin-stat-card admin-anim-card accent-burgundy" style={{ "--delay": "135ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><ShieldAlert size={19} /></div>
+              <span className="admin-stat-label">SYSTEM</span>
+            </div>
+            <div className="admin-stat-value">{isLoading && !activities.length ? "—" : summaryCounts.system.toLocaleString()}</div>
+            <div className="admin-stat-footer">system events on this page</div>
           </div>
         </div>
-      </div>
+      </section>
 
       <div className="admin-activity-panel">
         <div className="admin-activity-toolbar">

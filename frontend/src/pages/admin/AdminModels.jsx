@@ -1,3 +1,4 @@
+import { adminFetch } from "../../services/adminSession";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -590,12 +591,12 @@ function AdminModels() {
 
   const syncMonitoringFromDb = useCallback(async (showBanner = false) => {
     try {
-      const response = await fetch(
+      const response = await adminFetch(
         `${API_BASE_URL}${MONITORING_ENDPOINT}?limit=100`,
         { headers: { ...getAuthHeaders() } }
       );
 
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 403) {
         setDbSynced(false);
         setStatusNotice("Admin authorization required to view live telemetry.");
         return;
@@ -1091,7 +1092,7 @@ function AdminModels() {
         );
       }
 
-      const response = await fetch(
+      const response = await adminFetch(
         `${API_BASE_URL}${backendCfg.uploadTrainEndpoint}`,
         {
           method: "POST",
@@ -1103,7 +1104,7 @@ function AdminModels() {
 
       const payload = await response.json().catch(() => null);
 
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 403) {
         const revertStatus =
           previousStatus === "Retraining" ? "Monitoring" : previousStatus;
         setModels((current) =>
@@ -1251,7 +1252,7 @@ function AdminModels() {
           }`
         : `${API_BASE_URL}${backendCfg.trainEndpoint}`;
 
-      const response = await fetch(trainUrl, {
+      const response = await adminFetch(trainUrl, {
         method: "POST",
         headers: { ...getAuthHeaders() },
         signal: controller.signal,
@@ -1259,7 +1260,7 @@ function AdminModels() {
 
       const payload = await response.json().catch(() => null);
 
-      if (response.status === 401 || response.status === 403) {
+      if (response.status === 403) {
         const revertStatus =
           previousStatus === "Retraining" ? "Monitoring" : previousStatus;
         setModels((current) =>
@@ -1294,7 +1295,7 @@ function AdminModels() {
           Date.now() < deadline
         ) {
           await new Promise((resolve) => setTimeout(resolve, 2000));
-          const statusResponse = await fetch(
+          const statusResponse = await adminFetch(
             `${API_BASE_URL}${
               backendCfg.statusEndpoint?.(runId) ||
               `/api/effort/train/${runId}`
@@ -1478,51 +1479,42 @@ function AdminModels() {
         </div>
       )}
 
-      <div className="admin-models-summary">
-        <div className="admin-models-summary-card">
-          <div className="admin-models-summary-icon total">
-            <BarChart3 size={20} />
+      <section className="admin-dashboard pw-admin-summary" aria-label="Summary">
+        <div className="admin-stat-grid">
+          <div className="admin-stat-card admin-anim-card accent-indigo" style={{ "--delay": "0ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><BarChart3 size={19} /></div>
+              <span className="admin-stat-label">TOTAL MODELS</span>
+            </div>
+            <div className="admin-stat-value">{models.length}</div>
+            <div className="admin-stat-footer">Currently registered</div>
           </div>
-          <div>
-            <span>Total Models</span>
-            <strong>{models.length}</strong>
-            <small>Currently registered</small>
+          <div className="admin-stat-card admin-anim-card accent-teal" style={{ "--delay": "45ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><CheckCircle2 size={19} /></div>
+              <span className="admin-stat-label">HEALTHY MODELS</span>
+            </div>
+            <div className="admin-stat-value">{healthyModels}</div>
+            <div className="admin-stat-footer">Operating normally</div>
           </div>
-        </div>
-
-        <div className="admin-models-summary-card">
-          <div className="admin-models-summary-icon healthy">
-            <CheckCircle2 size={20} />
+          <div className="admin-stat-card admin-anim-card accent-amber" style={{ "--delay": "90ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><Activity size={19} /></div>
+              <span className="admin-stat-label">UNDER MONITORING</span>
+            </div>
+            <div className="admin-stat-value">{monitoringModels}</div>
+            <div className="admin-stat-footer">Awaiting training / runs</div>
           </div>
-          <div>
-            <span>Healthy Models</span>
-            <strong>{healthyModels}</strong>
-            <small>Operating normally</small>
-          </div>
-        </div>
-
-        <div className="admin-models-summary-card">
-          <div className="admin-models-summary-icon monitoring">
-            <Activity size={20} />
-          </div>
-          <div>
-            <span>Under Monitoring</span>
-            <strong>{monitoringModels}</strong>
-            <small>Awaiting training / runs</small>
-          </div>
-        </div>
-
-        <div className="admin-models-summary-card">
-          <div className="admin-models-summary-icon review">
-            <AlertTriangle size={20} />
-          </div>
-          <div>
-            <span>Needs Review</span>
-            <strong>{reviewModels}</strong>
-            <small>Attention required</small>
+          <div className="admin-stat-card admin-anim-card accent-rose" style={{ "--delay": "135ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><AlertTriangle size={19} /></div>
+              <span className="admin-stat-label">NEEDS REVIEW</span>
+            </div>
+            <div className="admin-stat-value">{reviewModels}</div>
+            <div className="admin-stat-footer">Attention required</div>
           </div>
         </div>
-      </div>
+      </section>
 
       <section className="admin-models-health">
         <div className="admin-models-section-heading">

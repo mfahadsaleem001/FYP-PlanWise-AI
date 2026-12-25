@@ -2,6 +2,8 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
+  useLayoutEffect,
   useState,
 } from "react";
 
@@ -482,6 +484,8 @@ function AdminProjectRequests() {
   /* CHAT STATE */
 
   const [chatMessage, setChatMessage] = useState("");
+  const chatBody = useRef(null);
+  const conversation = useRef(0);
   const [messages, setMessages] = useState([]);
   const [messagesLoading, setMessagesLoading] = useState(false);
   const [messagesError, setMessagesError] = useState("");
@@ -640,6 +644,8 @@ function AdminProjectRequests() {
   ======================================================= */
 
   const openModal = (type, request) => {
+    conversation.current += 1;
+    setSendingMessage(false);
     setSelectedRequest(request);
     setModalType(type);
     setActionError("");
@@ -653,6 +659,7 @@ function AdminProjectRequests() {
   };
 
   const closeModal = () => {
+    conversation.current += 1;
     setSelectedRequest(null);
     setModalType(null);
     setChatMessage("");
@@ -667,6 +674,7 @@ function AdminProjectRequests() {
   ======================================================= */
 
   const loadMessages = useCallback(async (requestId) => {
+    const version = conversation.current;
     if (requestId == null) return;
 
     setMessagesLoading(true);
@@ -701,13 +709,15 @@ function AdminProjectRequests() {
         }
       );
 
+      if (version !== conversation.current) return;
       setMessages(orderedMessages);
     } catch (error) {
+      if (version !== conversation.current) return;
       setMessagesError(
         getApiError(error, "Could not load conversation messages.")
       );
     } finally {
-      setMessagesLoading(false);
+      if (version === conversation.current) setMessagesLoading(false);
     }
   }, []);
 
@@ -719,11 +729,17 @@ function AdminProjectRequests() {
     loadMessages(selectedRequest.id);
   }, [modalType, selectedRequest?.id, loadMessages]);
 
+  useLayoutEffect(() => {
+    const body = chatBody.current;
+    if (body && messages.length) body.scrollTop = body.scrollHeight;
+  }, [messages, modalType]);
+
   /* =======================================================
      SEND MESSAGE
   ======================================================= */
 
   const sendMessage = async () => {
+    const version = conversation.current;
     const text = chatMessage.trim();
 
     if (
@@ -742,15 +758,17 @@ function AdminProjectRequests() {
 
     try {
       await sendProjectMessage(requestId, text);
+      if (version !== conversation.current) return;
       setChatMessage("");
 
       await loadMessages(requestId);
     } catch (error) {
+      if (version !== conversation.current) return;
       setMessagesError(
         getApiError(error, "Could not send your message.")
       );
     } finally {
-      setSendingMessage(false);
+      if (version === conversation.current) setSendingMessage(false);
     }
   };
 
@@ -976,48 +994,39 @@ function AdminProjectRequests() {
 
       {/* SUMMARY CARDS */}
 
-      <section className="project-request-summary">
-        <div className="request-summary-card">
-          <div className="request-summary-icon">
-            <FolderKanban size={18} />
+      <section className="admin-dashboard pw-admin-summary" aria-label="Summary">
+        <div className="admin-stat-grid">
+          <div className="admin-stat-card admin-anim-card accent-indigo" style={{ "--delay": "0ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><FolderKanban size={19} /></div>
+              <span className="admin-stat-label">TOTAL REQUESTS</span>
+            </div>
+            <div className="admin-stat-value">{loading && !requests.length ? "—" : summary.total}</div>
+            <div className="admin-stat-footer">all submissions</div>
           </div>
-
-          <div>
-            <span>Total Requests</span>
-            <strong>{summary.total}</strong>
+          <div className="admin-stat-card admin-anim-card accent-amber" style={{ "--delay": "45ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><Clock3 size={19} /></div>
+              <span className="admin-stat-label">PENDING REVIEW</span>
+            </div>
+            <div className="admin-stat-value">{loading && !requests.length ? "—" : summary.pending}</div>
+            <div className="admin-stat-footer">awaiting a decision</div>
           </div>
-        </div>
-
-        <div className="request-summary-card">
-          <div className="request-summary-icon pending-icon">
-            <Clock3 size={18} />
+          <div className="admin-stat-card admin-anim-card accent-teal" style={{ "--delay": "90ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><CheckCircle2 size={19} /></div>
+              <span className="admin-stat-label">ACCEPTED</span>
+            </div>
+            <div className="admin-stat-value">{loading && !requests.length ? "—" : summary.accepted}</div>
+            <div className="admin-stat-footer">approved requests</div>
           </div>
-
-          <div>
-            <span>Pending Review</span>
-            <strong>{summary.pending}</strong>
-          </div>
-        </div>
-
-        <div className="request-summary-card">
-          <div className="request-summary-icon success-icon">
-            <CheckCircle2 size={18} />
-          </div>
-
-          <div>
-            <span>Accepted</span>
-            <strong>{summary.accepted}</strong>
-          </div>
-        </div>
-
-        <div className="request-summary-card">
-          <div className="request-summary-icon danger-icon">
-            <XCircle size={18} />
-          </div>
-
-          <div>
-            <span>Rejected</span>
-            <strong>{summary.rejected}</strong>
+          <div className="admin-stat-card admin-anim-card accent-rose" style={{ "--delay": "135ms" }}>
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><XCircle size={19} /></div>
+              <span className="admin-stat-label">REJECTED</span>
+            </div>
+            <div className="admin-stat-value">{loading && !requests.length ? "—" : summary.rejected}</div>
+            <div className="admin-stat-footer">declined requests</div>
           </div>
         </div>
       </section>
@@ -1542,6 +1551,7 @@ function AdminProjectRequests() {
             </div>
 
             <div className="project-request-modal-footer">
+              <button type="button" className="request-modal-secondary-btn" onClick={closeModal}>Close</button>
               <button
                 type="button"
                 className="request-modal-secondary-btn"
@@ -1655,7 +1665,7 @@ function AdminProjectRequests() {
               </div>
             </div>
 
-            <div className="request-chat-body" aria-live="polite">
+            <div className="request-chat-body" ref={chatBody} role="log" aria-label="Conversation" tabIndex={0} aria-live="polite">
               {messagesLoading && messages.length === 0 ? (
                 <div className="chat-empty">
                   <RefreshCw
@@ -1664,7 +1674,7 @@ function AdminProjectRequests() {
                   />
 
                   <strong>Loading conversation...</strong>
-                  <span>Fetching messages from the backend.</span>
+                  <span>Loading conversation…</span>
                 </div>
               ) : messagesError && messages.length === 0 ? (
                 <div className="chat-empty">
@@ -1743,7 +1753,7 @@ function AdminProjectRequests() {
                             {displaySenderName}
                           </span>
 
-                          <p>{messageText}</p>
+                          <p dir="auto">{messageText}</p>
 
                           {createdAt && (
                             <time dateTime={String(createdAt)}>
@@ -1780,6 +1790,7 @@ function AdminProjectRequests() {
                 sendMessage();
               }}
             >
+              <button type="button" className="pw-chat-close" onClick={closeModal}>Close</button>
               <textarea
                 value={chatMessage}
                 onChange={(event) =>
@@ -1808,7 +1819,7 @@ function AdminProjectRequests() {
                     className="request-refresh-spinning"
                   />
                 ) : (
-                  <Send size={16} />
+                  <><Send size={16} /><span>Send</span></>
                 )}
               </button>
             </form>
