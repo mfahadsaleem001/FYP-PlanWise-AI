@@ -43,20 +43,10 @@ function EmployeeSettings() {
   const [saveMessage, setSaveMessage] = useState("");
 
   useEffect(() => {
-    if (theme === "system") {
-      const prefersDark = window.matchMedia(
-        "(prefers-color-scheme: dark)"
-      ).matches;
-
-      document.documentElement.setAttribute(
-        "data-theme",
-        prefersDark ? "dark" : "light"
-      );
-
-      localStorage.setItem("planwise-theme", "system");
-
-      return;
-    }
+    if (savedTheme === "system") {
+    document.documentElement.setAttribute("data-theme", "light");
+    return;
+  }
 
     document.documentElement.setAttribute(
       "data-theme",

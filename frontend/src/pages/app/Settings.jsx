@@ -44,11 +44,9 @@ function applyThemeToDocument(selectedTheme) {
   if (typeof document === "undefined") return;
   const root = document.documentElement;
 
-  if (selectedTheme === "system") {
-    const prefersDark =
-      window.matchMedia &&
-      window.matchMedia("(prefers-color-scheme: dark)").matches;
-    root.setAttribute("data-theme", prefersDark ? "dark" : "light");
+  if (savedTheme === "system") {
+    document.documentElement.setAttribute("data-theme", "light");
+    return;
   } else {
     root.setAttribute("data-theme", selectedTheme);
   }

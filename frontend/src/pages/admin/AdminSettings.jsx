@@ -1,5 +1,5 @@
 import { adminFetch } from "../../services/adminSession";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   AlertCircle,
@@ -8,6 +8,7 @@ import {
   BrainCircuit,
   Calculator,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   FileText,
   FolderKanban,
@@ -96,6 +97,20 @@ const RESOURCE_ROLES = [
   "Project Manager",
 ];
 
+const getStoredThemePreference = () => {
+  const saved =
+    localStorage.getItem("planwise-admin-theme") ||
+    localStorage.getItem("planwise-theme");
+  return saved === "light" || saved === "dark" || saved === "system"
+    ? saved
+    : "light";
+};
+
+const applyThemeToDocument = (selectedTheme) => {
+  const resolved = selectedTheme === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", resolved);
+};
+
 const getAuthHeaders = () => {
   const token =
     localStorage.getItem("planwise_access_token") ||
@@ -119,20 +134,6 @@ const parseErrorMessage = async (response) => {
     // Ignore non-JSON error responses
   }
   return `Request failed (HTTP ${response.status}).`;
-};
-
-const applyThemeToDocument = (selectedTheme) => {
-  if (selectedTheme === "system") {
-    const prefersDark = window.matchMedia(
-      "(prefers-color-scheme: dark)"
-    ).matches;
-    document.documentElement.setAttribute(
-      "data-theme",
-      prefersDark ? "dark" : "light"
-    );
-    return;
-  }
-  document.documentElement.setAttribute("data-theme", selectedTheme);
 };
 
 const normalizeSettingsPayload = (payload) => {
@@ -170,9 +171,13 @@ const normalizeSettingsPayload = (payload) => {
     .map((item) => String(item || "").trim())
     .filter(Boolean);
 
-  const normalizedTheme = ["light", "dark", "system"].includes(payload?.theme)
-    ? payload.theme
-    : localStorage.getItem("planwise-admin-theme") || "light";
+  const savedTheme = getStoredThemePreference();
+  const normalizedTheme =
+    savedTheme === "dark" || savedTheme === "light"
+      ? savedTheme
+      : ["light", "dark", "system"].includes(payload?.theme)
+      ? payload.theme
+      : "light";
 
   return {
     settings: merged,
@@ -182,9 +187,79 @@ const normalizeSettingsPayload = (payload) => {
   };
 };
 
+function AccordionSection({
+  id,
+  icon: Icon,
+  title,
+  subtitle,
+  badge,
+  isOpen,
+  onToggle,
+  children,
+}) {
+  return (
+    <article
+      id={id}
+      className={`settings-accordion ${isOpen ? "is-open" : ""}`}
+    >
+      <button
+        type="button"
+        className="settings-accordion-trigger"
+        aria-expanded={isOpen}
+        onClick={onToggle}
+      >
+        <span className="settings-accordion-leading">
+          <span className="settings-accordion-icon">
+            <Icon size={17} />
+          </span>
+          <span className="settings-accordion-headings">
+            <strong>{title}</strong>
+            <small>{subtitle}</small>
+          </span>
+        </span>
+
+        <span className="settings-accordion-trailing">
+          {badge ? <span className="settings-badge">{badge}</span> : null}
+          <ChevronDown size={17} className="settings-chevron" />
+        </span>
+      </button>
+
+      {isOpen && <div className="settings-accordion-body">{children}</div>}
+    </article>
+  );
+}
+
+function PreferenceRow({ title, description, checked, onChange }) {
+  return (
+    <label className="settings-pref-row">
+      <span className="settings-pref-text">
+        <strong>{title}</strong>
+        <small>{description}</small>
+      </span>
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+    </label>
+  );
+}
+
 function AdminSettings() {
-  const [theme, setTheme] = useState(() => {
-    return localStorage.getItem("planwise-admin-theme") || "light";
+  const [theme, setTheme] = useState(getStoredThemePreference);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [openSections, setOpenSections] = useState({
+    general: true,
+    appearance: true,
+    estimation: true,
+    ai: false,
+    notifications: false,
+    resources: false,
+    projects: false,
+    planning: false,
+    models: false,
+    reports: false,
+    security: true,
   });
 
   const [settings, setSettings] = useState(() => {
@@ -221,6 +296,7 @@ function AdminSettings() {
       localStorage.setItem("planwise-settings", JSON.stringify(nextSettings));
       localStorage.setItem("planwise-project-types", JSON.stringify(nextTypes));
       localStorage.setItem("planwise-admin-theme", nextTheme);
+      localStorage.setItem("planwise-theme", nextTheme);
       window.dispatchEvent(new Event("admin-settings-updated"));
     },
     []
@@ -240,21 +316,24 @@ function AdminSettings() {
         signal: controller.signal,
       });
 
-      if (!response.ok) {
-        return;
-      }
+      if (!response.ok) return;
 
       const payload = await response.json();
       const normalized = normalizeSettingsPayload(payload);
+      const savedTheme = getStoredThemePreference();
+      const effectiveTheme =
+        savedTheme === "dark" || savedTheme === "light"
+          ? savedTheme
+          : normalized.theme;
 
       setSettings(normalized.settings);
       setProjectTypes(normalized.projectTypes);
-      setTheme(normalized.theme);
-      applyThemeToDocument(normalized.theme);
+      setTheme(effectiveTheme);
+      applyThemeToDocument(effectiveTheme);
       cacheLocalSnapshot(
         normalized.settings,
         normalized.projectTypes,
-        normalized.theme
+        effectiveTheme
       );
       setHasChanges(false);
       setNotice(null);
@@ -268,21 +347,36 @@ function AdminSettings() {
   }, [cacheLocalSnapshot]);
 
   useEffect(() => {
-    applyThemeToDocument(theme);
     fetchSettings();
+    return () => abortControllerRef.current?.abort();
+  }, [fetchSettings]);
 
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, [fetchSettings, theme]);
+  useEffect(() => {
+    applyThemeToDocument(theme);
+  }, [theme]);
+
+  const toggleSection = (key) => {
+    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const setAllSections = (value) => {
+    setOpenSections({
+      general: value,
+      appearance: value,
+      estimation: value,
+      ai: value,
+      notifications: value,
+      resources: value,
+      projects: value,
+      planning: value,
+      models: value,
+      reports: value,
+      security: value,
+    });
+  };
 
   const updateSetting = (key, value) => {
-    setSettings((previous) => ({
-      ...previous,
-      [key]: value,
-    }));
+    setSettings((previous) => ({ ...previous, [key]: value }));
     setHasChanges(true);
     setNotice(null);
   };
@@ -291,27 +385,24 @@ function AdminSettings() {
     setTheme(selectedTheme);
     applyThemeToDocument(selectedTheme);
     localStorage.setItem("planwise-admin-theme", selectedTheme);
+    localStorage.setItem("planwise-theme", selectedTheme);
     setHasChanges(true);
     setNotice(null);
   };
 
   const handleAddProjectType = (event) => {
     event.preventDefault();
-
     const cleanedType = newProjectType.trim();
     if (!cleanedType) {
       setNotice({ type: "error", text: "Please enter a project type." });
       return;
     }
 
-    const alreadyExists = projectTypes.some(
+    const exists = projectTypes.some(
       (type) => type.toLowerCase() === cleanedType.toLowerCase()
     );
-    if (alreadyExists) {
-      setNotice({
-        type: "error",
-        text: "This project type already exists.",
-      });
+    if (exists) {
+      setNotice({ type: "error", text: "This project type already exists." });
       return;
     }
 
@@ -342,34 +433,21 @@ function AdminSettings() {
     try {
       const response = await adminFetch(`${API_BASE_URL}${SETTINGS_ENDPOINT}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...getAuthHeaders(),
-        },
-        body: JSON.stringify({
-          theme,
-          projectTypes,
-          settings,
-        }),
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify({ theme, projectTypes, settings }),
       });
 
       if (response.status === 404) {
         cacheLocalSnapshot(settings, projectTypes, theme);
         setHasChanges(false);
-        setNotice({
-          type: "success",
-          text: "Settings saved successfully.",
-        });
+        setNotice({ type: "success", text: "Settings saved successfully." });
         return;
       }
 
-      if (!response.ok) {
-        throw new Error(await parseErrorMessage(response));
-      }
+      if (!response.ok) throw new Error(await parseErrorMessage(response));
 
       const payload = await response.json();
       const normalized = normalizeSettingsPayload(payload);
-
       setSettings(normalized.settings);
       setProjectTypes(normalized.projectTypes);
       setTheme(normalized.theme);
@@ -379,12 +457,8 @@ function AdminSettings() {
         normalized.projectTypes,
         normalized.theme
       );
-
       setHasChanges(false);
-      setNotice({
-        type: "success",
-        text: "Settings saved successfully.",
-      });
+      setNotice({ type: "success", text: "Settings saved successfully." });
     } catch (error) {
       setNotice({
         type: "error",
@@ -396,19 +470,14 @@ function AdminSettings() {
   };
 
   const handleResetSettings = async () => {
-    const confirmed = window.confirm(
-      "Reset all PlanWise settings to their default values?"
-    );
-    if (!confirmed) return;
+    if (!window.confirm("Reset all PlanWise settings to their default values?"))
+      return;
 
     setIsResetting(true);
     try {
       const response = await adminFetch(
         `${API_BASE_URL}${SETTINGS_ENDPOINT}/reset`,
-        {
-          method: "POST",
-          headers: { ...getAuthHeaders() },
-        }
+        { method: "POST", headers: { ...getAuthHeaders() } }
       );
 
       if (response.status === 404) {
@@ -417,25 +486,20 @@ function AdminSettings() {
         setTheme("light");
         applyThemeToDocument("light");
         localStorage.setItem("planwise-admin-theme", "light");
+        localStorage.setItem("planwise-theme", "light");
         localStorage.removeItem("planwise-settings");
-        window.dispatchEvent(new Event("admin-settings-updated"));
         localStorage.removeItem("planwise-project-types");
+        window.dispatchEvent(new Event("admin-settings-updated"));
         setNewProjectType("");
         setHasChanges(false);
-        setNotice({
-          type: "success",
-          text: "Settings have been reset.",
-        });
+        setNotice({ type: "success", text: "Settings have been reset." });
         return;
       }
 
-      if (!response.ok) {
-        throw new Error(await parseErrorMessage(response));
-      }
+      if (!response.ok) throw new Error(await parseErrorMessage(response));
 
       const payload = await response.json();
       const normalized = normalizeSettingsPayload(payload);
-
       setSettings(normalized.settings);
       setProjectTypes(normalized.projectTypes);
       setTheme(normalized.theme);
@@ -445,13 +509,9 @@ function AdminSettings() {
         normalized.projectTypes,
         normalized.theme
       );
-
       setNewProjectType("");
       setHasChanges(false);
-      setNotice({
-        type: "success",
-        text: "Settings have been reset.",
-      });
+      setNotice({ type: "success", text: "Settings have been reset." });
     } catch (error) {
       setNotice({
         type: "error",
@@ -462,649 +522,437 @@ function AdminSettings() {
     }
   };
 
-  const currentThemeLabel =
-    theme === "dark"
-      ? "Dark Mode"
-      : theme === "system"
-      ? "System Default"
-      : "Light Mode";
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const matchesQuery = useCallback(
+    (...keywords) => {
+      if (!normalizedQuery) return true;
+      return keywords.join(" ").toLowerCase().includes(normalizedQuery);
+    },
+    [normalizedQuery]
+  );
+
+  const currentThemeLabel = useMemo(() => {
+    if (theme === "dark") return "Dark Mode";
+    if (theme === "system") return "System Default (Light)";
+    return "Light Mode";
+  }, [theme]);
+
+  const isSectionOpen = (key) => (normalizedQuery ? true : Boolean(openSections[key]));
 
   return (
-    <section className="admin-settings">
-      {/* ======================================================
-          PAGE HEADER
-          ====================================================== */}
-
-      <div className="admin-page-header">
-        <div className="admin-page-header-content">
-          <span className="admin-page-eyebrow">SYSTEM</span>
+    <section className="admin-settings settings-accordion-page">
+      <div className="settings-topbar">
+        <div>
+          <span className="settings-eyebrow">SYSTEM PREFERENCES</span>
           <h1>Settings</h1>
           <p>
-            Configure PlanWise estimation, AI analysis, project planning,
-            notifications, security, reports, and workspace preferences.
+            Expand any section to tune workspace behavior, appearance, AI
+            modules, estimation units, alerts, and security.
           </p>
         </div>
 
-        <div className="admin-settings-header-actions">
+        <div className="settings-topbar-controls">
+          <input
+            type="search"
+            className="settings-search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder="Filter settings..."
+            aria-label="Filter settings"
+          />
+          <button
+            type="button"
+            className="settings-mini-btn"
+            onClick={() => setAllSections(true)}
+          >
+            Expand all
+          </button>
+          <button
+            type="button"
+            className="settings-mini-btn"
+            onClick={() => setAllSections(false)}
+          >
+            Collapse all
+          </button>
           <button
             type="button"
             className="admin-settings-refresh"
             onClick={fetchSettings}
             disabled={isLoading || isSaving || isResetting}
           >
-            <RefreshCw
-              size={16}
-              className={isLoading ? "admin-spin" : undefined}
-            />
+            <RefreshCw size={15} className={isLoading ? "admin-spin" : ""} />
             <span>{isLoading ? "Syncing..." : "Refresh"}</span>
           </button>
         </div>
       </div>
 
-      <div className="admin-settings-content">
-        {/* ====================================================
-            GENERAL SETTINGS
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="general">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <Settings size={18} />
-            </div>
-
-            <div>
-              <h2>General Settings</h2>
-              <p>
-                Basic configuration for the PlanWise workspace and project
-                planning environment.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-settings-form-grid">
-            <div className="admin-settings-field">
-              <label htmlFor="setting-system-name">System Name</label>
-              <input
-                id="setting-system-name"
-                type="text"
-                value={settings.systemName}
-                onChange={(event) =>
-                  updateSetting("systemName", event.target.value)
-                }
-              />
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-environment">Environment</label>
-              <select
-                id="setting-environment"
-                value={settings.environment}
-                onChange={(event) =>
-                  updateSetting("environment", event.target.value)
-                }
-              >
-                <option value="production">Production</option>
-                <option value="staging">Staging</option>
-                <option value="development">Development</option>
-              </select>
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-default-status">
-                Default Project Status
-              </label>
-              <select
-                id="setting-default-status"
-                value={settings.defaultProjectStatus}
-                onChange={(event) =>
-                  updateSetting("defaultProjectStatus", event.target.value)
-                }
-              >
-                <option value="planning">Planning</option>
-                <option value="in-progress">In Progress</option>
-                <option value="completed">Completed</option>
-              </select>
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-currency">Default Currency</label>
-              <select
-                id="setting-currency"
-                value={settings.currency}
-                onChange={(event) =>
-                  updateSetting("currency", event.target.value)
-                }
-              >
-                <option value="USD">USD — US Dollar</option>
-                <option value="PKR">PKR — Pakistani Rupee</option>
-                <option value="EUR">EUR — Euro</option>
-                <option value="GBP">GBP — British Pound</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* ====================================================
-            APPEARANCE
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="appearance">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              {theme === "dark" ? <Moon size={18} /> : <Sun size={18} />}
-            </div>
-
-            <div>
-              <h2>Appearance</h2>
-              <p>
-                Choose how the PlanWise workspace should appear across the
-                application.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-theme-options">
-            <button
-              type="button"
-              className={`admin-theme-option ${
-                theme === "light" ? "active" : ""
-              }`}
-              onClick={() => handleThemeChange("light")}
-            >
-              <div className="admin-theme-option-icon">
-                <Sun size={18} />
+      <div className="settings-accordion-stack">
+        {matchesQuery("general", "system name", "environment", "currency", "status") && (
+          <AccordionSection
+            id="general"
+            icon={Settings}
+            title="General Settings"
+            subtitle="Workspace name, deployment environment, default status, and currency"
+            badge={settings.environment}
+            isOpen={isSectionOpen("general")}
+            onToggle={() => toggleSection("general")}
+          >
+            <div className="settings-two-col">
+              <div className="settings-field">
+                <label htmlFor="setting-system-name">System Name</label>
+                <input
+                  id="setting-system-name"
+                  type="text"
+                  value={settings.systemName}
+                  onChange={(event) =>
+                    updateSetting("systemName", event.target.value)
+                  }
+                />
               </div>
 
-              <div className="admin-theme-option-content">
-                <strong>Light Mode</strong>
-                <span>Use the standard PlanWise light interface.</span>
+              <div className="settings-field">
+                <label htmlFor="setting-environment">Environment</label>
+                <select
+                  id="setting-environment"
+                  value={settings.environment}
+                  onChange={(event) =>
+                    updateSetting("environment", event.target.value)
+                  }
+                >
+                  <option value="production">Production</option>
+                  <option value="staging">Staging</option>
+                  <option value="development">Development</option>
+                </select>
               </div>
 
-              <div className="admin-theme-radio">
-                {theme === "light" && <span />}
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className={`admin-theme-option ${
-                theme === "dark" ? "active" : ""
-              }`}
-              onClick={() => handleThemeChange("dark")}
-            >
-              <div className="admin-theme-option-icon">
-                <Moon size={18} />
-              </div>
-
-              <div className="admin-theme-option-content">
-                <strong>Dark Mode</strong>
-                <span>Use the dark interface across PlanWise.</span>
+              <div className="settings-field">
+                <label htmlFor="setting-default-status">
+                  Default Project Status
+                </label>
+                <select
+                  id="setting-default-status"
+                  value={settings.defaultProjectStatus}
+                  onChange={(event) =>
+                    updateSetting("defaultProjectStatus", event.target.value)
+                  }
+                >
+                  <option value="planning">Planning</option>
+                  <option value="in-progress">In Progress</option>
+                  <option value="completed">Completed</option>
+                </select>
               </div>
 
-              <div className="admin-theme-radio">
-                {theme === "dark" && <span />}
+              <div className="settings-field">
+                <label htmlFor="setting-currency">Default Currency</label>
+                <select
+                  id="setting-currency"
+                  value={settings.currency}
+                  onChange={(event) =>
+                    updateSetting("currency", event.target.value)
+                  }
+                >
+                  <option value="USD">USD — US Dollar</option>
+                  <option value="PKR">PKR — Pakistani Rupee</option>
+                  <option value="EUR">EUR — Euro</option>
+                  <option value="GBP">GBP — British Pound</option>
+                </select>
               </div>
-            </button>
+            </div>
+          </AccordionSection>
+        )}
 
-            <button
-              type="button"
-              className={`admin-theme-option ${
-                theme === "system" ? "active" : ""
-              }`}
-              onClick={() => handleThemeChange("system")}
-            >
-              <div className="admin-theme-option-icon">
-                <Monitor size={18} />
+        {matchesQuery("appearance", "theme", "dark mode", "light mode", "system") && (
+          <AccordionSection
+            id="appearance"
+            icon={theme === "dark" ? Moon : Sun}
+            title="Appearance"
+            subtitle="Switch interface theme; system default remains light"
+            badge={currentThemeLabel}
+            isOpen={isSectionOpen("appearance")}
+            onToggle={() => toggleSection("appearance")}
+          >
+            <div className="settings-theme-bar">
+              {[
+                {
+                  id: "light",
+                  label: "Light Mode",
+                  hint: "Standard light workspace",
+                  Icon: Sun,
+                },
+                {
+                  id: "dark",
+                  label: "Dark Mode",
+                  hint: "Dark workspace across PlanWise",
+                  Icon: Moon,
+                },
+                {
+                  id: "system",
+                  label: "System Default",
+                  hint: "Defaults to light mode",
+                  Icon: Monitor,
+                },
+              ].map(({ id, label, hint, Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={`settings-theme-choice ${
+                    theme === id ? "is-selected" : ""
+                  }`}
+                  onClick={() => handleThemeChange(id)}
+                >
+                  <Icon size={17} />
+                  <span>
+                    <strong>{label}</strong>
+                    <small>{hint}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </AccordionSection>
+        )}
+
+        {matchesQuery("estimation", "effort", "duration", "confidence", "uncertainty") && (
+          <AccordionSection
+            id="estimation"
+            icon={Calculator}
+            title="Estimation Configuration"
+            subtitle="Units, confidence indicators, and estimated ranges"
+            isOpen={isSectionOpen("estimation")}
+            onToggle={() => toggleSection("estimation")}
+          >
+            <div className="settings-two-col">
+              <div className="settings-field">
+                <label htmlFor="setting-effort-unit">Effort Unit</label>
+                <select
+                  id="setting-effort-unit"
+                  value={settings.effortUnit}
+                  onChange={(event) =>
+                    updateSetting("effortUnit", event.target.value)
+                  }
+                >
+                  <option value="hours">Hours</option>
+                  <option value="days">Person-Days</option>
+                  <option value="weeks">Person-Weeks</option>
+                </select>
               </div>
 
-              <div className="admin-theme-option-content">
-                <strong>System Default</strong>
-                <span>
-                  Follow the appearance preference of your device.
-                </span>
+              <div className="settings-field">
+                <label htmlFor="setting-duration-unit">Duration Unit</label>
+                <select
+                  id="setting-duration-unit"
+                  value={settings.durationUnit}
+                  onChange={(event) =>
+                    updateSetting("durationUnit", event.target.value)
+                  }
+                >
+                  <option value="days">Days</option>
+                  <option value="weeks">Weeks</option>
+                  <option value="months">Months</option>
+                </select>
               </div>
 
-              <div className="admin-theme-radio">
-                {theme === "system" && <span />}
+              <div className="settings-field">
+                <label htmlFor="setting-confidence">Confidence Display</label>
+                <select
+                  id="setting-confidence"
+                  value={settings.confidenceDisplay}
+                  onChange={(event) =>
+                    updateSetting("confidenceDisplay", event.target.value)
+                  }
+                >
+                  <option value="enabled">Show Confidence</option>
+                  <option value="disabled">Hide Confidence</option>
+                </select>
               </div>
-            </button>
-          </div>
 
-          <div className="admin-theme-status">
-            <div className="admin-theme-status-icon">
-              {theme === "dark" ? <Moon size={15} /> : <Sun size={15} />}
-            </div>
-
-            <p>
-              Current theme: <strong>{currentThemeLabel}</strong>. This
-              preference is applied across PlanWise.
-            </p>
-          </div>
-        </div>
-
-        {/* ====================================================
-            ESTIMATION CONFIGURATION
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="estimation">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <Calculator size={18} />
-            </div>
-
-            <div>
-              <h2>Estimation Configuration</h2>
-              <p>
-                Configure how PlanWise presents project estimation results and
-                uncertainty information.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-settings-form-grid">
-            <div className="admin-settings-field">
-              <label htmlFor="setting-effort-unit">Effort Unit</label>
-              <select
-                id="setting-effort-unit"
-                value={settings.effortUnit}
-                onChange={(event) =>
-                  updateSetting("effortUnit", event.target.value)
-                }
-              >
-                <option value="hours">Hours</option>
-                <option value="days">Person-Days</option>
-                <option value="weeks">Person-Weeks</option>
-              </select>
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-duration-unit">Duration Unit</label>
-              <select
-                id="setting-duration-unit"
-                value={settings.durationUnit}
-                onChange={(event) =>
-                  updateSetting("durationUnit", event.target.value)
-                }
-              >
-                <option value="days">Days</option>
-                <option value="weeks">Weeks</option>
-                <option value="months">Months</option>
-              </select>
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-confidence">Confidence Display</label>
-              <select
-                id="setting-confidence"
-                value={settings.confidenceDisplay}
-                onChange={(event) =>
-                  updateSetting("confidenceDisplay", event.target.value)
-                }
-              >
-                <option value="enabled">Show Confidence</option>
-                <option value="disabled">Hide Confidence</option>
-              </select>
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-uncertainty">Uncertainty Range</label>
-              <select
-                id="setting-uncertainty"
-                value={settings.uncertaintyRange}
-                onChange={(event) =>
-                  updateSetting("uncertaintyRange", event.target.value)
-                }
-              >
-                <option value="enabled">Show Estimated Range</option>
-                <option value="disabled">Show Point Estimate Only</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="admin-settings-info-box">
-            <Calculator size={17} />
-            <p>
-              PlanWise uses the trained machine learning pipeline to generate
-              cost, effort, duration, team size, and complexity estimates.
-              Confidence and uncertainty can be presented alongside predictions
-              when supported by the trained model.
-            </p>
-          </div>
-        </div>
-
-        {/* ====================================================
-            AI & ANALYSIS
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="ai-analysis">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <Sparkles size={18} />
-            </div>
-
-            <div>
-              <h2>AI & Analysis Configuration</h2>
-              <p>
-                Configure AI-assisted requirement analysis, risk assessment, and
-                planning recommendations.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-settings-options">
-            <label className="admin-settings-option">
-              <div>
-                <strong>Requirement analysis</strong>
-                <span>
-                  Analyze project descriptions and identify requirements and
-                  potential features.
-                </span>
+              <div className="settings-field">
+                <label htmlFor="setting-uncertainty">Uncertainty Range</label>
+                <select
+                  id="setting-uncertainty"
+                  value={settings.uncertaintyRange}
+                  onChange={(event) =>
+                    updateSetting("uncertaintyRange", event.target.value)
+                  }
+                >
+                  <option value="enabled">Show Estimated Range</option>
+                  <option value="disabled">Show Point Estimate Only</option>
+                </select>
               </div>
-              <input
-                type="checkbox"
+            </div>
+          </AccordionSection>
+        )}
+
+        {matchesQuery("ai", "analysis", "requirements", "risk", "explanation") && (
+          <AccordionSection
+            id="ai-analysis"
+            icon={Sparkles}
+            title="AI & Analysis Configuration"
+            subtitle="Requirement extraction, risk scoring, planning advice, and explanations"
+            isOpen={isSectionOpen("ai")}
+            onToggle={() => toggleSection("ai")}
+          >
+            <div className="settings-pref-list">
+              <PreferenceRow
+                title="Requirement analysis"
+                description="Analyze project descriptions and identify requirements and features."
                 checked={settings.requirementAnalysis}
-                onChange={(event) =>
-                  updateSetting("requirementAnalysis", event.target.checked)
-                }
+                onChange={(v) => updateSetting("requirementAnalysis", v)}
               />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Risk analysis</strong>
-                <span>
-                  Generate project risks with severity levels and mitigation
-                  recommendations.
-                </span>
-              </div>
-              <input
-                type="checkbox"
+              <PreferenceRow
+                title="Risk analysis"
+                description="Generate project risks with severity levels and mitigation steps."
                 checked={settings.riskAnalysis}
-                onChange={(event) =>
-                  updateSetting("riskAnalysis", event.target.checked)
-                }
+                onChange={(v) => updateSetting("riskAnalysis", v)}
               />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Planning recommendations</strong>
-                <span>
-                  Provide technology, team, milestone, and planning
-                  recommendations based on analysis.
-                </span>
-              </div>
-              <input
-                type="checkbox"
+              <PreferenceRow
+                title="Planning recommendations"
+                description="Provide technology, team, and milestone recommendations."
                 checked={settings.planningRecommendations}
-                onChange={(event) =>
-                  updateSetting("planningRecommendations", event.target.checked)
-                }
+                onChange={(v) => updateSetting("planningRecommendations", v)}
               />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>AI explanation</strong>
-                <span>
-                  Explain estimation results in a clear, project-focused format.
-                </span>
-              </div>
-              <input
-                type="checkbox"
+              <PreferenceRow
+                title="AI explanation"
+                description="Explain estimation outputs in clear project terms."
                 checked={settings.aiExplanation}
-                onChange={(event) =>
-                  updateSetting("aiExplanation", event.target.checked)
-                }
+                onChange={(v) => updateSetting("aiExplanation", v)}
               />
-            </label>
-          </div>
-
-          <div className="admin-settings-info-box">
-            <BrainCircuit size={17} />
-            <p>
-              AI assistance supports requirement understanding, explanations,
-              risks, and recommendations. It does not replace the trained
-              machine learning model used for project estimation.
-            </p>
-          </div>
-        </div>
-
-        {/* ====================================================
-            NOTIFICATIONS
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="notifications">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <Bell size={18} />
             </div>
+          </AccordionSection>
+        )}
 
-            <div>
-              <h2>Notification Preferences</h2>
-              <p>
-                Control which important PlanWise project and system events
-                generate notifications.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-settings-options">
-            <label className="admin-settings-option">
-              <div>
-                <strong>High-risk project alerts</strong>
-                <span>
-                  Notify when a project reaches a high or critical risk level.
-                </span>
-              </div>
-              <input
-                type="checkbox"
+        {matchesQuery("notifications", "alerts", "shortage", "conflict", "milestone", "drift") && (
+          <AccordionSection
+            id="notifications"
+            icon={Bell}
+            title="Notification Preferences"
+            subtitle="Control alerts for risk, capacity, milestones, budgets, and models"
+            isOpen={isSectionOpen("notifications")}
+            onToggle={() => toggleSection("notifications")}
+          >
+            <div className="settings-pref-list">
+              <PreferenceRow
+                title="High-risk project alerts"
+                description="Notify when a project reaches high or critical risk."
                 checked={settings.highRiskAlerts}
-                onChange={(event) =>
-                  updateSetting("highRiskAlerts", event.target.checked)
-                }
+                onChange={(v) => updateSetting("highRiskAlerts", v)}
               />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Resource shortage alerts</strong>
-                <span>
-                  Notify when required project resources are unavailable or
-                  insufficient.
-                </span>
-              </div>
-              <input
-                type="checkbox"
+              <PreferenceRow
+                title="Resource shortage alerts"
+                description="Notify when required skills or team capacity are missing."
                 checked={settings.resourceShortageAlerts}
-                onChange={(event) =>
-                  updateSetting("resourceShortageAlerts", event.target.checked)
-                }
+                onChange={(v) => updateSetting("resourceShortageAlerts", v)}
               />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Resource conflict alerts</strong>
-                <span>
-                  Notify when resource availability conflicts with planned
-                  project schedules.
-                </span>
-              </div>
-              <input
-                type="checkbox"
+              <PreferenceRow
+                title="Resource conflict alerts"
+                description="Notify when schedules overlap across assignments."
                 checked={settings.resourceConflictAlerts}
-                onChange={(event) =>
-                  updateSetting("resourceConflictAlerts", event.target.checked)
-                }
+                onChange={(v) => updateSetting("resourceConflictAlerts", v)}
               />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Milestone alerts</strong>
-                <span>
-                  Notify about upcoming, delayed, or completed project
-                  milestones.
-                </span>
-              </div>
-              <input
-                type="checkbox"
+              <PreferenceRow
+                title="Milestone alerts"
+                description="Notify about upcoming, delayed, or finished milestones."
                 checked={settings.milestoneAlerts}
-                onChange={(event) =>
-                  updateSetting("milestoneAlerts", event.target.checked)
-                }
+                onChange={(v) => updateSetting("milestoneAlerts", v)}
               />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Financial planning alerts</strong>
-                <span>
-                  Notify when estimated project costs exceed configured planning
-                  thresholds.
-                </span>
-              </div>
-              <input
-                type="checkbox"
+              <PreferenceRow
+                title="Financial planning alerts"
+                description="Notify when estimated costs cross configured limits."
                 checked={settings.financialPlanningAlerts}
-                onChange={(event) =>
-                  updateSetting("financialPlanningAlerts", event.target.checked)
-                }
+                onChange={(v) => updateSetting("financialPlanningAlerts", v)}
               />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Model monitoring alerts</strong>
-                <span>
-                  Notify about important model health, drift, or prediction
-                  performance issues.
-                </span>
-              </div>
-              <input
-                type="checkbox"
+              <PreferenceRow
+                title="Model monitoring alerts"
+                description="Notify about model health, drift, or latency warnings."
                 checked={settings.modelMonitoringAlerts}
-                onChange={(event) =>
-                  updateSetting("modelMonitoringAlerts", event.target.checked)
-                }
+                onChange={(v) => updateSetting("modelMonitoringAlerts", v)}
               />
-            </label>
-          </div>
-        </div>
-
-        {/* ====================================================
-            RESOURCE CONFIGURATION
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="resources">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <Users size={18} />
             </div>
+          </AccordionSection>
+        )}
 
-            <div>
-              <h2>Resource Configuration</h2>
-              <p>
-                Configure availability and workload defaults used by the project
-                resource planning system.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-settings-form-grid">
-            <div className="admin-settings-field">
-              <label htmlFor="setting-availability">Default Availability</label>
-              <select
-                id="setting-availability"
-                value={settings.defaultAvailability}
-                onChange={(event) =>
-                  updateSetting("defaultAvailability", event.target.value)
-                }
-              >
-                <option value="100">100%</option>
-                <option value="75">75%</option>
-                <option value="50">50%</option>
-                <option value="25">25%</option>
-                <option value="0">0%</option>
-              </select>
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-workload">
-                Default Workload Threshold
-              </label>
-              <select
-                id="setting-workload"
-                value={settings.workloadThreshold}
-                onChange={(event) =>
-                  updateSetting("workloadThreshold", event.target.value)
-                }
-              >
-                <option value="60">60%</option>
-                <option value="70">70%</option>
-                <option value="80">80%</option>
-                <option value="90">90%</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="admin-settings-role-list">
-            {RESOURCE_ROLES.map((role) => (
-              <div className="admin-settings-role" key={role}>
-                <span>{role}</span>
-                <strong>Active</strong>
+        {matchesQuery("resources", "roles", "availability", "workload") && (
+          <AccordionSection
+            id="resources"
+            icon={Users}
+            title="Resource Configuration"
+            subtitle="Default availability, workload thresholds, and active roles"
+            badge={`${RESOURCE_ROLES.length} roles`}
+            isOpen={isSectionOpen("resources")}
+            onToggle={() => toggleSection("resources")}
+          >
+            <div className="settings-two-col">
+              <div className="settings-field">
+                <label htmlFor="setting-availability">Default Availability</label>
+                <select
+                  id="setting-availability"
+                  value={settings.defaultAvailability}
+                  onChange={(event) =>
+                    updateSetting("defaultAvailability", event.target.value)
+                  }
+                >
+                  <option value="100">100%</option>
+                  <option value="75">75%</option>
+                  <option value="50">50%</option>
+                  <option value="25">25%</option>
+                  <option value="0">0%</option>
+                </select>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* ====================================================
-            PROJECT CONFIGURATION
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="projects">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <FolderKanban size={18} />
+              <div className="settings-field">
+                <label htmlFor="setting-workload">
+                  Default Workload Threshold
+                </label>
+                <select
+                  id="setting-workload"
+                  value={settings.workloadThreshold}
+                  onChange={(event) =>
+                    updateSetting("workloadThreshold", event.target.value)
+                  }
+                >
+                  <option value="60">60%</option>
+                  <option value="70">70%</option>
+                  <option value="80">80%</option>
+                  <option value="90">90%</option>
+                </select>
+              </div>
             </div>
 
-            <div>
-              <h2>Project Configuration</h2>
-              <p>
-                Manage the project types available when creating PlanWise
-                estimates.
-              </p>
+            <div className="settings-chip-wrap">
+              {RESOURCE_ROLES.map((role) => (
+                <span key={role} className="settings-role-chip">
+                  {role}
+                </span>
+              ))}
             </div>
-          </div>
+          </AccordionSection>
+        )}
 
-          <div className="admin-settings-project-types">
-            {projectTypes.map((type) => (
-              <div key={type}>
-                <span>{type}</span>
-
-                <div className="admin-project-type-actions">
-                  <strong>Active</strong>
-
+        {matchesQuery("projects", "types", "web", "mobile", "saas", "ml") && (
+          <AccordionSection
+            id="projects"
+            icon={FolderKanban}
+            title="Project Configuration"
+            subtitle="Add or remove project categories shown during estimation"
+            badge={`${projectTypes.length} types`}
+            isOpen={isSectionOpen("projects")}
+            onToggle={() => toggleSection("projects")}
+          >
+            <div className="settings-chip-wrap">
+              {projectTypes.map((type) => (
+                <span key={type} className="settings-type-chip">
+                  {type}
                   <button
                     type="button"
-                    className="admin-project-type-delete"
-                    title={`Remove ${type}`}
-                    aria-label={`Remove ${type}`}
                     onClick={() => handleRemoveProjectType(type)}
+                    aria-label={`Remove ${type}`}
                   >
-                    <Trash2 size={13} />
+                    <Trash2 size={12} />
                   </button>
-                </div>
-              </div>
-            ))}
-          </div>
+                </span>
+              ))}
+            </div>
 
-          <form
-            className="admin-project-type-add"
-            onSubmit={handleAddProjectType}
-          >
-            <div className="admin-project-type-input">
+            <form className="settings-inline-form" onSubmit={handleAddProjectType}>
               <input
                 type="text"
                 value={newProjectType}
@@ -1112,412 +960,274 @@ function AdminSettings() {
                 placeholder="Enter new project type"
                 maxLength={50}
               />
-            </div>
-
-            <button
-              type="submit"
-              className="admin-project-type-add-button"
-            >
-              <Plus size={15} />
-              <span>Add Project Type</span>
-            </button>
-          </form>
-
-          <div className="admin-settings-info-box">
-            <FolderKanban size={17} />
-            <p>
-              Project types are used during estimate creation and can help
-              PlanWise apply the appropriate analysis and estimation behavior.
-              Add custom types when your planning workflow requires them.
-            </p>
-          </div>
-        </div>
-
-        {/* ====================================================
-            MILESTONE & FINANCIAL PLANNING
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="planning">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <BarChart3 size={18} />
-            </div>
-
-            <div>
-              <h2>Milestone & Financial Planning</h2>
-              <p>
-                Configure defaults for milestone planning, financial estimates,
-                and project cost tracking.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-settings-form-grid">
-            <div className="admin-settings-field">
-              <label htmlFor="setting-milestone-planning">
-                Default Milestone Planning
-              </label>
-              <select
-                id="setting-milestone-planning"
-                value={settings.defaultMilestonePlanning}
-                onChange={(event) =>
-                  updateSetting("defaultMilestonePlanning", event.target.value)
-                }
-              >
-                <option value="enabled">Enabled</option>
-                <option value="disabled">Disabled</option>
-              </select>
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-cost-breakdown">Cost Breakdown</label>
-              <select
-                id="setting-cost-breakdown"
-                value={settings.costBreakdown}
-                onChange={(event) =>
-                  updateSetting("costBreakdown", event.target.value)
-                }
-              >
-                <option value="milestone">By Milestone</option>
-                <option value="phase">By Project Phase</option>
-              </select>
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-cost-variance">
-                Cost Variance Threshold
-              </label>
-              <select
-                id="setting-cost-variance"
-                value={settings.costVarianceThreshold}
-                onChange={(event) =>
-                  updateSetting("costVarianceThreshold", event.target.value)
-                }
-              >
-                <option value="5">5%</option>
-                <option value="10">10%</option>
-                <option value="15">15%</option>
-                <option value="20">20%</option>
-              </select>
-            </div>
-
-            <div className="admin-settings-field">
-              <label htmlFor="setting-financial-tracking">
-                Financial Tracking
-              </label>
-              <select
-                id="setting-financial-tracking"
-                value={settings.financialTracking}
-                onChange={(event) =>
-                  updateSetting("financialTracking", event.target.value)
-                }
-              >
-                <option value="enabled">Enabled</option>
-                <option value="disabled">Disabled</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="admin-settings-info-box">
-            <Wallet size={17} />
-            <p>
-              Financial planning can break estimated project costs across
-              milestones or phases and help identify cost variance during
-              project execution.
-            </p>
-          </div>
-        </div>
-
-        {/* ====================================================
-            MODEL CONFIGURATION
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="models">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <BrainCircuit size={18} />
-            </div>
-
-            <div>
-              <h2>Model Configuration</h2>
-              <p>
-                Review the active estimation model configuration and monitoring
-                behavior.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-model-config-grid">
-            <div className="admin-model-config-item">
-              <span>Active Model</span>
-              <strong>PlanWise Estimation Model</strong>
-            </div>
-
-            <div className="admin-model-config-item">
-              <span>Version</span>
-              <strong>v1.0.0</strong>
-            </div>
-
-            <div className="admin-model-config-item">
-              <span>Model Pipeline</span>
-              <strong>Regression Pipeline</strong>
-            </div>
-
-            <div className="admin-model-config-item">
-              <span>Monitoring</span>
-              <strong className="status-active">Enabled</strong>
-            </div>
-          </div>
-
-          <div className="admin-settings-info-box">
-            <BrainCircuit size={17} />
-            <p>
-              Model algorithm and training configuration should be finalized
-              after the historical project dataset is evaluated. This interface
-              represents the deployed model configuration and monitoring state.
-            </p>
-          </div>
-        </div>
-
-        {/* ====================================================
-            REPORTS
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="reports">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <FileText size={18} />
-            </div>
-
-            <div>
-              <h2>Reports & Documentation</h2>
-              <p>
-                Configure the default content included in generated PlanWise
-                project reports.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-settings-options">
-            <label className="admin-settings-option">
-              <div>
-                <strong>Estimation summary</strong>
-                <span>
-                  Include cost, effort, duration, team size, and complexity
-                  results.
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.reportEstimationSummary}
-                onChange={(event) =>
-                  updateSetting("reportEstimationSummary", event.target.checked)
-                }
-              />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Risk analysis</strong>
-                <span>
-                  Include identified risks, severity, and mitigation
-                  recommendations.
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.reportRiskAnalysis}
-                onChange={(event) =>
-                  updateSetting("reportRiskAnalysis", event.target.checked)
-                }
-              />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Resource planning</strong>
-                <span>
-                  Include required resources, availability gaps, and planning
-                  information.
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.reportResourcePlanning}
-                onChange={(event) =>
-                  updateSetting("reportResourcePlanning", event.target.checked)
-                }
-              />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>Milestone & financial plan</strong>
-                <span>
-                  Include milestone schedules and project financial breakdowns.
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.reportFinancialPlan}
-                onChange={(event) =>
-                  updateSetting("reportFinancialPlan", event.target.checked)
-                }
-              />
-            </label>
-
-            <label className="admin-settings-option">
-              <div>
-                <strong>AI recommendations</strong>
-                <span>
-                  Include AI-generated planning and project improvement
-                  recommendations.
-                </span>
-              </div>
-              <input
-                type="checkbox"
-                checked={settings.reportAIRecommendations}
-                onChange={(event) =>
-                  updateSetting("reportAIRecommendations", event.target.checked)
-                }
-              />
-            </label>
-          </div>
-        </div>
-
-        {/* ====================================================
-            SECURITY
-            ==================================================== */}
-
-        <div className="admin-settings-card" id="security">
-          <div className="admin-settings-card-header">
-            <div className="admin-settings-card-icon">
-              <ShieldCheck size={18} />
-            </div>
-
-            <div>
-              <h2>Security & Sessions</h2>
-              <p>
-                Configure application authentication and session security
-                behavior.
-              </p>
-            </div>
-          </div>
-
-          <div className="admin-settings-security-list">
-            <div className="admin-security-row">
-              <div className="admin-security-row-icon">
-                <Lock size={16} />
-              </div>
-
-              <div>
-                <strong>User authentication</strong>
-                <span>JWT-based authentication</span>
-              </div>
-
-              <strong className="security-status">Enabled</strong>
-            </div>
-
-            <div className="admin-security-row">
-              <div className="admin-security-row-icon">
-                <ShieldCheck size={16} />
-              </div>
-
-              <div>
-                <strong>Protected routes</strong>
-                <span>
-                  Authenticated access required for protected application
-                  resources
-                </span>
-              </div>
-
-              <strong className="security-status">Enabled</strong>
-            </div>
-
-            <div className="admin-security-row">
-              <div className="admin-security-row-icon">
-                <Clock3 size={16} />
-              </div>
-
-              <div>
-                <strong>Session timeout</strong>
-                <span>Automatically expire inactive sessions</span>
-              </div>
-
-              <select
-                className="admin-session-timeout-select"
-                value={settings.sessionTimeout}
-                onChange={(event) =>
-                  updateSetting("sessionTimeout", event.target.value)
-                }
-              >
-                <option value="30">30 minutes</option>
-                <option value="60">60 minutes</option>
-                <option value="120">2 hours</option>
-              </select>
-            </div>
-          </div>
-        </div>
-
-        {/* ====================================================
-            SAVE / ERROR STATUS
-            ==================================================== */}
-
-        {notice && (
-          <div
-            className={`admin-settings-save-message ${
-              notice.type === "error" ? "is-error" : "is-success"
-            }`}
-            role={notice.type === "error" ? "alert" : "status"}
-          >
-            {notice.type === "error" ? (
-              <AlertCircle size={15} />
-            ) : (
-              <CheckCircle2 size={15} />
-            )}
-            <span>{notice.text}</span>
-
-            <button
-              type="button"
-              onClick={() => setNotice(null)}
-              aria-label="Close message"
-            >
-              <X size={14} />
-            </button>
-          </div>
+              <button type="submit" className="admin-project-type-add-button">
+                <Plus size={15} />
+                <span>Add Type</span>
+              </button>
+            </form>
+          </AccordionSection>
         )}
 
-        {/* ====================================================
-            ACTIONS
-            ==================================================== */}
+        {matchesQuery("planning", "milestone", "cost", "variance", "financial") && (
+          <AccordionSection
+            id="planning"
+            icon={BarChart3}
+            title="Milestone & Financial Planning"
+            subtitle="Breakdown mode, cost variance tolerance, and tracking defaults"
+            isOpen={isSectionOpen("planning")}
+            onToggle={() => toggleSection("planning")}
+          >
+            <div className="settings-two-col">
+              <div className="settings-field">
+                <label htmlFor="setting-milestone-planning">
+                  Default Milestone Planning
+                </label>
+                <select
+                  id="setting-milestone-planning"
+                  value={settings.defaultMilestonePlanning}
+                  onChange={(event) =>
+                    updateSetting("defaultMilestonePlanning", event.target.value)
+                  }
+                >
+                  <option value="enabled">Enabled</option>
+                  <option value="disabled">Disabled</option>
+                </select>
+              </div>
 
-        <div className="admin-settings-actions">
+              <div className="settings-field">
+                <label htmlFor="setting-cost-breakdown">Cost Breakdown</label>
+                <select
+                  id="setting-cost-breakdown"
+                  value={settings.costBreakdown}
+                  onChange={(event) =>
+                    updateSetting("costBreakdown", event.target.value)
+                  }
+                >
+                  <option value="milestone">By Milestone</option>
+                  <option value="phase">By Project Phase</option>
+                </select>
+              </div>
+
+              <div className="settings-field">
+                <label htmlFor="setting-cost-variance">
+                  Cost Variance Threshold
+                </label>
+                <select
+                  id="setting-cost-variance"
+                  value={settings.costVarianceThreshold}
+                  onChange={(event) =>
+                    updateSetting("costVarianceThreshold", event.target.value)
+                  }
+                >
+                  <option value="5">5%</option>
+                  <option value="10">10%</option>
+                  <option value="15">15%</option>
+                  <option value="20">20%</option>
+                </select>
+              </div>
+
+              <div className="settings-field">
+                <label htmlFor="setting-financial-tracking">
+                  Financial Tracking
+                </label>
+                <select
+                  id="setting-financial-tracking"
+                  value={settings.financialTracking}
+                  onChange={(event) =>
+                    updateSetting("financialTracking", event.target.value)
+                  }
+                >
+                  <option value="enabled">Enabled</option>
+                  <option value="disabled">Disabled</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="settings-note-strip">
+              <Wallet size={16} />
+              <span>
+                Cost breakdowns help track variance across milestones or phases
+                during execution.
+              </span>
+            </div>
+          </AccordionSection>
+        )}
+
+        {matchesQuery("models", "pipeline", "version", "monitoring", "regression") && (
+          <AccordionSection
+            id="models"
+            icon={BrainCircuit}
+            title="Model Configuration"
+            subtitle="Active estimation pipeline metadata and monitoring status"
+            badge="v1.0.0"
+            isOpen={isSectionOpen("models")}
+            onToggle={() => toggleSection("models")}
+          >
+            <dl className="settings-summary-table">
+              <div>
+                <dt>Active Model</dt>
+                <dd>PlanWise Estimation Model</dd>
+              </div>
+              <div>
+                <dt>Version</dt>
+                <dd>v1.0.0</dd>
+              </div>
+              <div>
+                <dt>Pipeline</dt>
+                <dd>Regression Pipeline</dd>
+              </div>
+              <div>
+                <dt>Monitoring</dt>
+                <dd className="is-ok">Enabled</dd>
+              </div>
+            </dl>
+          </AccordionSection>
+        )}
+
+        {matchesQuery("reports", "documentation", "export", "pdf") && (
+          <AccordionSection
+            id="reports"
+            icon={FileText}
+            title="Reports & Documentation"
+            subtitle="Choose which sections are included in exported reports"
+            isOpen={isSectionOpen("reports")}
+            onToggle={() => toggleSection("reports")}
+          >
+            <div className="settings-pref-list">
+              <PreferenceRow
+                title="Estimation summary"
+                description="Include cost, effort, duration, team size, and complexity."
+                checked={settings.reportEstimationSummary}
+                onChange={(v) => updateSetting("reportEstimationSummary", v)}
+              />
+              <PreferenceRow
+                title="Risk analysis"
+                description="Include identified risks, severity, and mitigations."
+                checked={settings.reportRiskAnalysis}
+                onChange={(v) => updateSetting("reportRiskAnalysis", v)}
+              />
+              <PreferenceRow
+                title="Resource planning"
+                description="Include role requirements and availability gaps."
+                checked={settings.reportResourcePlanning}
+                onChange={(v) => updateSetting("reportResourcePlanning", v)}
+              />
+              <PreferenceRow
+                title="Milestone & financial plan"
+                description="Include schedules and cost breakdowns."
+                checked={settings.reportFinancialPlan}
+                onChange={(v) => updateSetting("reportFinancialPlan", v)}
+              />
+              <PreferenceRow
+                title="AI recommendations"
+                description="Include planning and improvement notes."
+                checked={settings.reportAIRecommendations}
+                onChange={(v) => updateSetting("reportAIRecommendations", v)}
+              />
+            </div>
+          </AccordionSection>
+        )}
+
+        {matchesQuery("security", "jwt", "auth", "timeout", "session") && (
+          <AccordionSection
+            id="security"
+            icon={ShieldCheck}
+            title="Security & Sessions"
+            subtitle="Authentication policy, route protection, and idle timeout"
+            isOpen={isSectionOpen("security")}
+            onToggle={() => toggleSection("security")}
+          >
+            <div className="settings-pref-list">
+              <div className="settings-static-row">
+                <Lock size={16} />
+                <div>
+                  <strong>User authentication</strong>
+                  <small>JWT-based authentication</small>
+                </div>
+                <span className="is-ok">Enabled</span>
+              </div>
+
+              <div className="settings-static-row">
+                <ShieldCheck size={16} />
+                <div>
+                  <strong>Protected routes</strong>
+                  <small>Authenticated access required for protected resources</small>
+                </div>
+                <span className="is-ok">Enabled</span>
+              </div>
+
+              <div className="settings-static-row">
+                <Clock3 size={16} />
+                <div>
+                  <strong>Session timeout</strong>
+                  <small>Automatically expire inactive sessions</small>
+                </div>
+                <select
+                  className="admin-session-timeout-select"
+                  value={settings.sessionTimeout}
+                  onChange={(event) =>
+                    updateSetting("sessionTimeout", event.target.value)
+                  }
+                >
+                  <option value="30">30 minutes</option>
+                  <option value="60">60 minutes</option>
+                  <option value="120">2 hours</option>
+                </select>
+              </div>
+            </div>
+          </AccordionSection>
+        )}
+      </div>
+
+      {notice && (
+        <div
+          className={`admin-settings-save-message ${
+            notice.type === "error" ? "is-error" : "is-success"
+          }`}
+          role={notice.type === "error" ? "alert" : "status"}
+        >
+          {notice.type === "error" ? (
+            <AlertCircle size={15} />
+          ) : (
+            <CheckCircle2 size={15} />
+          )}
+          <span>{notice.text}</span>
           <button
             type="button"
-            className="admin-settings-reset"
-            onClick={handleResetSettings}
-            disabled={isResetting || isSaving || isLoading}
+            onClick={() => setNotice(null)}
+            aria-label="Close message"
           >
-            <RotateCcw size={15} />
-            <span>{isResetting ? "Resetting..." : "Reset Settings"}</span>
-          </button>
-
-          <button
-            type="button"
-            className="admin-settings-save"
-            onClick={handleSaveSettings}
-            disabled={!hasChanges || isSaving || isResetting || isLoading}
-          >
-            <Save size={15} />
-            <span>
-              {isSaving
-                ? "Saving..."
-                : hasChanges
-                ? "Save Settings"
-                : "Settings Saved"}
-            </span>
+            <X size={14} />
           </button>
         </div>
+      )}
+
+      <div className="admin-settings-actions">
+        <button
+          type="button"
+          className="admin-settings-reset"
+          onClick={handleResetSettings}
+          disabled={isResetting || isSaving || isLoading}
+        >
+          <RotateCcw size={15} />
+          <span>{isResetting ? "Resetting..." : "Reset Settings"}</span>
+        </button>
+
+        <button
+          type="button"
+          className="admin-settings-save"
+          onClick={handleSaveSettings}
+          disabled={!hasChanges || isSaving || isResetting || isLoading}
+        >
+          <Save size={15} />
+          <span>
+            {isSaving
+              ? "Saving..."
+              : hasChanges
+              ? "Save Settings"
+              : "Settings Saved"}
+          </span>
+        </button>
       </div>
     </section>
   );
