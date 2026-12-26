@@ -22,7 +22,18 @@ from app.api.routes import admin_models
 from app.api.routes import model_monitoring
 from app.api.routes.admin_settings import router as admin_settings_router
 
+from contextlib import asynccontextmanager
+from app.services.training_guard import recover_interrupted_runs
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    recover_interrupted_runs()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="PlanWise AI API",
     description="Backend API for PlanWise AI",
     version="1.0.0",

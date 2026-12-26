@@ -64,7 +64,14 @@ const getAuthHeaders = () => {
 
 const parseRelativeTime = (rawDate, fallback = "Just now") => {
   if (!rawDate) return fallback;
-  const parsed = new Date(rawDate);
+  let normalized = rawDate;
+  if (typeof normalized === "string") {
+    const trimmed = normalized.trim();
+    if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(trimmed)) {
+      normalized = trimmed.replace(" ", "T") + "Z";
+    }
+  }
+  const parsed = new Date(normalized);
   if (Number.isNaN(parsed.getTime())) return fallback;
 
   const diffSeconds = Math.max(

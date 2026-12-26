@@ -36,11 +36,11 @@ const API_BASE_URL =
 const MONITORING_ENDPOINT = "/api/admin/models/monitoring";
 const TRAIN_TIMEOUT_MS = 600000;
 const PAGE_SIZE = 5;
-const TRAINED_LOCK_KEY = "planwise_trained_models_v1";
 
 const MODEL_BACKEND_CONFIG = {
   1: {
     trainEndpoint: "/api/effort/train",
+    statusEndpoint: (runId) => "/api/effort/train/" + runId,
     uploadTrainEndpoint: "/api/effort/train-upload",
     accept: ".csv",
     queryParam: "test_size",
@@ -217,11 +217,11 @@ const BASE_MODEL_REGISTRY = [
   {
     id: 5,
     name: "Cost Estimation Model",
-    version: "cost_model_pkr_calibrated",
+    version: "cost_estimator_hgb",
     type: "Regression + PKR Breakdown",
     target: "Total Cost (PKR), Rate/hr & 60/20/15/5 Breakdown",
     scopeBucket: "Small (1.0x) · Medium (1.4x) · Large (1.9x)",
-    algorithm: "Calibrated Ridge Regression",
+    algorithm: "HistGradientBoostingRegressor",
     status: "Monitoring",
     accuracy: "N/A",
     macroF1: "N/A",
@@ -232,7 +232,7 @@ const BASE_MODEL_REGISTRY = [
     lastTrained: "Not trained yet",
     predictions: "0",
     dataset: "cost_training_records (4,000 rows)",
-    artifact: "cost_model.pkl",
+    artifact: "cost_estimator",
     description:
       "Estimates total PKR cost calibrated to software house rates from effort hours, complexity multiplier, and team size.",
   },
@@ -244,32 +244,6 @@ const EFFORT_RUN_NAMES = new Set([
   "word_ridge_10",
   "Project Effort Estimation",
 ]);
-
-const RISK_RUN_NAMES = new Set([
-  "risk_full_pipeline_hgb",
-  "Risk Classification Model",
-  "risk_rf_model",
-]);
-
-const COST_RUN_NAMES = new Set([
-  "cost_model",
-  "cost_model_pkr_calibrated",
-  "Cost Estimation Model",
-]);
-
-const MODEL_RUN_ALIASES = {
-  1: [
-    "effort",
-    "effort_baseline",
-    "effort_estimator",
-    "word_char_ridge",
-    "word_ridge",
-  ],
-  2: ["semantic_effort_minilm_ridge", "minilm_ridge", "minilm + ridge"],
-  3: ["task_scope_minilm_logreg", "scope", "complexity", "minilm + logistic"],
-  4: ["risk", "risk_classifier", "risk_full_pipeline", "histgradientboosting"],
-  5: ["cost", "cost_estimator", "cost_model", "ridge"],
-};
 
 const formatDatasetLabel = (rawSource = "") => {
   const value = String(rawSource || "").trim();
@@ -318,32 +292,6 @@ const renderDatasetBadge = (rawSource, extraRowsLabel = "") => {
   );
 };
 
-const readTrainedLocks = () => {
-  try {
-    const raw = JSON.parse(localStorage.getItem(TRAINED_LOCK_KEY) || "{}");
-    return raw && typeof raw === "object" ? raw : {};
-  } catch {
-    return {};
-  }
-};
-
-const writeTrainedLock = (modelId, meta = {}) => {
-  try {
-    const current = readTrainedLocks();
-    const key = String(modelId);
-    const existing = current[key] || {};
-    current[key] = {
-      trained: true,
-      dataset: meta.dataset || existing.dataset || "",
-      artifact: meta.artifact || existing.artifact || "",
-      lastTrained: meta.lastTrained || existing.lastTrained || "",
-    };
-    localStorage.setItem(TRAINED_LOCK_KEY, JSON.stringify(current));
-  } catch {
-    // ignore storage quota errors
-  }
-};
-
 const needsDatasetForModel = (model) =>
   model.status !== "Healthy" && model.status !== "Retraining";
 
@@ -366,13 +314,6 @@ const parseScore = (accuracy) => {
 const getStatusClass = (status) => status.toLowerCase().replace(/\s+/g, "-");
 const getDriftClass = (drift) => drift.toLowerCase().replace(/\s+/g, "-");
 
-const formatTodayDate = () =>
-  new Date().toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-
 const formatAccuracy = (rawAccuracy, fallback = "N/A") => {
   const parsed = parseScore(rawAccuracy);
   if (!parsed) return fallback;
@@ -387,56 +328,110 @@ const formatMacroF1 = (rawF1, fallback = "N/A") => {
   return num <= 1 ? (num * 100).toFixed(2) : num.toFixed(2);
 };
 
-const extractAccuracyFromPayload = (payload, fallback) =>
-  formatAccuracy(
-    payload?.accuracy_pct ??
-      payload?.metrics?.accuracy_pct ??
-      payload?.accuracy ??
-      payload?.r2_score ??
-      payload?.r2 ??
-      payload?.metrics?.r2 ??
-      payload?.score ??
-      payload?.metrics?.accuracy,
-    fallback
-  );
+const runState = (run) => String(run?.status || "").trim().toLowerCase();
+const isTraining = (run) => ["queued", "running", "pending", "in_progress", "retraining"].includes(runState(run));
+const isComplete = (run) => ["completed", "trained"].includes(runState(run));
+const isFailed = (run) => ["failed", "error", "cancelled", "canceled"].includes(runState(run));
+const lowScore = (run) => run?.quality_status === "completed_low_r2" || Number(run?.r2) < 0;
 
-const findLatestRunForModel = (modelId, runs = []) => {
-  const idNum = Number(modelId);
-  const completedRuns = runs.filter((r) => r.status === "completed");
-  const pool = completedRuns.length ? completedRuns : runs;
+function runModelId(run) {
+  if (Number(run.model_id)) return Number(run.model_id);
+  const name = String(run.model_name || "").toLowerCase();
+  if (/semantic|mini[_ ]?lm.*ridge/.test(name)) return 2;
+  if (/task_scope|complexity|scope_classifier/.test(name)) return 3;
+  if (/risk/.test(name)) return 4;
+  if (/cost/.test(name)) return 5;
+  if (/word_(char_)?ridge|effort/.test(name)) return 1;
+  return null;
+}
 
-  const exactIdMatch = pool.find((r) => Number(r?.model_id) === idNum);
-  if (exactIdMatch) return exactIdMatch;
+function newestRuns(rows) {
+  return [...rows].sort((a,b) => Number(b.id || 0) - Number(a.id || 0) ||
+    Date.parse(b.trained_at || 0) - Date.parse(a.trained_at || 0));
+}
 
-  if (idNum === 1) {
-    const named = pool.find((r) => EFFORT_RUN_NAMES.has(r.model_name));
-    if (named) return named;
-  }
-  if (idNum === 4) {
-    const named = pool.find(
-      (r) =>
-        RISK_RUN_NAMES.has(r.model_name) ||
-        String(r.model_name || "").toLowerCase().includes("risk")
-    );
-    if (named) return named;
-  }
-  if (idNum === 5) {
-    const named = pool.find(
-      (r) =>
-        COST_RUN_NAMES.has(r.model_name) ||
-        String(r.model_name || "").toLowerCase().includes("cost")
-    );
-    if (named) return named;
-  }
+function normalizeRun(payload, modelId, fallback = {}) {
+  const metrics = { ...payload.training_result, ...payload.metrics };
+  const row = { ...fallback, ...payload, ...metrics };
+  return {
+    ...row, model_id: modelId,
+    id: payload.training_run_id ?? payload.id ?? fallback.id,
+    model_name: payload.model_name || fallback.model_name || BASE_MODEL_REGISTRY.find(m => m.id === modelId)?.name,
+    trained_at: payload.trained_at || payload.last_trained || fallback.trained_at,
+    error_message: payload.error_message || payload.error || null,
+    dataset_rows: payload.dataset_rows ?? payload.split?.dataset_rows ?? payload.records_loaded ?? fallback.dataset_rows,
+    r2: metrics.r2 ?? payload.r2 ?? metrics.r2_score ?? payload.r2_score ?? null,
+    accuracy_pct: metrics.accuracy_pct ?? payload.accuracy_pct ?? null,
+    macro_f1: metrics.macro_f1 ?? payload.macro_f1 ?? null,
+  };
+}
 
-  const aliases = MODEL_RUN_ALIASES[idNum] || [];
+function applyRun(model, run) {
+  if (isTraining(run)) return { ...model, status: "Retraining", accuracy: "N/A", macroF1: "N/A" };
+  if (!isComplete(run)) return { ...model, status: isFailed(run) ? "Needs Review" : "Monitoring", accuracy: "N/A", macroF1: "N/A" };
+  const accuracy = run.accuracy_pct != null ? Number(run.accuracy_pct).toFixed(2) + "%"
+    : run.r2 != null ? Number(run.r2).toFixed(3) + " R²" : formatAccuracy(run.accuracy);
+  return {
+    ...model,
+    status: lowScore(run) ? "Needs Review" : "Healthy",
+    accuracy,
+    macroF1: formatMacroF1(run.macro_f1),
+    dataset: run.dataset_source ? run.dataset_source + (run.dataset_rows ? " (" + Number(run.dataset_rows).toLocaleString() + " rows)" : "") : model.dataset,
+    artifact: run.artifact_path || model.artifact,
+    lastTrained: run.trained_at ? new Date(run.trained_at).toLocaleDateString() : model.lastTrained,
+  };
+}
+
+function TrainingAudit({ runs, synced }) {
+  const latest = runs.slice(0,8);
   return (
-    pool.find((r) => {
-      const hay = `${r?.model_name || ""} ${r?.model_type || ""}`.toLowerCase();
-      return aliases.some((alias) => hay.includes(alias));
-    }) || null
+    <section className="pw-audit" aria-labelledby="audit-title">
+      <header>
+        <div><span className="admin-models-section-label">TRAINING AUDIT</span>
+          <h2 id="audit-title">Recent training runs</h2>
+        </div>
+        <span>{latest.length} of {runs.length} runs</span>
+      </header>
+      {!latest.length ? <p>{synced ? "No training runs yet." : "Training history unavailable."}</p> : (
+        <div className="pw-audit-list">
+          <div className="pw-audit-row pw-audit-head" aria-hidden="true">
+            <span>Run</span><span>Model &amp; dataset</span><span>Status</span><span>Evaluation</span><span>Recorded</span>
+          </div>
+          {latest.map(run => {
+            const busy = isTraining(run);
+            const failed = isFailed(run);
+            const low = isComplete(run) && lowScore(run);
+            const tone = busy ? "busy" : failed ? "failed" : low ? "review" : isComplete(run) ? "done" : "unknown";
+            const label = busy ? "Retraining" : failed ? "Failed" : low ? "Low R²" : isComplete(run) ? "Completed" : run.status || "Unknown";
+            const Icon = busy ? RefreshCw : failed || low ? AlertTriangle : isComplete(run) ? CheckCircle2 : Clock3;
+            const metrics = isComplete(run) ? [
+              run.accuracy_pct != null && ["Accuracy", Number(run.accuracy_pct).toFixed(2) + "%"],
+              run.macro_f1 != null && ["Macro F1", formatMacroF1(run.macro_f1) + "%"],
+              run.r2 != null && ["R²", Number(run.r2).toFixed(3)],
+              run.mae_hours != null && ["MAE", Number(run.mae_hours).toFixed(2) + " h"],
+            ].filter(Boolean) : [];
+            const model = BASE_MODEL_REGISTRY.find(m => m.id === runModelId(run));
+            const date = new Date(run.trained_at);
+            return (
+              <article key={run.id ?? run.model_name + run.trained_at} className="pw-audit-row">
+                <strong>#{run.id ?? "—"}</strong>
+                <div className="pw-audit-name"><strong>{model?.name || run.model_name}</strong>
+                  <small title={run.dataset_source}>{run.dataset_source ? formatDatasetLabel(run.dataset_source) : "Dataset not reported"}</small>
+                </div>
+                <span className={"pw-audit-chip " + tone}><Icon size={13} />{label}</span>
+                <div className="pw-audit-metrics">
+                  {metrics.length ? metrics.map(([key,value]) => <span key={key}>{key} <b>{value}</b></span>) : busy ? "Pending" : "—"}
+                </div>
+                <time>{run.trained_at && Number.isFinite(date.getTime()) ? date.toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "—"}</time>
+                {run.error_message && <details><summary>Run error</summary><p>{run.error_message}</p></details>}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
-};
+}
 
 const getAuthHeaders = () => {
   const token =
@@ -487,30 +482,18 @@ function SortableHeading({ field, sortBy, sortDirection, onSort, children }) {
 }
 
 function AdminModels() {
-  const [models, setModels] = useState(() => {
-    const locks = readTrainedLocks();
-    return BASE_MODEL_REGISTRY.map((model) => {
-      const lock = locks[String(model.id)];
-      if (!lock?.trained) return model;
-      return {
-        ...model,
-        status: "Healthy",
-        drift: "Stable",
-        dataset: lock.dataset || model.dataset,
-        artifact: lock.artifact || model.artifact,
-        lastTrained: lock.lastTrained || model.lastTrained,
-      };
-    });
-  });
+  const [models, setModels] = useState(BASE_MODEL_REGISTRY);
   const [recentLogs, setRecentLogs] = useState([]);
   const [trainingRuns, setTrainingRuns] = useState([]);
   const [dbSynced, setDbSynced] = useState(false);
 
-  const [retrainingIds, setRetrainingIds] = useState({});
-  const [recentlyTrainedIds, setRecentlyTrainedIds] = useState({});
+  const retrainingIds = useMemo(() => Object.fromEntries(
+    models.filter(m => m.status === "Retraining").map(m => [m.id, true])
+  ), [models]);
   const [pendingUploads, setPendingUploads] = useState({});
-  const retrainingIdsRef = useRef({});
-  const recentlyTrainedIdsRef = useRef({});
+  const tracked = useRef({});
+  const selectedIdRef = useRef(null);
+  const syncVersion = useRef(0);
   const abortControllersRef = useRef({});
   const fileInputRefs = useRef({});
 
@@ -532,13 +515,7 @@ function AdminModels() {
   const [showRetrainingConfirm, setShowRetrainingConfirm] = useState(false);
   const [retrainingNotice, setRetrainingNotice] = useState("");
 
-  useEffect(() => {
-    retrainingIdsRef.current = retrainingIds;
-  }, [retrainingIds]);
-
-  useEffect(() => {
-    recentlyTrainedIdsRef.current = recentlyTrainedIds;
-  }, [recentlyTrainedIds]);
+  useEffect(() => { selectedIdRef.current = selectedModelId; }, [selectedModelId]);
 
   const selectedModel = useMemo(
     () => models.find((model) => model.id === selectedModelId) || null,
@@ -590,165 +567,120 @@ function AdminModels() {
   }, []);
 
   const syncMonitoringFromDb = useCallback(async (showBanner = false) => {
+    const generation = ++syncVersion.current;
     try {
-      const response = await adminFetch(
-        `${API_BASE_URL}${MONITORING_ENDPOINT}?limit=100`,
-        { headers: { ...getAuthHeaders() } }
-      );
-
-      if (response.status === 403) {
-        setDbSynced(false);
-        setStatusNotice("Admin authorization required to view live telemetry.");
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error("Monitoring endpoint failed");
-      }
-
+      const response = await adminFetch(API_BASE_URL + MONITORING_ENDPOINT + "?limit=100", {
+        headers: getAuthHeaders(),
+      });
+      if (!response.ok) throw new Error("Monitoring unavailable");
       const data = await response.json();
-      const runs = Array.isArray(data.latest_training_runs)
-        ? data.latest_training_runs
-        : [];
-      const metricsMap = new Map(
-        (data.metrics_by_model || []).map((row) => [Number(row.model_id), row])
-      );
-      const locks = readTrainedLocks();
-
-      setModels((prev) =>
-        prev.map((model) => {
-          if (retrainingIdsRef.current[model.id]) return model;
-
-          const live = metricsMap.get(Number(model.id));
-          const run = findLatestRunForModel(model.id, runs);
-          const totalPreds = Number(live?.total_predictions || 0);
-          const errorRateNum =
-            live?.error_rate_pct != null ? Number(live.error_rate_pct) : 0;
-          const isFreshlyTrained = Boolean(
-            recentlyTrainedIdsRef.current[model.id]
-          );
-          const hasPersistedLock = Boolean(locks[String(model.id)]?.trained);
-
-          const runStatus = (run?.status || "").toLowerCase();
-          const liveStatus = (live?.status || "").trim();
-
-          let computedStatus = "Monitoring";
-          if (runStatus === "running" || runStatus === "queued") {
-            computedStatus = "Retraining";
-          } else if (runStatus === "failed") {
-            computedStatus = "Needs Review";
-          } else if (runStatus === "completed") {
-            const isHealthyRun = run?.r2 == null || Number(run.r2) >= 0;
-            computedStatus = isHealthyRun ? "Healthy" : "Needs Review";
-            if (isHealthyRun) {
-              writeTrainedLock(model.id, {
-                dataset: run.dataset_source,
-                artifact: run.artifact_path,
-                lastTrained: run.trained_at
-                  ? new Date(run.trained_at).toLocaleDateString()
-                  : model.lastTrained,
-              });
-            }
-          } else if (hasPersistedLock || isFreshlyTrained) {
-            computedStatus = "Healthy";
-          } else if (
-            liveStatus &&
-            liveStatus !== "Retraining" &&
-            liveStatus !== "Monitoring"
-          ) {
-            computedStatus = liveStatus;
-          } else if (totalPreds > 0) {
-            computedStatus = errorRateNum > 15 ? "Needs Review" : "Healthy";
-          }
-
-          const rawScore =
-            run?.accuracy_pct != null
-              ? `${Number(run.accuracy_pct).toFixed(2)}%`
-              : live?.accuracy != null
-              ? live.accuracy
-              : run?.r2 != null
-              ? run.r2
-              : null;
-
-          const liveAccuracy =
-            rawScore != null
-              ? formatAccuracy(rawScore, model.accuracy)
-              : model.accuracy;
-
-          const liveMacroF1 =
-            run?.macro_f1 != null
-              ? formatMacroF1(run.macro_f1, model.macroF1)
-              : model.macroF1;
-
-          const trainedTimestamp = run?.trained_at
-            ? new Date(run.trained_at).toLocaleDateString()
-            : live?.last_run_at
-            ? new Date(live.last_run_at).toLocaleDateString()
-            : locks[String(model.id)]?.lastTrained || model.lastTrained;
-
-          const datasetLabel = run?.dataset_source
-            ? run.dataset_rows
-              ? `${run.dataset_source} (${Number(
-                  run.dataset_rows
-                ).toLocaleString()} rows)`
-              : run.dataset_source
-            : locks[String(model.id)]?.dataset || model.dataset;
-
-          return {
-            ...model,
-            status: computedStatus,
-            drift:
-              runStatus === "completed" || isFreshlyTrained || hasPersistedLock
-                ? "Stable"
-                : live?.drift || model.drift,
-            predictions: totalPreds.toLocaleString(),
-            accuracy: liveAccuracy,
-            macroF1: liveMacroF1,
-            dataset: datasetLabel,
-            artifact:
-              run?.artifact_path ||
-              locks[String(model.id)]?.artifact ||
-              model.artifact,
-            confidence:
-              totalPreds > 0 && live?.avg_confidence != null
-                ? `${Number(live.avg_confidence).toFixed(1)}%`
-                : "N/A",
-            latency:
-              totalPreds > 0 && live?.avg_latency_ms != null
-                ? `${Math.round(Number(live.avg_latency_ms))} ms`
-                : "0 ms",
-            errorRate: totalPreds > 0 ? `${errorRateNum.toFixed(1)}%` : "N/A",
-            lastTrained: trainedTimestamp,
-          };
-        })
-      );
-
-      setRecentLogs(
-        Array.isArray(data.recent_inference_logs)
-          ? data.recent_inference_logs
-          : []
-      );
+      if (generation !== syncVersion.current) return;
+      let runs = newestRuns(data.latest_training_runs || []);
+      // An older monitoring snapshot must not supersede a newer run or a final response.
+      for (const [key, local] of Object.entries(tracked.current)) {
+        const id = Number(key);
+        const latest = runs.find(r => runModelId(r) === id);
+        const same = latest && Number(latest.id) === Number(local.id);
+        if (latest && (Number(latest.id) > Number(local.id) ||
+            (same && (isComplete(latest) || isFailed(latest))))) {
+          delete tracked.current[key];
+        } else if (local.id != null) {
+          runs = runs.filter(r => String(r.id) !== String(local.id));
+          runs.push(local);
+        }
+      }
+      runs = newestRuns(runs);
+      const byId = new Map((data.metrics_by_model || []).map(row => [Number(row.model_id), row]));
+      const posting = { ...abortControllersRef.current };
+      setModels(prev => prev.map(model => {
+        if (posting[model.id]) return model;
+        const live = byId.get(model.id);
+        const run = runs.find(r => runModelId(r) === model.id);
+        const count = Number(live?.total_predictions || 0);
+        const rate = live?.error_rate_pct;
+        const updated = {
+          ...model,
+          predictions: count.toLocaleString(),
+          confidence: count && live?.avg_confidence != null ? Number(live.avg_confidence).toFixed(1) + "%" : "N/A",
+          latency: count && live?.avg_latency_ms != null ? Math.round(live.avg_latency_ms) + " ms" : "N/A",
+          errorRate: count && rate != null ? Number(rate).toFixed(1) + "%" : "N/A",
+          drift: live?.drift || model.drift,
+        };
+        if (run) return applyRun(updated, run);
+        if (model.status === "Retraining") return updated;
+        return { ...updated, status: live?.status || (count && rate != null ? (Number(rate) > 15 ? "Needs Review" : "Healthy") : "Monitoring") };
+      }));
+      setRecentLogs(data.recent_inference_logs || []);
       setTrainingRuns(runs);
       setDbSynced(true);
-
-      if (showBanner) {
-        setStatusNotice(
-          "Synced live model telemetry and inference logs from PostgreSQL."
-        );
-      }
+      if (showBanner) setStatusNotice("Model metrics and training history refreshed.");
     } catch {
+      if (generation !== syncVersion.current) return;
       setDbSynced(false);
-      if (showBanner) {
-        setStatusNotice(
-          "Monitoring backend unreachable. Check FastAPI server and admin token."
-        );
-      }
+      if (showBanner) setStatusNotice("Could not refresh monitoring data. Please try again.");
     }
   }, []);
 
   useEffect(() => {
-    syncMonitoringFromDb(false);
+    syncMonitoringFromDb();
+    return () => { syncVersion.current++; };
   }, [syncMonitoringFromDb]);
+
+  // Resume monitoring after navigation as well as after either type of POST.
+  const jobs = useMemo(() => BASE_MODEL_REGISTRY.flatMap(model => {
+    const run = trainingRuns.find(row => runModelId(row) === model.id);
+    return isTraining(run) ? [run] : [];
+  }), [trainingRuns]);
+
+  useEffect(() => {
+    if (!jobs.length) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    let timer;
+    const poll = async () => {
+      let changed = false;
+      let retry = false;
+      await Promise.all(jobs.map(async run => {
+        const id = runModelId(run);
+        const endpoint = MODEL_BACKEND_CONFIG[id]?.statusEndpoint;
+        if (!endpoint || !run.id) { retry = true; return; }
+        try {
+          const response = await adminFetch(API_BASE_URL + endpoint(run.id), {
+            headers: getAuthHeaders(), signal,
+          });
+          if (!response.ok) throw new Error("Status unavailable");
+          const payload = await response.json();
+          if (signal.aborted) return;
+          if (Number(payload.training_run_id) !== Number(run.id) ||
+              (payload.model_id != null && Number(payload.model_id) !== id)) throw new Error("Run mismatch");
+          if (isTraining(payload)) return;
+          if (!isComplete(payload) && !isFailed(payload)) throw new Error("Unknown status");
+          const finished = normalizeRun(payload, id, run);
+          tracked.current[id] = finished;
+          syncVersion.current++;
+          changed = true;
+          setModels(prev => prev.map(m => m.id === id ? applyRun(m, finished) : m));
+          setTrainingRuns(prev => prev.map(r => r.id === run.id ? finished : r));
+          const label = BASE_MODEL_REGISTRY.find(m => m.id === id).name;
+          const message = isFailed(finished) ? label + ": " + (finished.error_message || "Training failed.")
+            : label + (lowScore(finished) ? " completed with low R². Needs review." : " retraining completed.");
+          setStatusNotice(message);
+          if (selectedIdRef.current === id) setRetrainingNotice(message);
+        } catch {
+          if (!signal.aborted) retry = true;
+        }
+      }));
+      if (changed) { void syncMonitoringFromDb(); return; }
+      if (signal.aborted) return;
+      if (retry) {
+        setStatusNotice("Checking training status again. Completion has not been confirmed.");
+        void syncMonitoringFromDb();
+      }
+      timer = setTimeout(poll, retry ? 5000 : 2000);
+    };
+    timer = setTimeout(poll, 2000);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [jobs, syncMonitoringFromDb]);
 
   useEffect(() => {
     if (!showModelModal && !showComparison && !showRetrainingConfirm) {
@@ -828,17 +760,22 @@ function AdminModels() {
   ).length;
   const reviewModels = models.filter((m) => m.status === "Needs Review").length;
 
-  const pctModelsWithAccuracy = models.filter((m) => {
-    if (retrainingIds[m.id]) return false;
-    const parsed = parseScore(m.accuracy);
-    return parsed?.isPercent;
-  });
+  const modelsWithMetric = models
+    .filter((m) => !retrainingIds[m.id])
+    .map((m) => {
+      const parsed = parseScore(m.accuracy);
+      if (!parsed || !Number.isFinite(parsed.value)) return null;
+      const normalizedPct = parsed.isPercent
+        ? parsed.value
+        : Math.max(0, Math.min(100, parsed.value * 100));
+      return { model: m, scorePct: normalizedPct };
+    })
+    .filter(Boolean);
 
-  const averageAccuracyPct = pctModelsWithAccuracy.length
-    ? pctModelsWithAccuracy.reduce(
-        (sum, m) => sum + parseScore(m.accuracy).value,
-        0
-      ) / pctModelsWithAccuracy.length
+  const pctModelsWithAccuracy = modelsWithMetric.map((x) => x.model);
+
+  const averageAccuracyPct = modelsWithMetric.length
+    ? modelsWithMetric.reduce((sum, x) => sum + x.scorePct, 0) / modelsWithMetric.length
     : null;
 
   const activeModelsWithConfidence = models.filter(
@@ -923,7 +860,7 @@ function AdminModels() {
   const effortTraining = useMemo(
     () =>
       uniqueTrainingRuns.find(
-        (run) => EFFORT_RUN_NAMES.has(run.model_name) && run.mae_hours != null
+        (run) => isComplete(run) && EFFORT_RUN_NAMES.has(run.model_name) && run.mae_hours != null
       ),
     [uniqueTrainingRuns]
   );
@@ -1026,383 +963,82 @@ function AdminModels() {
     URL.revokeObjectURL(url);
   };
 
-  const handleDatasetSelected = async (model, event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
-    const targetId = model.id;
-    const targetName = model.name;
-    const previousStatus = model.status;
-    const previousAccuracy = model.accuracy;
-    const previousMacroF1 = model.macroF1;
-    const backendCfg = MODEL_BACKEND_CONFIG[targetId];
-
-    const fileName = (file.name || "").trim().toLowerCase();
-    const mimeType = (file.type || "").trim().toLowerCase();
-    const isCsv =
-      fileName.endsWith(".csv") &&
-      (!mimeType ||
-        mimeType === "text/csv" ||
-        mimeType === "application/csv" ||
-        mimeType === "application/vnd.ms-excel" ||
-        mimeType === "text/plain");
-
-    if (!isCsv) {
-      const msg = `Only .csv files are allowed for "${targetName}". Selected "${file.name}" was rejected.`;
-      setRetrainingNotice(msg);
-      setStatusNotice(msg);
-      return;
-    }
-
-    if (!backendCfg?.uploadTrainEndpoint) {
-      setRetrainingNotice(
-        "Dataset upload training endpoint is not configured for this model."
-      );
-      return;
-    }
-
-    if (abortControllersRef.current[targetId]) {
-      abortControllersRef.current[targetId].abort();
-    }
-
+  const startTraining = async (model, file = null) => {
+    const id = model.id;
+    if (model.status === "Retraining" || abortControllersRef.current[id]) return;
+    const cfg = MODEL_BACKEND_CONFIG[id];
+    const endpoint = file ? cfg?.uploadTrainEndpoint : cfg?.trainEndpoint;
+    if (!endpoint) return;
     const controller = new AbortController();
-    abortControllersRef.current[targetId] = controller;
-    const timeoutId = setTimeout(() => controller.abort(), TRAIN_TIMEOUT_MS);
-
-    setPendingUploads((prev) => ({ ...prev, [targetId]: file.name }));
-    setRetrainingIds((prev) => ({ ...prev, [targetId]: true }));
-    setModels((current) =>
-      current.map((m) =>
-        m.id === targetId ? { ...m, status: "Retraining" } : m
-      )
-    );
-
-    const startMsg = `Uploading "${file.name}" and retraining ${targetName}...`;
-    setRetrainingNotice(startMsg);
-    setStatusNotice(startMsg);
-
+    abortControllersRef.current[id] = controller;
+    syncVersion.current++;
+    const timeout = setTimeout(() => controller.abort(), TRAIN_TIMEOUT_MS);
+    const notice = message => {
+      setStatusNotice(message);
+      if (selectedIdRef.current === id) setRetrainingNotice(message);
+    };
+    if (file) setPendingUploads(prev => ({...prev, [id]: file.name}));
+    setModels(prev => prev.map(m => m.id === id ? { ...m, status: "Retraining" } : m));
+    notice("Retraining " + model.name + "…");
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      if (backendCfg.queryParam === "test_size") {
-        formData.append(
-          "test_size",
-          String(backendCfg.defaultTestSize ?? 0.2)
-        );
+      const options = { method: "POST", headers: getAuthHeaders(), signal: controller.signal };
+      let url = API_BASE_URL + endpoint;
+      if (file) {
+        const body = new FormData();
+        body.append("file", file);
+        if (cfg.queryParam) body.append(cfg.queryParam, String(cfg.defaultTestSize ?? 0.2));
+        options.body = body;
+      } else if (cfg.queryParam) {
+        url += "?" + cfg.queryParam + "=" + (cfg.defaultTestSize ?? 0.2);
       }
-
-      const response = await adminFetch(
-        `${API_BASE_URL}${backendCfg.uploadTrainEndpoint}`,
-        {
-          method: "POST",
-          headers: { ...getAuthHeaders() },
-          body: formData,
-          signal: controller.signal,
-        }
-      );
-
+      const response = await adminFetch(url, options);
       const payload = await response.json().catch(() => null);
-
-      if (response.status === 403) {
-        const revertStatus =
-          previousStatus === "Retraining" ? "Monitoring" : previousStatus;
-        setModels((current) =>
-          current.map((m) =>
-            m.id === targetId ? { ...m, status: revertStatus } : m
-          )
-        );
-        const msg =
-          payload?.detail ||
-          "Admin authorization required to retrain this model.";
-        setRetrainingNotice(msg);
-        setStatusNotice(msg);
+      if (!response.ok) throw new Error(payload?.detail || "Training request failed (HTTP " + response.status + ").");
+      if (!payload || (payload.model_id != null && Number(payload.model_id) !== id)) throw new Error("Could not verify the training response.");
+      const run = normalizeRun(payload, id, {dataset_source:file?.name});
+      if (isTraining(run) || (response.status === 202 && !isComplete(run) && !isFailed(run))) {
+        if (!run.id || !cfg.statusEndpoint) throw new Error("Training status unavailable. Refresh metrics to check the run.");
+        if (!isTraining(run)) run.status = "queued";
+        tracked.current[id] = run;
+        setTrainingRuns(prev => newestRuns([run, ...prev.filter(r => r.id !== run.id)]));
+        notice(model.name + " · Retraining · Run #" + run.id);
         return;
       }
-
-      if (!response.ok) {
-        const rawDetail =
-          payload?.detail || payload?.message || `HTTP ${response.status}`;
-        const detail =
-          typeof rawDetail === "string" ? rawDetail : JSON.stringify(rawDetail);
-        throw new Error(detail);
+      if (!isComplete(run) && !isFailed(run)) throw new Error("Backend did not confirm training completion.");
+      if (run.id) {
+        tracked.current[id] = run;
+        setTrainingRuns(prev => newestRuns([run, ...prev.filter(r => r.id !== run.id)]));
       }
-
-      const trainedDate = payload?.last_trained || formatTodayDate();
-      const updatedAccuracy = extractAccuracyFromPayload(
-        payload,
-        previousAccuracy
-      );
-      const updatedMacroF1 = formatMacroF1(
-        payload?.macro_f1 ?? payload?.metrics?.macro_f1,
-        previousMacroF1
-      );
-      const r2Value = payload?.metrics?.r2 ?? payload?.r2;
-      const nextStatus =
-        r2Value != null && r2Value < 0 ? "Needs Review" : "Healthy";
-      const nextDataset = payload?.dataset_source || file.name;
-      const nextArtifact = payload?.artifact_path || model.artifact;
-
-      setRecentlyTrainedIds((prev) => ({ ...prev, [targetId]: true }));
-      if (nextStatus === "Healthy") {
-        writeTrainedLock(targetId, {
-          dataset: nextDataset,
-          artifact: nextArtifact,
-          lastTrained: trainedDate,
-        });
-      }
-
-      setModels((current) =>
-        current.map((m) =>
-          m.id === targetId
-            ? {
-                ...m,
-                status: nextStatus,
-                drift: "Stable",
-                errorRate: "N/A",
-                accuracy: updatedAccuracy,
-                macroF1: updatedMacroF1,
-                dataset: nextDataset,
-                artifact: nextArtifact,
-                lastTrained: trainedDate,
-              }
-            : m
-        )
-      );
-
-      const doneMsg = `${targetName} retrained with "${file.name}" (${updatedAccuracy}${
-        updatedMacroF1 !== "N/A" ? ` · F1 ${updatedMacroF1}` : ""
-      }).`;
-      setRetrainingNotice(doneMsg);
-      setStatusNotice(doneMsg);
-      syncMonitoringFromDb(false);
-    } catch (err) {
-      const isTimeout = err?.name === "AbortError";
-      const detail = isTimeout
-        ? `Training timed out after ${Math.round(
-            TRAIN_TIMEOUT_MS / 1000
-          )}s. Check FastAPI worker logs.`
-        : err?.message || "Dataset upload & training failed.";
-
-      setModels((current) =>
-        current.map((m) =>
-          m.id === targetId ? { ...m, status: "Needs Review" } : m
-        )
-      );
-      setRetrainingNotice(`Retraining failed: ${detail}`);
-      setStatusNotice(`Retraining failed for ${targetName} (${detail}).`);
+      setModels(prev => prev.map(m => m.id === id ? applyRun(m, run) : m));
+      notice(model.name + (isFailed(run) ? ": " + (run.error_message || "Training failed.") :
+        lowScore(run) ? " completed with low R². Needs review." : " retraining completed."));
+    } catch (error) {
+      setModels(prev => prev.map(m => m.id === id ? {...model, status: "Monitoring"} : m));
+      notice(error.name === "AbortError" ? "Request timed out. Checking the backend for the training result." : error.message);
     } finally {
-      clearTimeout(timeoutId);
-      delete abortControllersRef.current[targetId];
-      setPendingUploads((prev) => {
-        const next = { ...prev };
-        delete next[targetId];
-        return next;
-      });
-      setRetrainingIds((prev) => {
-        const next = { ...prev };
-        delete next[targetId];
-        return next;
-      });
+      clearTimeout(timeout);
+      delete abortControllersRef.current[id];
+      setPendingUploads(prev => { const next = {...prev}; delete next[id]; return next; });
+      void syncMonitoringFromDb();
     }
   };
 
-  const confirmRetraining = async () => {
-    if (!selectedModel) return;
-
-    const targetId = selectedModel.id;
-    const targetName = selectedModel.name;
-    const previousStatus = selectedModel.status;
-    const previousAccuracy = selectedModel.accuracy;
-    const previousMacroF1 = selectedModel.macroF1;
-    const backendCfg = MODEL_BACKEND_CONFIG[targetId];
-
-    setShowRetrainingConfirm(false);
-
-    if (!backendCfg?.trainEndpoint) {
-      setRetrainingNotice(
-        "Backend training endpoint is not configured for this model."
-      );
+  const handleDatasetSelected = (model, event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".csv") ||
+        (file.type && !["text/csv","application/csv","application/vnd.ms-excel","text/plain"].includes(file.type.toLowerCase()))) {
+      setRetrainingNotice("Select a CSV dataset.");
+      setStatusNotice("Select a CSV dataset.");
       return;
     }
+    return startTraining(model, file);
+  };
 
-    if (abortControllersRef.current[targetId]) {
-      abortControllersRef.current[targetId].abort();
-    }
-
-    const controller = new AbortController();
-    abortControllersRef.current[targetId] = controller;
-    const timeoutId = setTimeout(() => controller.abort(), TRAIN_TIMEOUT_MS);
-
-    setRetrainingIds((prev) => ({ ...prev, [targetId]: true }));
-    setModels((current) =>
-      current.map((model) =>
-        model.id === targetId ? { ...model, status: "Retraining" } : model
-      )
-    );
-
-    setRetrainingNotice(`Retraining started on backend for ${targetName}...`);
-    setStatusNotice(`Retraining in progress for ${targetName}.`);
-
-    try {
-      const queryParam = backendCfg.queryParam;
-      const trainUrl = queryParam
-        ? `${API_BASE_URL}${backendCfg.trainEndpoint}?${queryParam}=${
-            backendCfg.defaultTestSize ?? 0.2
-          }`
-        : `${API_BASE_URL}${backendCfg.trainEndpoint}`;
-
-      const response = await adminFetch(trainUrl, {
-        method: "POST",
-        headers: { ...getAuthHeaders() },
-        signal: controller.signal,
-      });
-
-      const payload = await response.json().catch(() => null);
-
-      if (response.status === 403) {
-        const revertStatus =
-          previousStatus === "Retraining" ? "Monitoring" : previousStatus;
-        setModels((current) =>
-          current.map((model) =>
-            model.id === targetId ? { ...model, status: revertStatus } : model
-          )
-        );
-        const msg =
-          payload?.detail ||
-          "Admin authorization required to retrain this model.";
-        setRetrainingNotice(msg);
-        setStatusNotice(msg);
-        return;
-      }
-
-      if (!response.ok) {
-        const rawDetail =
-          payload?.detail || payload?.message || `HTTP ${response.status}`;
-        const detail =
-          typeof rawDetail === "string" ? rawDetail : JSON.stringify(rawDetail);
-        throw new Error(detail);
-      }
-
-      let finalPayload = payload;
-      if (payload?.status === "queued" || payload?.status === "running") {
-        const runId = payload.training_run_id;
-        if (!runId) throw new Error("Training was queued without a run ID.");
-        const deadline = Date.now() + TRAIN_TIMEOUT_MS;
-        let result = payload;
-        while (
-          ["queued", "running"].includes(result?.status) &&
-          Date.now() < deadline
-        ) {
-          await new Promise((resolve) => setTimeout(resolve, 2000));
-          const statusResponse = await adminFetch(
-            `${API_BASE_URL}${
-              backendCfg.statusEndpoint?.(runId) ||
-              `/api/effort/train/${runId}`
-            }`,
-            { headers: { ...getAuthHeaders() }, signal: controller.signal }
-          );
-          const statusPayload = await statusResponse.json().catch(() => ({}));
-          if (!statusResponse.ok) {
-            throw new Error(
-              statusPayload?.detail ||
-                `Training status check failed (HTTP ${statusResponse.status}).`
-            );
-          }
-          result = statusPayload;
-        }
-        if (["queued", "running"].includes(result?.status)) {
-          throw new Error(
-            `Training is still running after ${Math.round(
-              TRAIN_TIMEOUT_MS / 60000
-            )} minutes. Check the monitoring page for its run status.`
-          );
-        }
-        if (result?.status !== "completed" && result?.status !== "trained") {
-          throw new Error(result?.error || "Backend training failed.");
-        }
-        finalPayload = result;
-      }
-
-      const trainedDate = finalPayload?.last_trained || formatTodayDate();
-      const updatedAccuracy = extractAccuracyFromPayload(
-        finalPayload,
-        previousAccuracy
-      );
-      const updatedMacroF1 = formatMacroF1(
-        finalPayload?.macro_f1 ?? finalPayload?.metrics?.macro_f1,
-        previousMacroF1
-      );
-      const r2Value = finalPayload?.metrics?.r2 ?? finalPayload?.r2;
-      const nextStatus =
-        r2Value != null && r2Value < 0 ? "Needs Review" : "Healthy";
-      const nextDataset = finalPayload?.dataset_source || selectedModel.dataset;
-      const nextArtifact = finalPayload?.artifact_path || selectedModel.artifact;
-
-      setRecentlyTrainedIds((prev) => ({ ...prev, [targetId]: true }));
-      if (nextStatus === "Healthy") {
-        writeTrainedLock(targetId, {
-          dataset: nextDataset,
-          artifact: nextArtifact,
-          lastTrained: trainedDate,
-        });
-      }
-
-      setModels((current) =>
-        current.map((model) =>
-          model.id === targetId
-            ? {
-                ...model,
-                status: nextStatus,
-                drift: "Stable",
-                errorRate: "N/A",
-                accuracy: updatedAccuracy,
-                macroF1: updatedMacroF1,
-                dataset: nextDataset,
-                artifact: nextArtifact,
-                lastTrained: trainedDate,
-              }
-            : model
-        )
-      );
-
-      setRetrainingNotice(
-        `${targetName} completed (${updatedAccuracy}${
-          updatedMacroF1 !== "N/A" ? ` · F1 ${updatedMacroF1}` : ""
-        }) on ${trainedDate}.`
-      );
-      setStatusNotice(
-        r2Value != null && r2Value < 0
-          ? `Retraining completed for ${targetName} with low R² (${updatedAccuracy}).`
-          : `Retraining completed for ${targetName} (${updatedAccuracy}).`
-      );
-      syncMonitoringFromDb(false);
-    } catch (err) {
-      const isTimeout = err?.name === "AbortError";
-      const detail = isTimeout
-        ? `Training timed out after ${Math.round(
-            TRAIN_TIMEOUT_MS / 1000
-          )}s. Check FastAPI worker logs.`
-        : err?.message || "Backend training request failed.";
-
-      setModels((current) =>
-        current.map((model) =>
-          model.id === targetId ? { ...model, status: "Needs Review" } : model
-        )
-      );
-      setRetrainingNotice(
-        `Retraining failed: ${detail} — select a .csv dataset file to retrain.`
-      );
-      setStatusNotice(`Retraining failed for ${targetName} (${detail}).`);
-    } finally {
-      clearTimeout(timeoutId);
-      delete abortControllersRef.current[targetId];
-      setRetrainingIds((prev) => {
-        const next = { ...prev };
-        delete next[targetId];
-        return next;
-      });
-    }
+  const confirmRetraining = () => {
+    setShowRetrainingConfirm(false);
+    if (selectedModel) return startTraining(selectedModel);
   };
 
   const effortMae = Number(effortTraining?.mae_hours);
@@ -1535,7 +1171,7 @@ function AdminModels() {
         <div className="admin-models-health-grid">
           <div className="admin-model-health-card">
             <div className="admin-model-health-top">
-              <span>Average Accuracy (%)</span>
+              <span>Avg Quality Score (Mixed)</span>
               <Gauge size={18} />
             </div>
             <strong>
@@ -1556,7 +1192,7 @@ function AdminModels() {
             </div>
             <small>
               {pctModelsWithAccuracy.length} of {models.length} % models (R²
-              shown per model)
+              shown per model; see per-row metric)
             </small>
           </div>
 
@@ -1835,89 +1471,7 @@ function AdminModels() {
           </div>
         </div>
 
-        <div className="admin-models-run-history">
-          <div className="admin-models-section-heading">
-            <div>
-              <span className="admin-models-section-label">TRAINING AUDIT</span>
-              <h2>Recent training runs</h2>
-            </div>
-            <span>{uniqueTrainingRuns.length} database records</span>
-          </div>
-          {uniqueTrainingRuns.length ? (
-            <div className="admin-models-run-strip">
-              {uniqueTrainingRuns.slice(0, 8).map((run) => (
-                <article
-                  className={`admin-models-run-card status-${String(
-                    run.status
-                  ).toLowerCase()}`}
-                  key={run.id}
-                  title={run.error_message || run.artifact_path || ""}
-                >
-                  <div>
-                    <strong>Run #{run.id}</strong>
-                    <span
-                      className={`admin-models-run-status ${String(
-                        run.status
-                      ).toLowerCase()}`}
-                    >
-                      {run.quality_status === "completed_low_r2"
-                        ? "Completed · Low R²"
-                        : run.status}
-                    </span>
-                  </div>
-                  <p>{run.model_name}</p>
-                  <small>
-                    {run.dataset_source ? (
-                      <>
-                        {renderDatasetBadge(run.dataset_source)} ·{" "}
-                      </>
-                    ) : null}
-                    {run.trained_at
-                      ? new Date(run.trained_at).toLocaleString()
-                      : "Time unavailable"}
-                  </small>
-                  <div className="admin-models-run-values">
-                    <span>
-                      MAE{" "}
-                      {run.mae_hours == null
-                        ? "N/A"
-                        : `${Number(run.mae_hours).toFixed(2)} h`}
-                    </span>
-                    <span>
-                      R² {run.r2 == null ? "N/A" : Number(run.r2).toFixed(3)}
-                    </span>
-                  </div>
-                  {(run.accuracy_pct != null || run.macro_f1 != null) && (
-                    <div className="admin-models-run-values">
-                      <span>
-                        Acc{" "}
-                        {run.accuracy_pct == null
-                          ? "N/A"
-                          : `${Number(run.accuracy_pct).toFixed(2)}%`}
-                      </span>
-                      <span>
-                        F1{" "}
-                        {run.macro_f1 == null
-                          ? "N/A"
-                          : formatMacroF1(run.macro_f1)}
-                      </span>
-                    </div>
-                  )}
-                  {run.error_message && (
-                    <details>
-                      <summary>Backend error</summary>
-                      <p>{run.error_message}</p>
-                    </details>
-                  )}
-                </article>
-              ))}
-            </div>
-          ) : (
-            <p className="admin-models-empty">
-              No training runs recorded in PostgreSQL.
-            </p>
-          )}
-        </div>
+        <TrainingAudit runs={uniqueTrainingRuns} synced={dbSynced} />
       </section>
 
       <section className="admin-models-table-section">

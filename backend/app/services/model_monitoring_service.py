@@ -265,11 +265,19 @@ def get_monitored_models(db: Session) -> MonitoredModelsResponse:
         diagnostics = _inspect_artifact(effective_artifact)
         effective_status = _compute_effective_status(m.status, latest_run)
 
+        latest_completed_run = (
+            latest_run
+            if latest_run and (getattr(latest_run, "status", "") or "").strip().lower() == "completed"
+            else None
+        )
+        effective_model_name = getattr(latest_completed_run, "model_name", None) or m.model_name
+        effective_model_type = getattr(latest_completed_run, "model_type", None) or m.model_type
+
         item_payload: dict[str, Any] = {
             "id": m.id,
             "model_id": m.model_id,
-            "model_name": m.model_name,
-            "model_type": m.model_type,
+            "model_name": effective_model_name,
+            "model_type": effective_model_type,
             "version": m.version,
             "target_unit": m.target_unit,
             "status": effective_status,

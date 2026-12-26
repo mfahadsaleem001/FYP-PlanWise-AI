@@ -1,3 +1,4 @@
+from app.services.training_guard import schedule_training
 from pathlib import Path
 import shutil
 import tempfile
@@ -138,7 +139,7 @@ def request_model_training(
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Could not create a training run: {exc}") from exc
 
-    background_tasks.add_task(_run_josse_training, run.id, model_id, test_size)
+    schedule_training(background_tasks, _run_josse_training, run.id, model_id, test_size)
     return {
         "status": run.status,
         "training_run_id": run.id,
@@ -179,7 +180,7 @@ def request_model_training_with_upload(
         saved_path.unlink(missing_ok=True)
         raise HTTPException(status_code=500, detail=f"Could not create a training run: {exc}") from exc
 
-    background_tasks.add_task(
+    schedule_training(background_tasks,
         _run_josse_training,
         run.id,
         model_id,

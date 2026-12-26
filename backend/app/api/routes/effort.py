@@ -1,6 +1,12 @@
+from app.services.training_guard import schedule_training
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+import time
+from decimal import Decimal
+from sqlalchemy.orm import Session
+from app.database.connection import get_db
+from app.models.model_inference_log import ModelInferenceLog
 
 from app.core.dependencies import get_current_user, require_admin
 from app.database.connection import SessionLocal, get_db
@@ -52,6 +58,7 @@ def estimate_effort(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    t0 = time.perf_counter()
     cleaned = payload.description.strip()
     if not cleaned:
         raise HTTPException(
@@ -74,6 +81,54 @@ def estimate_effort(
         ),
     )
 
+    try:
+        elapsed_ms = Decimal(str(round(max((time.perf_counter() - t0) * 1000.0, 0.1), 2)))
+        uid = int(getattr(current_user, "id", 0) or 0)
+        pid = int(getattr(payload, "project_id", 0) or 0)
+        est_h = result.get("estimated_hours") if isinstance(result, dict) else None
+        sem_h = result.get("model_2_semantic_hours") if isinstance(result, dict) else None
+        scope = result.get("model_3_scope_tier") if isinstance(result, dict) else None
+        entries = [
+            ModelInferenceLog(
+                model_id=1,
+                model_version="v1.0.0",
+                project_id=pid,
+                user_id=uid,
+                prediction_summary=f"baseline_effort={est_h}h",
+                confidence_pct=None,
+                latency_ms=elapsed_ms,
+                had_error=False,
+            ),
+            ModelInferenceLog(
+                model_id=2,
+                model_version="v2-minilm-ridge",
+                project_id=pid,
+                user_id=uid,
+                prediction_summary=f"semantic_effort={sem_h}h",
+                confidence_pct=None,
+                latency_ms=elapsed_ms,
+                had_error=False,
+            ),
+            ModelInferenceLog(
+                model_id=3,
+                model_version="v1-minilm-logreg",
+                project_id=pid,
+                user_id=uid,
+                prediction_summary=f"scope={scope}",
+                confidence_pct=None,
+                latency_ms=elapsed_ms,
+                had_error=False,
+            ),
+        ]
+        with db.begin_nested():
+            db.add_all(entries)
+            db.flush()
+        db.commit()
+    except Exception:
+        try:
+            db.rollback()
+        except Exception:
+            pass
     return result
 
 
@@ -151,7 +206,7 @@ def train_effort_model(
 ):
     try:
         run = create_training_run(db, "word_char_ridge", "effort")
-        background_tasks.add_task(
+        schedule_training(background_tasks,
             _train_effort_background,
             run.id,
             test_size,

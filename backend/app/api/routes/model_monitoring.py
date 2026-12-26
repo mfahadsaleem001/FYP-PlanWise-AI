@@ -127,6 +127,42 @@ def get_model_monitoring_summary(
         None,
     )
 
+    # --- per-model training run matcher ---
+    def _pick_run_for_model(mid: int):
+        for r in training_runs:
+            if (r.get("status") or "").lower() != "completed":
+                continue
+            mname = (r.get("model_name") or "").lower()
+            mtype = (r.get("model_type") or "").lower()
+            if mid == 1 and (mname in {"word_char_ridge", "word_ridge_1", "word_ridge_10"} or "baseline" in mname or "tf-idf" in mtype):
+                return r
+            if mid == 2 and ("minilm" in mname and "ridge" in mname or "semantic" in mname):
+                return r
+            if mid == 3 and ("scope" in mname or "complexity" in mname or "logreg" in mname):
+                return r
+            if mid == 4 and ("risk" in mname or "risk" in mtype):
+                return r
+            if mid == 5 and ("cost" in mname or "cost_estimator" in mtype or "hgb" in mname):
+                return r
+        return None
+
+    def _serialize_run(r):
+        if not r:
+            return None
+        return {
+            "run_id": r["id"],
+            "model_name": r["model_name"],
+            "model_type": r["model_type"],
+            "mae_hours": float(r["mae_hours"]) if r["mae_hours"] is not None else None,
+            "rmse_hours": float(r["rmse_hours"]) if r["rmse_hours"] is not None else None,
+            "r2": float(r["r2"]) if r["r2"] is not None else None,
+            "accuracy_pct": float(r["accuracy_pct"]) if r["accuracy_pct"] is not None else None,
+            "macro_f1": float(r["macro_f1"]) if r["macro_f1"] is not None else None,
+            "baseline_mae_hours": float(r["baseline_mae_hours"]) if r["baseline_mae_hours"] is not None else None,
+            "error_message": r["error_message"],
+            "trained_at": r["trained_at"].isoformat() if r["trained_at"] else None,
+        }
+
     metrics_by_model = []
     seen_model_ids = set()
 
@@ -145,19 +181,11 @@ def get_model_monitoring_summary(
             "accuracy": None,
             "training_metrics": None,
         }
-        if mid == 1 and effort_run is not None:
-            item["accuracy"] = float(effort_run["r2"]) if effort_run["r2"] is not None else None
-            item["training_metrics"] = {
-                "run_id": effort_run["id"],
-                "model_name": effort_run["model_name"],
-                "model_type": effort_run["model_type"],
-                "mae_hours": float(effort_run["mae_hours"]) if effort_run["mae_hours"] is not None else None,
-                "rmse_hours": float(effort_run["rmse_hours"]) if effort_run["rmse_hours"] is not None else None,
-                "r2": float(effort_run["r2"]) if effort_run["r2"] is not None else None,
-                "baseline_mae_hours": float(effort_run["baseline_mae_hours"]) if effort_run["baseline_mae_hours"] is not None else None,
-                "error_message": effort_run["error_message"],
-                "trained_at": effort_run["trained_at"].isoformat() if effort_run["trained_at"] else None,
-            }
+        matched_run = effort_run if (mid == 1 and effort_run is not None) else _pick_run_for_model(mid)
+        if matched_run is not None:
+            acc_val = matched_run["accuracy_pct"] if matched_run["accuracy_pct"] is not None else matched_run["r2"]
+            item["accuracy"] = float(acc_val) if acc_val is not None else None
+            item["training_metrics"] = _serialize_run(matched_run)
         metrics_by_model.append(item)
 
     if (model_id is None or model_id == 1) and 1 not in seen_model_ids and effort_run is not None:

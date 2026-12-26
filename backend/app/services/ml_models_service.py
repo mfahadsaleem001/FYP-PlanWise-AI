@@ -17,7 +17,7 @@ def _resolve_effort_baseline_path() -> Path:
 
 
 @lru_cache(maxsize=4)
-def _load_artifact(path_str: str) -> Any:
+def _load_artifact(path_str: str, modified_ns: int | None = None) -> Any:
     path = Path(path_str)
     return joblib.load(path) if path.exists() else None
 
@@ -78,7 +78,10 @@ def predict_effort_and_scope(text: str, features_count: int = 10) -> dict[str, A
 
     baseline_art = _load_artifact(str(_resolve_effort_baseline_path()))
     semantic_art = _load_artifact(str(MODELS_DIR / "semantic_effort_minilm_ridge.joblib"))
-    scope_art = _load_artifact(str(MODELS_DIR / "task_scope_minilm_logreg.joblib"))
+    # A background worker can atomically replace this file in another process.
+    scope_path = MODELS_DIR / "task_scope_minilm_logreg.joblib"
+    scope_version = scope_path.stat().st_mtime_ns if scope_path.is_file() else None
+    scope_art = _load_artifact(str(scope_path), scope_version)
 
     baseline_est = _extract_estimator(baseline_art)
     baseline_hours = None

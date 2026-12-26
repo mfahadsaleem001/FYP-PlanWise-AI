@@ -41,7 +41,14 @@ const getAuthHeaders = () => {
 
 const parseActivityDate = (rawDate) => {
   if (!rawDate) return null;
-  const parsed = new Date(rawDate);
+  if (rawDate instanceof Date) {
+    return Number.isNaN(rawDate.getTime()) ? null : rawDate;
+  }
+  let normalized = String(rawDate).trim();
+  if (/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?$/.test(normalized)) {
+    normalized = normalized.replace(" ", "T") + "Z";
+  }
+  const parsed = new Date(normalized);
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 };
 

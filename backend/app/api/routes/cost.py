@@ -192,42 +192,40 @@ def _execute_cost_training_and_log(
             detail=str(exc),
         ) from exc
 
+    train_rows = int(result.get("training_rows", len(df))) if isinstance(result, dict) else len(df)
+    test_rows = int(result.get("testing_rows", 0)) if isinstance(result, dict) else 0
+    r2_val = result.get("r2") if isinstance(result, dict) else None
+    artifact_path_val = result.get("artifact_path") if isinstance(result, dict) else None
+
     try:
         db.execute(
             text(
                 """
                 INSERT INTO model_training_runs (
                     model_name, model_type, status, trained_at, dataset_rows, training_rows, testing_rows,
-                    dataset_source, artifact_path
+                    r2, dataset_source, artifact_path
                 )
                 VALUES (
                     :model_name, :model_type, :status, NOW(), :dataset_rows, :training_rows, :testing_rows,
-                    :dataset_source, :artifact_path
+                    :r2, :dataset_source, :artifact_path
                 )
                 """
             ),
             {
-                "model_name": "Cost Estimation Model (Ridge)",
+                "model_name": "Cost Estimation Model (Log-Calibrated HGB)",
                 "model_type": "cost_estimator",
                 "status": "completed",
                 "dataset_rows": len(df),
-                "training_rows": len(df),
-                "testing_rows": 0,
+                "training_rows": train_rows,
+                "testing_rows": test_rows,
+                "r2": r2_val,
                 "dataset_source": dataset_source,
-                "artifact_path": result.get("artifact_path") if isinstance(result, dict) else None,
+                "artifact_path": artifact_path_val,
             },
         )
         db.commit()
     except Exception:
         db.rollback()
-
-    _record_activity_safe(
-        db=db,
-        user_id=actor_user_id,
-        action="report_generated",
-        category="system",
-        description=f"Cost model trained on {len(df)} records ({dataset_source}).",
-    )
 
     return result if isinstance(result, dict) else {"result": result}
 
