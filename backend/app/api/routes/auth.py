@@ -1,10 +1,17 @@
-from datetime import datetime
+from datetime import datetime, timedelta
+import hashlib
+import hmac
+import secrets
+import smtplib
+from email.message import EmailMessage
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.dependencies import get_current_user, require_admin
-from app.core.security import create_access_token, verify_password
+from app.core.security import create_access_token, hash_password, verify_password
 from app.database.connection import get_db
 from app.models.user import User
 from app.schemas.auth import (
@@ -20,6 +27,67 @@ router = APIRouter(
     prefix="/api/auth",
     tags=["Authentication"],
 )
+
+# ============================================================
+# OTP / RESET TOKEN STORE (IN-MEMORY, EXPIRY-BOUND)
+# ============================================================
+
+MAX_OTP_ATTEMPTS = 5
+
+_RESET_OTPS: dict[str, dict] = {}
+_VERIFIED_RESET_TOKENS: dict[str, dict] = {}
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+    role: str | None = None
+
+
+class VerifyResetCodeRequest(BaseModel):
+    email: EmailStr
+    code: str = Field(min_length=4, max_length=6)
+    role: str | None = None
+
+
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    code: str | None = Field(default=None, min_length=4, max_length=6)
+    reset_token: str | None = None
+    new_password: str = Field(min_length=8, max_length=128)
+    role: str | None = None
+
+
+def _hash_code(code: str) -> str:
+    secret = settings.jwt_secret_key
+    return hashlib.sha256(f"{secret}:{code}".encode("utf-8")).hexdigest()
+
+
+def _send_otp_email(recipient_email: str, otp_code: str, ttl_minutes: int) -> None:
+    smtp_email = settings.smtp_email
+    smtp_password = settings.smtp_app_password
+    smtp_host = settings.smtp_host
+    smtp_port = int(settings.smtp_port)
+
+    if not smtp_email or not smtp_password:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Email service is not configured on the server.",
+        )
+
+    msg = EmailMessage()
+    msg["Subject"] = "PlanWise AI — Password Reset OTP"
+    msg["From"] = smtp_email
+    msg["To"] = recipient_email
+    msg.set_content(
+        f"Your PlanWise AI password reset OTP is: {otp_code}\n\n"
+        f"This code expires in {ttl_minutes} minutes. "
+        "If you did not request this reset, ignore this email."
+    )
+
+    with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+        server.starttls()
+        server.login(smtp_email, smtp_password)
+        server.send_message(msg)
 
 
 @router.post(
@@ -116,6 +184,161 @@ def login(
         "access_token": access_token,
         "token_type": "bearer",
     }
+
+
+@router.post("/forgot-password")
+def forgot_password(
+    payload: ForgotPasswordRequest,
+    db: Session = Depends(get_db),
+):
+    normalized_email = payload.email.strip().lower()
+    user = get_user_by_email(db, normalized_email)
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No account found with this email address.",
+        )
+
+    if (
+        payload.role
+        and payload.role.strip().lower() == "admin"
+        and user.role != "admin"
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This email is not registered as an administrator account.",
+        )
+
+    ttl_minutes = getattr(settings, "otp_expire_minutes", 10)
+    otp_code = f"{secrets.randbelow(1_000_000):06d}"
+    expires_at = datetime.utcnow() + timedelta(minutes=ttl_minutes)
+
+    _RESET_OTPS[normalized_email] = {
+        "code_hash": _hash_code(otp_code),
+        "expires_at": expires_at,
+        "attempts": 0,
+    }
+
+    _send_otp_email(normalized_email, otp_code, ttl_minutes)
+
+    return {"message": "Verification OTP sent to your email."}
+
+
+@router.post("/verify-reset-code")
+def verify_reset_code(
+    payload: VerifyResetCodeRequest,
+    db: Session = Depends(get_db),
+):
+    normalized_email = payload.email.strip().lower()
+    user = get_user_by_email(db, normalized_email)
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No account found with this email address.",
+        )
+
+    record = _RESET_OTPS.get(normalized_email)
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No active OTP found. Please request a new code.",
+        )
+
+    if datetime.utcnow() > record["expires_at"]:
+        _RESET_OTPS.pop(normalized_email, None)
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OTP has expired. Please request a new code.",
+        )
+
+    if record["attempts"] >= MAX_OTP_ATTEMPTS:
+        _RESET_OTPS.pop(normalized_email, None)
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many invalid attempts. Please request a new OTP.",
+        )
+
+    if not hmac.compare_digest(
+        record["code_hash"], _hash_code(payload.code.strip())
+    ):
+        record["attempts"] += 1
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid verification OTP.",
+        )
+
+    _RESET_OTPS.pop(normalized_email, None)
+
+    token_ttl_minutes = getattr(settings, "reset_token_expire_minutes", 15)
+    reset_token = secrets.token_urlsafe(32)
+    _VERIFIED_RESET_TOKENS[reset_token] = {
+        "email": normalized_email,
+        "expires_at": datetime.utcnow() + timedelta(minutes=token_ttl_minutes),
+    }
+
+    return {
+        "verified": True,
+        "reset_token": reset_token,
+    }
+
+
+@router.post("/reset-password")
+def reset_password(
+    payload: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+):
+    normalized_email = payload.email.strip().lower()
+    user = get_user_by_email(db, normalized_email)
+
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No account found with this email address.",
+        )
+
+    token_valid = False
+    if payload.reset_token:
+        token_record = _VERIFIED_RESET_TOKENS.get(payload.reset_token)
+        if (
+            token_record
+            and token_record["email"] == normalized_email
+            and datetime.utcnow() <= token_record["expires_at"]
+        ):
+            token_valid = True
+            _VERIFIED_RESET_TOKENS.pop(payload.reset_token, None)
+
+    if not token_valid and payload.code:
+        otp_record = _RESET_OTPS.get(normalized_email)
+        if (
+            otp_record
+            and datetime.utcnow() <= otp_record["expires_at"]
+            and hmac.compare_digest(
+                otp_record["code_hash"], _hash_code(payload.code.strip())
+            )
+        ):
+            token_valid = True
+            _RESET_OTPS.pop(normalized_email, None)
+
+    if not token_valid:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="OTP verification is required before resetting password.",
+        )
+
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
+
+    create_activity_log(
+        db=db,
+        user_id=user.id,
+        action="password_reset",
+        category="user",
+        description=f"{user.name} reset their account password via OTP.",
+    )
+
+    return {"message": "Password updated successfully."}
 
 
 @router.get("/me")

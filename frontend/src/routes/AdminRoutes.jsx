@@ -38,9 +38,28 @@ function ProtectedAdmin() {
       document.querySelector(".admin-main")?.scrollTo(0, 0);
     }
     function follow(event) {
-      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
       const link = event.target.closest?.("a[href]");
-      if (!link || link.target || link.hasAttribute("download") || link.origin !== location.origin || !pages[link.pathname] || link.search || link.hash) return;
+      if (
+        !link ||
+        link.target ||
+        link.hasAttribute("download") ||
+        link.origin !== location.origin ||
+        !pages[link.pathname] ||
+        link.search ||
+        link.hash
+      ) {
+        return;
+      }
       event.preventDefault();
       if (link.pathname !== location.pathname) {
         history.pushState(null, "", link.pathname);
@@ -49,19 +68,37 @@ function ProtectedAdmin() {
     }
     document.addEventListener("click", follow);
     window.addEventListener("popstate", switchPage);
+    window.addEventListener("locationchange", switchPage);
     return () => {
       document.removeEventListener("click", follow);
       window.removeEventListener("popstate", switchPage);
+      window.removeEventListener("locationchange", switchPage);
     };
   }, []);
   const token = localStorage.getItem("planwise_access_token");
   if (sessionDue(token)) return null;
   const Page = pages[path] || AdminDashboard;
-  return <AdminLayout><Page /></AdminLayout>;
+  return (
+    <AdminLayout>
+      <Page />
+    </AdminLayout>
+  );
 }
 
 function AdminRoutes() {
-  return window.location.pathname === "/admin/login" ? <AdminLogin /> : <ProtectedAdmin />;
+  const [pathname, setPathname] = useState(window.location.pathname);
+
+  useEffect(() => {
+    const syncPath = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", syncPath);
+    window.addEventListener("locationchange", syncPath);
+    return () => {
+      window.removeEventListener("popstate", syncPath);
+      window.removeEventListener("locationchange", syncPath);
+    };
+  }, []);
+
+  return pathname === "/admin/login" ? <AdminLogin /> : <ProtectedAdmin />;
 }
 
 export default AdminRoutes;

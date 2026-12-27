@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import "./App.css";
 
 // ============================================================
@@ -63,19 +64,67 @@ import Notifications from "./pages/app/Notifications";
 import Profile from "./pages/app/Profile";
 import Settings from "./pages/app/Settings";
 
+const normalizePath = (rawPath) => {
+  if (!rawPath || rawPath === "/") return "/";
+  return rawPath.replace(/\/+$/, "") || "/";
+};
+
+// Patch history once at module load so pushState/replaceState always notify listeners
+if (typeof window !== "undefined" && !window.__planwiseHistoryPatched) {
+  window.__planwiseHistoryPatched = true;
+
+  const originalPushState = window.history.pushState.bind(window.history);
+  const originalReplaceState = window.history.replaceState.bind(window.history);
+
+  window.history.pushState = (...args) => {
+    originalPushState(...args);
+    window.dispatchEvent(new Event("locationchange"));
+  };
+
+  window.history.replaceState = (...args) => {
+    originalReplaceState(...args);
+    window.dispatchEvent(new Event("locationchange"));
+  };
+}
+
 // ============================================================
 // APP CONTENT
 // ============================================================
 
 function AppContent() {
-  const path = window.location.pathname;
+  const [locationState, setLocationState] = useState(() => ({
+    path: normalizePath(window.location.pathname),
+    search: window.location.search,
+  }));
+
+  useEffect(() => {
+    const handleLocationChange = () => {
+      setLocationState({
+        path: normalizePath(window.location.pathname),
+        search: window.location.search,
+      });
+    };
+
+    // Sync immediately on mount in case URL changed before listener attached
+    handleLocationChange();
+
+    window.addEventListener("popstate", handleLocationChange);
+    window.addEventListener("locationchange", handleLocationChange);
+
+    return () => {
+      window.removeEventListener("popstate", handleLocationChange);
+      window.removeEventListener("locationchange", handleLocationChange);
+    };
+  }, []);
+
+  const { path, search } = locationState;
 
   // ==========================================================
   // ADMIN PANEL
   // ==========================================================
 
   if (path.startsWith("/admin")) {
-    return <AdminRoutes />;
+    return <AdminRoutes key={path + search} />;
   }
 
   // ==========================================================
@@ -98,7 +147,7 @@ function AppContent() {
   }
 
   if (path === "/employee/forgot-password") {
-    return <EmployeeForgotPassword />;
+    return <EmployeeForgotPassword key={search} />;
   }
 
   if (path.startsWith("/employee/setup")) {
@@ -170,7 +219,7 @@ function AppContent() {
   }
 
   if (path === "/employee/reset-password") {
-    return <EmployeeResetPassword />;
+    return <EmployeeResetPassword key={search} />;
   }
 
   // ==========================================================
@@ -262,15 +311,15 @@ function AppContent() {
   // ==========================================================
 
   if (path === "/auth/signin") {
-    return <SignIn />;
+    return <SignIn key={search} />;
   }
 
-  if (path === "/auth/signup") {
-    return <Signup />;
+  if (path === "/auth/signup" || path === "/signup") {
+    return <Signup key={search} />;
   }
 
-  if (path === "/auth/forgot-password") {
-    return <ForgotPassword />;
+  if (path === "/auth/forgot-password" || path === "/forgot-password") {
+    return <ForgotPassword key={search} />;
   }
 
   // ==========================================================

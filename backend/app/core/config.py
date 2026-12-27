@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     smtp_email: str | None = None
     smtp_app_password: str | None = None
 
+    # Password reset OTP configuration
+    otp_expire_minutes: int = 10
+    reset_token_expire_minutes: int = 15
+
     # Existing email configuration
     resend_api_key: str | None = None
     resend_from_email: str = "onboarding@resend.dev"

@@ -1,400 +1,508 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./Auth.css";
 
-function ForgotPassword() {
-  const [step, setStep] = useState(1);
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
-  const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
+const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
+const readQueryParams = () => {
+  if (typeof window === "undefined") {
+    return { role: "user", email: "" };
+  }
+  const params = new URLSearchParams(window.location.search);
+  return {
+    role: (params.get("role") || "user").trim().toLowerCase(),
+    email: (params.get("email") || "").trim().toLowerCase(),
+  };
+};
+
+const parseApiError = async (response, fallback) => {
+  try {
+    const data = await response.json();
+    if (typeof data?.detail === "string") return data.detail;
+    if (Array.isArray(data?.detail) && data.detail[0]?.msg) {
+      return data.detail[0].msg;
+    }
+    if (typeof data?.message === "string") return data.message;
+  } catch {
+    // Ignore non-JSON error body
+  }
+  return fallback;
+};
+
+function ForgotPassword() {
+  const initialQuery = useMemo(() => readQueryParams(), []);
+
+  const [role, setRole] = useState(initialQuery.role);
+  const [step, setStep] = useState(1); // 1: Email, 2: OTP, 3: New Password, 4: Done
+
+  const [email, setEmail] = useState(initialQuery.email);
+  const [otp, setOtp] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [otpVerified, setOtpVerified] = useState(false);
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  const [info, setInfo] = useState("");
   const [error, setError] = useState("");
-
   const [passwordError, setPasswordError] = useState("");
   const [confirmPasswordError, setConfirmPasswordError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSendCode = (event) => {
-    event.preventDefault();
-
-    setError("");
-
-    // Backend will send the 4-digit code to this email later.
-    setStep(2);
-  };
-
-  const handleVerifyCode = (event) => {
-    event.preventDefault();
-
-    if (code.length !== 4) {
-      setError("Please enter the 4-digit code");
-      return;
-    }
-
-    setError("");
-
-    // Backend will verify the code later.
-    setStep(3);
-  };
-
-  const handlePasswordChange = (event) => {
-    const value = event.target.value;
-
-    setPassword(value);
-
-    if (value.length > 0 && value.length < 4) {
-      setPasswordError("Password is too short");
-    } else if (value.length > 12) {
-      setPasswordError("Password is too long");
-    } else {
+  useEffect(() => {
+    const syncFromLocation = () => {
+      const next = readQueryParams();
+      setRole(next.role);
+      if (next.email) {
+        setEmail(next.email);
+      }
+      setStep(1);
+      setOtp("");
+      setResetToken("");
+      setOtpVerified(false);
+      setPassword("");
+      setConfirmPassword("");
+      setInfo("");
+      setError("");
       setPasswordError("");
-    }
-
-    if (
-      confirmPassword.length > 0 &&
-      value !== confirmPassword
-    ) {
-      setConfirmPasswordError("Passwords do not match");
-    } else {
       setConfirmPasswordError("");
+    };
+
+    window.addEventListener("popstate", syncFromLocation);
+    return () => window.removeEventListener("popstate", syncFromLocation);
+  }, []);
+
+  const isAdminFlow = role === "admin";
+  const signInPath = isAdminFlow ? "/admin/login" : "/auth/signin";
+  const normalizedEmail = email.trim().toLowerCase();
+
+  const navigateTo = (path) => {
+    if (path && path !== window.location.pathname + window.location.search) {
+      window.history.pushState(null, "", path);
+      window.dispatchEvent(new PopStateEvent("popstate"));
     }
   };
 
-  const handleConfirmPasswordChange = (event) => {
-    const value = event.target.value;
+  const validatePasswords = (nextPass, nextConfirm) => {
+    let passErr = "";
+    let confirmErr = "";
 
-    setConfirmPassword(value);
-
-    if (value !== password) {
-      setConfirmPasswordError("Passwords do not match");
-    } else {
-      setConfirmPasswordError("");
+    if (nextPass.length < 8) {
+      passErr = "Password must be at least 8 characters.";
+    } else if (nextPass.length > 128) {
+      passErr = "Password is too long.";
     }
+
+    if (nextConfirm.length > 0 && nextPass !== nextConfirm) {
+      confirmErr = "Passwords do not match.";
+    }
+
+    setPasswordError(passErr);
+    setConfirmPasswordError(confirmErr);
+    return !passErr && nextPass === nextConfirm;
   };
 
-  const handleResetPassword = (event) => {
+  const handleSendOtp = async (event) => {
     event.preventDefault();
+    setError("");
+    setInfo("");
 
-    if (password.length < 4) {
-      setPasswordError("Password is too short");
+    if (!normalizedEmail || !isValidEmail(normalizedEmail)) {
+      setError("Please enter a valid registered email address.");
       return;
     }
 
-    if (password.length > 12) {
-      setPasswordError("Password is too long");
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: normalizedEmail,
+          role: isAdminFlow ? "admin" : "user",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          await parseApiError(
+            response,
+            "Could not send OTP to this email address."
+          )
+        );
+      }
+
+      const data = await response.json().catch(() => ({}));
+      if (data?.reset_token) {
+        setResetToken(String(data.reset_token));
+      }
+
+      setOtp("");
+      setOtpVerified(false);
+      setInfo(
+        `If an account exists for ${normalizedEmail}, a verification OTP has been sent.`
+      );
+      setStep(2);
+    } catch (err) {
+      setError(err?.message || "Failed to send OTP.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVerifyOtp = async (event) => {
+    event.preventDefault();
+    setError("");
+    setInfo("");
+
+    if (otp.length < 4) {
+      setError("Please enter the verification OTP sent to your email.");
       return;
     }
 
-    if (password !== confirmPassword) {
-      setConfirmPasswordError("Passwords do not match");
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/auth/verify-reset-code`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: normalizedEmail,
+            code: otp,
+            role: isAdminFlow ? "admin" : "user",
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          await parseApiError(response, "Invalid or expired OTP.")
+        );
+      }
+
+      const data = await response.json().catch(() => ({}));
+      if (data?.reset_token) {
+        setResetToken(String(data.reset_token));
+      }
+
+      setOtpVerified(true);
+      setStep(3);
+    } catch (err) {
+      setError(err?.message || "OTP verification failed.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleResetPassword = async (event) => {
+    event.preventDefault();
+    setError("");
+
+    if (!otpVerified && !resetToken) {
+      setError("Please verify your OTP first.");
+      setStep(2);
       return;
     }
 
-    setPasswordError("");
-    setConfirmPasswordError("");
+    if (!validatePasswords(password, confirmPassword)) {
+      if (!confirmPassword) {
+        setConfirmPasswordError("Please confirm your new password.");
+      }
+      return;
+    }
 
-    // Backend password reset will be connected later.
-    setStep(4);
+    setIsSubmitting(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: normalizedEmail,
+          code: otp,
+          reset_token: resetToken || undefined,
+          new_password: password,
+          role: isAdminFlow ? "admin" : "user",
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          await parseApiError(response, "Could not reset password.")
+        );
+      }
+
+      setPassword("");
+      setConfirmPassword("");
+      setOtp("");
+      setResetToken("");
+      setOtpVerified(false);
+      setStep(4);
+    } catch (err) {
+      setError(err?.message || "Failed to reset password.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className="auth-page">
-
       <div className="auth-container">
-
-        {/* BRAND */}
         <div className="auth-brand">
-          <a href="/" className="auth-logo">
+          <a
+            href="/"
+            className="auth-logo"
+            onClick={(event) => {
+              event.preventDefault();
+              navigateTo("/");
+            }}
+          >
             <span className="auth-logo-mark">P</span>
-
             <span className="auth-logo-text">
               PlanWise <span>AI</span>
             </span>
           </a>
         </div>
 
-
-        {/* STEP 1 - EMAIL */}
         {step === 1 && (
           <div className="auth-card">
-
             <div className="auth-header">
               <span className="auth-label">
-                PASSWORD RECOVERY
+                {isAdminFlow ? "ADMIN OTP RECOVERY" : "PASSWORD RECOVERY"}
               </span>
-
               <h1>
                 Forgot your
                 <span> password?</span>
               </h1>
-
               <p>
-                Enter the email address linked to your
-                PlanWise account and we'll send you a
-                4-digit verification code.
+                Enter the registered{" "}
+                {isAdminFlow ? "administrator " : "account "}
+                email address to receive a verification OTP.
               </p>
             </div>
 
-            <form
-              className="auth-form"
-              onSubmit={handleSendCode}
-            >
-
+            <form className="auth-form" onSubmit={handleSendOtp} noValidate>
               <div className="form-group">
-                <label htmlFor="email">
-                  Email Address
-                </label>
-
+                <label htmlFor="email">Email Address</label>
                 <input
                   id="email"
                   type="email"
-                  placeholder="Enter your email"
-                  value={email}
-                  onChange={(event) =>
-                    setEmail(event.target.value)
+                  autoComplete="email"
+                  placeholder={
+                    isAdminFlow
+                      ? "mfahadsaleem001@gmail.com"
+                      : "Enter your registered email"
                   }
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    if (error) setError("");
+                  }}
                   required
                 />
+                {error && <p className="password-error">{error}</p>}
               </div>
 
               <button
                 type="submit"
                 className="auth-submit"
+                disabled={isSubmitting}
               >
-                Send Code
+                {isSubmitting ? "Sending OTP..." : "Send OTP"}
                 <span>→</span>
               </button>
-
             </form>
 
             <div className="auth-switch">
-              <span>
-                Remember your password?
-              </span>
-
-              <a href="/auth/signin">
-                Signin
+              <span>Remember your password?</span>
+              <a
+                href={signInPath}
+                onClick={(event) => {
+                  event.preventDefault();
+                  navigateTo(signInPath);
+                }}
+              >
+                {isAdminFlow ? "Admin Signin" : "Signin"}
               </a>
             </div>
-
           </div>
         )}
 
-
-        {/* STEP 2 - VERIFY CODE */}
         {step === 2 && (
           <div className="auth-card">
-
             <div className="auth-header">
-              <span className="auth-label">
-                VERIFY EMAIL
-              </span>
-
+              <span className="auth-label">VERIFY OTP</span>
               <h1>
                 Enter your
-                <span> code.</span>
+                <span> OTP.</span>
               </h1>
-
               <p>
-                We've sent a 4-digit verification code to
-                your email address.
+                Verification code sent to <strong>{normalizedEmail}</strong>.
               </p>
             </div>
 
-            <form
-              className="auth-form"
-              onSubmit={handleVerifyCode}
-            >
-
+            <form className="auth-form" onSubmit={handleVerifyOtp} noValidate>
               <div className="form-group">
-                <label htmlFor="code">
-                  Verification Code
-                </label>
-
+                <label htmlFor="otp">Verification OTP</label>
                 <input
-                  id="code"
+                  id="otp"
                   type="text"
                   inputMode="numeric"
-                  placeholder="Enter 4-digit code"
-                  value={code}
+                  placeholder="Enter 6-digit or 4-digit OTP"
+                  value={otp}
                   onChange={(event) => {
-                    const value =
-                      event.target.value
-                        .replace(/\D/g, "")
-                        .slice(0, 4);
-
-                    setCode(value);
-                    setError("");
+                    const cleaned = event.target.value
+                      .replace(/\D/g, "")
+                      .slice(0, 6);
+                    setOtp(cleaned);
+                    if (error) setError("");
                   }}
-                  maxLength={4}
+                  maxLength={6}
                   required
                 />
-
-                {error && (
-                  <p className="password-error">
-                    {error}
-                  </p>
-                )}
+                {info && !error && <p className="auth-info-note">{info}</p>}
+                {error && <p className="password-error">{error}</p>}
               </div>
 
               <button
                 type="submit"
                 className="auth-submit"
+                disabled={isSubmitting}
               >
-                Verify Code
+                {isSubmitting ? "Verifying..." : "Verify OTP"}
                 <span>→</span>
               </button>
-
             </form>
 
             <div className="auth-switch">
-              <span>
-                Didn't receive the code?
-              </span>
-
+              <span>Wrong email or need resend?</span>
               <button
                 type="button"
                 className="forgot-password"
-                onClick={() => setStep(1)}
+                disabled={isSubmitting}
+                onClick={() => {
+                  setError("");
+                  setInfo("");
+                  setStep(1);
+                }}
               >
-                Try again
+                Change email
               </button>
             </div>
-
           </div>
         )}
 
-
-        {/* STEP 3 - RESET PASSWORD */}
         {step === 3 && (
           <div className="auth-card">
-
             <div className="auth-header">
-              <span className="auth-label">
-                RESET PASSWORD
-              </span>
-
+              <span className="auth-label">NEW PASSWORD</span>
               <h1>
                 Create a
                 <span> new password.</span>
               </h1>
-
               <p>
-                Choose a new password for your PlanWise
-                account.
+                OTP verified for <strong>{normalizedEmail}</strong>. Set your
+                new password below.
               </p>
             </div>
 
             <form
               className="auth-form"
               onSubmit={handleResetPassword}
+              noValidate
             >
-
-              {/* NEW PASSWORD */}
               <div className="form-group">
-
-                <label htmlFor="newPassword">
-                  New Password
-                </label>
-
+                <label htmlFor="newPassword">New Password</label>
                 <input
                   id="newPassword"
                   type="password"
-                  placeholder="Enter new password"
+                  autoComplete="new-password"
+                  placeholder="Enter new password (min 8 chars)"
                   value={password}
-                  onChange={handlePasswordChange}
-                  maxLength={13}
+                  onChange={(event) => {
+                    const val = event.target.value;
+                    setPassword(val);
+                    setError("");
+                    validatePasswords(val, confirmPassword);
+                  }}
+                  maxLength={128}
                   required
                 />
-
                 {passwordError && (
-                  <p className="password-error">
-                    {passwordError}
-                  </p>
+                  <p className="password-error">{passwordError}</p>
                 )}
-
               </div>
 
-
-              {/* CONFIRM PASSWORD */}
               <div className="form-group">
-
-                <label htmlFor="confirmPassword">
-                  Confirm Password
-                </label>
-
+                <label htmlFor="confirmPassword">Confirm Password</label>
                 <input
                   id="confirmPassword"
                   type="password"
+                  autoComplete="new-password"
                   placeholder="Confirm new password"
                   value={confirmPassword}
-                  onChange={handleConfirmPasswordChange}
-                  maxLength={13}
+                  onChange={(event) => {
+                    const val = event.target.value;
+                    setConfirmPassword(val);
+                    setError("");
+                    validatePasswords(password, val);
+                  }}
+                  maxLength={128}
                   required
                 />
-
                 {confirmPasswordError && (
-                  <p className="password-error">
-                    {confirmPasswordError}
-                  </p>
+                  <p className="password-error">{confirmPasswordError}</p>
                 )}
-
               </div>
 
+              {error && <p className="password-error">{error}</p>}
 
               <button
                 type="submit"
                 className="auth-submit"
+                disabled={isSubmitting}
               >
-                Reset Password
+                {isSubmitting ? "Resetting..." : "Reset Password"}
                 <span>→</span>
               </button>
-
             </form>
-
           </div>
         )}
 
-
-        {/* STEP 4 - SUCCESS */}
         {step === 4 && (
           <div className="auth-card">
-
             <div className="auth-header">
-              <span className="auth-label">
-                PASSWORD UPDATED
-              </span>
-
+              <span className="auth-label">PASSWORD UPDATED</span>
               <h1>
                 Password
                 <span> reset successfully.</span>
               </h1>
-
               <p>
-                Your PlanWise password has been updated.
-                You can now signin using your new password.
+                Your password has been updated. You can now sign in with your
+                new password.
               </p>
             </div>
 
             <a
-              href="/auth/signin"
+              href={signInPath}
               className="auth-submit"
+              onClick={(event) => {
+                event.preventDefault();
+                navigateTo(signInPath);
+              }}
             >
-              Go to Signin
+              {isAdminFlow ? "Go to Admin Signin" : "Go to Signin"}
               <span>→</span>
             </a>
-
           </div>
         )}
-
 
         <p className="auth-footer-note">
           Intelligent project estimation &amp; planning
         </p>
-
       </div>
-
     </div>
   );
 }
