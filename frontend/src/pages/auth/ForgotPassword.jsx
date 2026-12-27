@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import "./Auth.css";
 
 const API_BASE_URL =
@@ -44,6 +45,8 @@ function ForgotPassword() {
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [info, setInfo] = useState("");
   const [error, setError] = useState("");
@@ -64,6 +67,8 @@ function ForgotPassword() {
       setOtpVerified(false);
       setPassword("");
       setConfirmPassword("");
+      setShowPassword(false);
+      setShowConfirmPassword(false);
       setInfo("");
       setError("");
       setPasswordError("");
@@ -71,7 +76,11 @@ function ForgotPassword() {
     };
 
     window.addEventListener("popstate", syncFromLocation);
-    return () => window.removeEventListener("popstate", syncFromLocation);
+    window.addEventListener("locationchange", syncFromLocation);
+    return () => {
+      window.removeEventListener("popstate", syncFromLocation);
+      window.removeEventListener("locationchange", syncFromLocation);
+    };
   }, []);
 
   const isAdminFlow = role === "admin";
@@ -79,9 +88,11 @@ function ForgotPassword() {
   const normalizedEmail = email.trim().toLowerCase();
 
   const navigateTo = (path) => {
-    if (path && path !== window.location.pathname + window.location.search) {
+    const currentUrl = window.location.pathname + window.location.search;
+    if (path && path !== currentUrl) {
       window.history.pushState(null, "", path);
       window.dispatchEvent(new PopStateEvent("popstate"));
+      window.dispatchEvent(new Event("locationchange"));
     }
   };
 
@@ -245,6 +256,25 @@ function ForgotPassword() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const toggleBtnStyle = {
+    position: "absolute",
+    right: "10px",
+    top: "50%",
+    transform: "translateY(-50%)",
+    width: "32px",
+    height: "32px",
+    background: "none",
+    border: "none",
+    borderRadius: "8px",
+    padding: 0,
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    color: "#6E5D5D",
+    transition: "color 0.18s ease, background-color 0.18s ease",
   };
 
   return (
@@ -415,21 +445,44 @@ function ForgotPassword() {
             >
               <div className="form-group">
                 <label htmlFor="newPassword">New Password</label>
-                <input
-                  id="newPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="Enter new password (min 8 chars)"
-                  value={password}
-                  onChange={(event) => {
-                    const val = event.target.value;
-                    setPassword(val);
-                    setError("");
-                    validatePasswords(val, confirmPassword);
+                <div
+                  style={{
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                    width: "100%",
                   }}
-                  maxLength={128}
-                  required
-                />
+                >
+                  <input
+                    id="newPassword"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Enter new password (min 8 chars)"
+                    value={password}
+                    onChange={(event) => {
+                      const val = event.target.value;
+                      setPassword(val);
+                      setError("");
+                      validatePasswords(val, confirmPassword);
+                    }}
+                    maxLength={128}
+                    required
+                    style={{ width: "100%", paddingRight: "44px" }}
+                  />
+                  <button
+                    type="button"
+                    className="auth-password-toggle"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    style={toggleBtnStyle}
+                  >
+                    {showPassword ? (
+                      <EyeOff key="fp-new-off" size={17} />
+                    ) : (
+                      <Eye key="fp-new-on" size={17} />
+                    )}
+                  </button>
+                </div>
                 {passwordError && (
                   <p className="password-error">{passwordError}</p>
                 )}
@@ -437,21 +490,48 @@ function ForgotPassword() {
 
               <div className="form-group">
                 <label htmlFor="confirmPassword">Confirm Password</label>
-                <input
-                  id="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder="Confirm new password"
-                  value={confirmPassword}
-                  onChange={(event) => {
-                    const val = event.target.value;
-                    setConfirmPassword(val);
-                    setError("");
-                    validatePasswords(password, val);
+                <div
+                  style={{
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                    width: "100%",
                   }}
-                  maxLength={128}
-                  required
-                />
+                >
+                  <input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    placeholder="Confirm new password"
+                    value={confirmPassword}
+                    onChange={(event) => {
+                      const val = event.target.value;
+                      setConfirmPassword(val);
+                      setError("");
+                      validatePasswords(password, val);
+                    }}
+                    maxLength={128}
+                    required
+                    style={{ width: "100%", paddingRight: "44px" }}
+                  />
+                  <button
+                    type="button"
+                    className="auth-password-toggle"
+                    aria-label={
+                      showConfirmPassword
+                        ? "Hide confirm password"
+                        : "Show confirm password"
+                    }
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                    style={toggleBtnStyle}
+                  >
+                    {showConfirmPassword ? (
+                      <EyeOff key="fp-confirm-off" size={17} />
+                    ) : (
+                      <Eye key="fp-confirm-on" size={17} />
+                    )}
+                  </button>
+                </div>
                 {confirmPasswordError && (
                   <p className="password-error">{confirmPasswordError}</p>
                 )}
