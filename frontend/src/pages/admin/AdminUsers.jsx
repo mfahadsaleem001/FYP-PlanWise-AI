@@ -1,3 +1,4 @@
+import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import { adminFetch } from "../../services/adminSession";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -21,7 +22,7 @@ import {
 import "./AdminDashboard.css";
 import "./AdminUsers.css";
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
 function AdminUsers() {
   const [users, setUsers] = useState([]);
@@ -93,7 +94,7 @@ function AdminUsers() {
   };
 
   useEffect(() => {
-    fetchUsers();
+    return scheduleAdminLoad(() => fetchUsers());
   }, []);
 
   const fetchUserDetails = async (userId) => {

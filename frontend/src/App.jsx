@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./App.css";
 
 // ============================================================
@@ -69,6 +69,72 @@ const normalizePath = (rawPath) => {
   return rawPath.replace(/\/+$/, "") || "/";
 };
 
+const readLocationSnapshot = () => {
+  if (typeof window === "undefined") {
+    return { path: "/", search: "" };
+  }
+  return {
+    path: normalizePath(window.location.pathname),
+    search: window.location.search || "",
+  };
+};
+
+class RouteErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, errorMessage: "" };
+  }
+
+  static getDerivedStateFromError(error) {
+    return {
+      hasError: true,
+      errorMessage: error?.message || "Unexpected rendering error",
+    };
+  }
+
+  componentDidCatch(error, info) {
+    console.error("Route render error:", error, info);
+  }
+
+  componentDidUpdate(prevProps) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, errorMessage: "" });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="auth-page">
+          <div className="auth-container">
+            <div className="auth-card">
+              <div className="auth-header">
+                <span className="auth-label">RECOVERY</span>
+                <h1>
+                  Page could not <span>load.</span>
+                </h1>
+                <p>{this.state.errorMessage}</p>
+              </div>
+              <button
+                type="button"
+                className="auth-submit"
+                onClick={() => {
+                  this.setState({ hasError: false, errorMessage: "" });
+                  window.location.reload();
+                }}
+              >
+                Reload Page <span>→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return this.props.children;
+  }
+}
+
 // Patch history once at module load so pushState/replaceState always notify listeners
 if (typeof window !== "undefined" && !window.__planwiseHistoryPatched) {
   window.__planwiseHistoryPatched = true;
@@ -76,14 +142,18 @@ if (typeof window !== "undefined" && !window.__planwiseHistoryPatched) {
   const originalPushState = window.history.pushState.bind(window.history);
   const originalReplaceState = window.history.replaceState.bind(window.history);
 
+  const notifyLocationChange = () => {
+    window.dispatchEvent(new CustomEvent("locationchange"));
+  };
+
   window.history.pushState = (...args) => {
     originalPushState(...args);
-    window.dispatchEvent(new Event("locationchange"));
+    notifyLocationChange();
   };
 
   window.history.replaceState = (...args) => {
     originalReplaceState(...args);
-    window.dispatchEvent(new Event("locationchange"));
+    notifyLocationChange();
   };
 }
 
@@ -92,20 +162,18 @@ if (typeof window !== "undefined" && !window.__planwiseHistoryPatched) {
 // ============================================================
 
 function AppContent() {
-  const [locationState, setLocationState] = useState(() => ({
-    path: normalizePath(window.location.pathname),
-    search: window.location.search,
-  }));
+  const [locationState, setLocationState] = useState(readLocationSnapshot);
 
   useEffect(() => {
     const handleLocationChange = () => {
-      setLocationState({
-        path: normalizePath(window.location.pathname),
-        search: window.location.search,
-      });
+      const next = readLocationSnapshot();
+
+      setLocationState((prev) =>
+        prev.path === next.path && prev.search === next.search ? prev : next
+      );
+      window.scrollTo(0, 0);
     };
 
-    // Sync immediately on mount in case URL changed before listener attached
     handleLocationChange();
 
     window.addEventListener("popstate", handleLocationChange);
@@ -118,6 +186,22 @@ function AppContent() {
   }, []);
 
   const { path, search } = locationState;
+
+  // ==========================================================
+  // AUTHENTICATION (checked before /admin prefix guards)
+  // ==========================================================
+
+  if (path === "/auth/signin") {
+    return <SignIn key={`signin${search}`} />;
+  }
+
+  if (path === "/auth/signup" || path === "/signup") {
+    return <Signup key={`signup${search}`} />;
+  }
+
+  if (path === "/auth/forgot-password" || path === "/forgot-password") {
+    return <ForgotPassword key={`forgot${search}`} />;
+  }
 
   // ==========================================================
   // ADMIN PANEL
@@ -307,22 +391,6 @@ function AppContent() {
   }
 
   // ==========================================================
-  // AUTHENTICATION
-  // ==========================================================
-
-  if (path === "/auth/signin") {
-    return <SignIn key={search} />;
-  }
-
-  if (path === "/auth/signup" || path === "/signup") {
-    return <Signup key={search} />;
-  }
-
-  if (path === "/auth/forgot-password" || path === "/forgot-password") {
-    return <ForgotPassword key={search} />;
-  }
-
-  // ==========================================================
   // LANDING PAGE
   // ==========================================================
 
@@ -345,9 +413,30 @@ function AppContent() {
 }
 
 function App() {
+  const [routeKey, setRouteKey] = useState(() => {
+    const snap = readLocationSnapshot();
+    return `${snap.path}${snap.search}`;
+  });
+
+  useEffect(() => {
+    const syncKey = () => {
+      const snap = readLocationSnapshot();
+      setRouteKey(`${snap.path}${snap.search}`);
+    };
+
+    window.addEventListener("popstate", syncKey);
+    window.addEventListener("locationchange", syncKey);
+    return () => {
+      window.removeEventListener("popstate", syncKey);
+      window.removeEventListener("locationchange", syncKey);
+    };
+  }, []);
+
   return (
     <ToastProvider>
-      <AppContent />
+      <RouteErrorBoundary resetKey={routeKey}>
+        <AppContent />
+      </RouteErrorBoundary>
     </ToastProvider>
   );
 }

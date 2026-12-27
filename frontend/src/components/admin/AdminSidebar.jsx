@@ -38,6 +38,8 @@ function AdminSidebar() {
 
           <a
             href="/admin/dashboard"
+            aria-label="Dashboard"
+            aria-current={currentPath === "/admin/dashboard" ? "page" : undefined}
             className={`sidebar-link ${
               currentPath === "/admin/dashboard" ? "active" : ""
             }`}
@@ -55,6 +57,8 @@ function AdminSidebar() {
 
           <a
             href="/admin/users"
+            aria-label="Users"
+            aria-current={currentPath === "/admin/users" ? "page" : undefined}
             className={`sidebar-link ${
               currentPath === "/admin/users" ? "active" : ""
             }`}
@@ -67,6 +71,8 @@ function AdminSidebar() {
 
           <a
             href="/admin/employees"
+            aria-label="Employees"
+            aria-current={currentPath === "/admin/employees" ? "page" : undefined}
             className={`sidebar-link ${
               currentPath === "/admin/employees" ? "active" : ""
             }`}
@@ -79,6 +85,8 @@ function AdminSidebar() {
 
           <a
             href="/admin/projects"
+            aria-label="Projects"
+            aria-current={currentPath === "/admin/projects" ? "page" : undefined}
             className={`sidebar-link ${
               currentPath === "/admin/projects" ? "active" : ""
             }`}
@@ -91,6 +99,8 @@ function AdminSidebar() {
 
           <a
             href="/admin/project-requests"
+            aria-label="Project Requests"
+            aria-current={currentPath === "/admin/project-requests" ? "page" : undefined}
             className={`sidebar-link ${
               currentPath === "/admin/project-requests" ? "active" : ""
             }`}
@@ -108,6 +118,8 @@ function AdminSidebar() {
 
           <a
             href="/admin/models"
+            aria-label="Model Monitoring"
+            aria-current={currentPath === "/admin/models" ? "page" : undefined}
             className={`sidebar-link ${
               currentPath === "/admin/models" ? "active" : ""
             }`}
@@ -125,6 +137,8 @@ function AdminSidebar() {
 
           <a
             href="/admin/activity"
+            aria-label="Activity Logs"
+            aria-current={currentPath === "/admin/activity" ? "page" : undefined}
             className={`sidebar-link ${
               currentPath === "/admin/activity" ? "active" : ""
             }`}
@@ -137,6 +151,8 @@ function AdminSidebar() {
 
           <a
             href="/admin/notifications"
+            aria-label="Notifications"
+            aria-current={currentPath === "/admin/notifications" ? "page" : undefined}
             className={`sidebar-link ${
               currentPath === "/admin/notifications" ? "active" : ""
             }`}
@@ -149,6 +165,8 @@ function AdminSidebar() {
 
           <a
             href="/admin/settings"
+            aria-label="Settings"
+            aria-current={currentPath === "/admin/settings" ? "page" : undefined}
             className={`sidebar-link ${
               currentPath === "/admin/settings" ? "active" : ""
             }`}
@@ -175,6 +193,7 @@ function AdminSidebar() {
         {/* LOGOUT */}
         <button
           type="button"
+          aria-label="Logout"
           className="sidebar-logout"
           onClick={handleLogout}
         >

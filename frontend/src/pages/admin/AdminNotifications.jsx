@@ -1,3 +1,4 @@
+import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import { adminFetch } from "../../services/adminSession";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -225,8 +226,9 @@ function AdminNotifications() {
   );
 
   useEffect(() => {
-    fetchNotifications(currentPage);
+    const cancelLoad = scheduleAdminLoad(() => fetchNotifications(currentPage));
     return () => {
+      cancelLoad();
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
       }

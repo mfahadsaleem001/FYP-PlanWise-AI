@@ -1,3 +1,4 @@
+import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
@@ -344,7 +345,7 @@ function AdminProjects() {
   }, []);
 
   useEffect(() => {
-    fetchProjects();
+    return scheduleAdminLoad(() => fetchProjects());
   }, [fetchProjects]);
 
   // ============================================================
@@ -388,6 +389,22 @@ function AdminProjects() {
   // MODAL ESCAPE KEY
   // ============================================================
 
+  const closeAssignmentModal = useCallback(() => {
+    if (savingAssignment) return;
+
+    setShowAssignmentModal(false);
+    setAssignmentError("");
+    setAssignmentSuccess("");
+
+    if (selectedProject) {
+      if (assignmentReturnTo === "full") {
+        setShowFullProjectModal(true);
+      } else {
+        setShowProjectModal(true);
+      }
+    }
+  }, [savingAssignment, selectedProject, assignmentReturnTo]);
+
   useEffect(() => {
     const handleKeyDown = (event) => {
       if (event.key === "Escape") {
@@ -409,7 +426,7 @@ function AdminProjects() {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [showAssignmentModal, savingAssignment]);
+  }, [showAssignmentModal, savingAssignment, closeAssignmentModal]);
 
   // ============================================================
   // SUMMARY COUNTS
@@ -593,22 +610,6 @@ function AdminProjects() {
     setSelectedEmployeeIds(assignedIds);
 
     await fetchEmployees();
-  };
-
-  const closeAssignmentModal = () => {
-    if (savingAssignment) return;
-
-    setShowAssignmentModal(false);
-    setAssignmentError("");
-    setAssignmentSuccess("");
-
-    if (selectedProject) {
-      if (assignmentReturnTo === "full") {
-        setShowFullProjectModal(true);
-      } else {
-        setShowProjectModal(true);
-      }
-    }
   };
 
   const toggleEmployee = (employeeId) => {

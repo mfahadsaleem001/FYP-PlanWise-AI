@@ -21,6 +21,8 @@ import {
 
 import "./AdminDashboard.css";
 
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
 const PORTFOLIO_COLORS = [
   "#711d3c",
   "#4f46e5",
@@ -51,7 +53,7 @@ function AdminDashboard() {
         }
 
         const response = await adminFetch(
-          "http://127.0.0.1:8000/api/admin/dashboard",
+          `${API_BASE_URL}/api/admin/dashboard`,
           {
             method: "GET",
             signal: controller.signal,
@@ -91,8 +93,10 @@ function AdminDashboard() {
   }, []);
 
   const stats = dashboardData?.stats;
-  const projectTypeDistribution =
-    dashboardData?.project_type_distribution || [];
+  const projectTypeDistribution = useMemo(
+    () => dashboardData?.project_type_distribution || [],
+    [dashboardData?.project_type_distribution]
+  );
   const recentProjects = dashboardData?.recent_projects || [];
   const employeeResourceSummary = dashboardData?.employee_resource_summary;
   const recentActivity = dashboardData?.recent_activity || [];
@@ -104,7 +108,7 @@ function AdminDashboard() {
     );
 
     return filtered;
-  }, [dashboardData?.system_status]);
+  }, [dashboardData]);
 
   const isHealthy = systemStatus.length > 0 && systemStatus.every(
     (item) => ["operational", "healthy", "online", "ok"].includes(

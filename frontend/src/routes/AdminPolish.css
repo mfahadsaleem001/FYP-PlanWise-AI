@@ -451,3 +451,26 @@ body:has(.admin-content [role="dialog"]) { overflow: hidden; }
   .admin-layout .admin-content .request-chat-modal .request-chat-composer textarea { order: 0; flex-basis: 0; }
   .admin-content .request-chat-modal .request-chat-user-email { display: none; }
 }
+
+/* Fit chart labels and values within narrow cards. */
+.admin-models .admin-models-chart-card { container-type: inline-size; }
+@container (max-width: 350px) {
+  .admin-models-chart-card :is(.admin-models-bar-row,.admin-models-error-row) {
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 5px 8px;
+  }
+  .admin-models-chart-card .admin-models-bar-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .admin-models-chart-card .admin-models-bar-row > span {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-content .settings-accordion-stack > *,
+  .admin-content .settings-accordion-body {
+    animation: pwAdminAppear .32s ease-out both;
+  }
+}

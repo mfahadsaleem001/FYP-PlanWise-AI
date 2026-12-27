@@ -1,3 +1,4 @@
+import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import {
   useCallback,
   useEffect,
@@ -332,7 +333,7 @@ function Employees() {
   }, []);
 
   useEffect(() => {
-    fetchEmployees();
+    return scheduleAdminLoad(() => fetchEmployees());
   }, [fetchEmployees]);
 
   // ============================================================

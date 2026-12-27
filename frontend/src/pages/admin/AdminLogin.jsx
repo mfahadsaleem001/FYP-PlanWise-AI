@@ -35,9 +35,8 @@ function AdminLogin() {
     }
 
     const targetUrl = `${FORGOT_PASSWORD_PATH}?${params.toString()}`;
-    window.history.pushState(null, "", targetUrl);
-    window.dispatchEvent(new PopStateEvent("popstate"));
-    window.dispatchEvent(new Event("locationchange"));
+    // Password recovery is served by the public app entry point.
+    window.location.assign(targetUrl);
   };
 
   const handleSubmit = async (event) => {

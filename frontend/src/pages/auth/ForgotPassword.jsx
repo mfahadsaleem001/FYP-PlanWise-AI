@@ -5,17 +5,33 @@ import "./Auth.css";
 const API_BASE_URL =
   import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
+const ADMIN_EXPIRED_NOTICE_KEY = "planwise-admin-expired";
+
 const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 const readQueryParams = () => {
   if (typeof window === "undefined") {
     return { role: "user", email: "" };
   }
-  const params = new URLSearchParams(window.location.search);
-  return {
-    role: (params.get("role") || "user").trim().toLowerCase(),
-    email: (params.get("email") || "").trim().toLowerCase(),
-  };
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      role: (params.get("role") || "user").trim().toLowerCase(),
+      email: (params.get("email") || "").trim().toLowerCase(),
+    };
+  } catch {
+    return { role: "user", email: "" };
+  }
+};
+
+const clearStaleAdminNotice = () => {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(ADMIN_EXPIRED_NOTICE_KEY);
+    sessionStorage.removeItem("planwise-admin-auth");
+  } catch {
+    // Ignore storage access restrictions
+  }
 };
 
 const parseApiError = async (response, fallback) => {
@@ -55,7 +71,10 @@ function ForgotPassword() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    clearStaleAdminNotice();
+
     const syncFromLocation = () => {
+      clearStaleAdminNotice();
       const next = readQueryParams();
       setRole(next.role);
       if (next.email) {
@@ -90,9 +109,10 @@ function ForgotPassword() {
   const navigateTo = (path) => {
     const currentUrl = window.location.pathname + window.location.search;
     if (path && path !== currentUrl) {
+      clearStaleAdminNotice();
       window.history.pushState(null, "", path);
       window.dispatchEvent(new PopStateEvent("popstate"));
-      window.dispatchEvent(new Event("locationchange"));
+      window.dispatchEvent(new CustomEvent("locationchange"));
     }
   };
 

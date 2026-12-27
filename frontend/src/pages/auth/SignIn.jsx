@@ -8,6 +8,7 @@ function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isToggleHovered, setIsToggleHovered] = useState(false);
   const [passwordError, setPasswordError] = useState("");
 
   const navigateTo = (path) => {
@@ -15,7 +16,7 @@ function SignIn() {
     if (path && path !== currentUrl) {
       window.history.pushState(null, "", path);
       window.dispatchEvent(new PopStateEvent("popstate"));
-      window.dispatchEvent(new Event("locationchange"));
+      window.dispatchEvent(new CustomEvent("locationchange"));
     }
   };
 
@@ -133,6 +134,7 @@ function SignIn() {
                   position: "relative",
                   display: "flex",
                   alignItems: "center",
+                  width: "100%",
                 }}
               >
                 <input
@@ -144,26 +146,45 @@ function SignIn() {
                   onChange={handlePasswordChange}
                   maxLength={12}
                   required
-                  style={{ width: "100%", paddingRight: "42px" }}
+                  style={{ width: "100%", paddingRight: "44px" }}
                 />
 
                 <button
                   type="button"
+                  className="auth-password-toggle"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword((prev) => !prev)}
+                  onMouseEnter={() => setIsToggleHovered(true)}
+                  onMouseLeave={() => setIsToggleHovered(false)}
                   style={{
                     position: "absolute",
                     right: "10px",
-                    background: "none",
+                    top: "50%",
+                    transform: isToggleHovered
+                      ? "translateY(-50%) scale(1.05)"
+                      : "translateY(-50%)",
+                    width: "32px",
+                    height: "32px",
+                    background: isToggleHovered
+                      ? "rgba(110, 93, 93, 0.08)"
+                      : "none",
                     border: "none",
-                    padding: "4px",
+                    borderRadius: "8px",
+                    padding: 0,
                     cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
-                    color: "inherit",
+                    justifyContent: "center",
+                    color: isToggleHovered ? "#2B2121" : "#6E5D5D",
+                    transition:
+                      "color 0.18s ease, background-color 0.18s ease, transform 0.18s ease",
                   }}
                 >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  {showPassword ? (
+                    <EyeOff key="signin-pw-off" size={17} />
+                  ) : (
+                    <Eye key="signin-pw-on" size={17} />
+                  )}
                 </button>
               </div>
 

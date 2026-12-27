@@ -1,3 +1,4 @@
+import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import { adminFetch } from "../../services/adminSession";
 import {
   Bell,
@@ -17,7 +18,7 @@ const API_BASE_URL =
 
 const NOTIFICATIONS_ENDPOINTS = [
   "/api/admin/notifications",
-  "/api/admin/activity?limit=10",
+  "/api/admin/activity-logs?limit=10",
 ];
 
 const getAuthHeaders = () => {
@@ -127,90 +128,9 @@ function AdminTopbar() {
         keywords: "settings configuration theme preferences",
       },
 
-      // USERS
-      { title: "Ali Raza", path: "/admin/users", keywords: "ali raza user active" },
-      { title: "Sara Khan", path: "/admin/users", keywords: "sara khan user active" },
-      {
-        title: "Ahmed Hassan",
-        path: "/admin/users",
-        keywords: "ahmed hassan user inactive",
-      },
-      {
-        title: "Ayesha Malik",
-        path: "/admin/users",
-        keywords: "ayesha malik user active",
-      },
-      {
-        title: "Hamza Shah",
-        path: "/admin/users",
-        keywords: "hamza shah user active",
-      },
-      {
-        title: "Mariam Iqbal",
-        path: "/admin/users",
-        keywords: "mariam iqbal user inactive",
-      },
-
-      // PROJECTS
-      {
-        title: "E-Commerce Platform",
-        path: "/admin/projects",
-        keywords:
-          "e commerce ecommerce platform web application development",
-      },
-      {
-        title: "AI Recommendation Engine",
-        path: "/admin/projects",
-        keywords: "ai recommendation machine learning ml planning",
-      },
-      {
-        title: "Customer Mobile App",
-        path: "/admin/projects",
-        keywords: "customer mobile app application development",
-      },
-      {
-        title: "Business Analytics Portal",
-        path: "/admin/projects",
-        keywords: "business analytics portal web completed",
-      },
-      {
-        title: "Healthcare Management System",
-        path: "/admin/projects",
-        keywords: "healthcare management desktop software development",
-      },
-      {
-        title: "SaaS Project Management Tool",
-        path: "/admin/projects",
-        keywords: "saas project management tool on hold",
-      },
-
-      // EMPLOYEES
-      {
-        title: "Hamza Khan",
-        path: "/admin/employees",
-        keywords: "hamza khan backend developer assigned django python",
-      },
-      {
-        title: "Ahmed Ali",
-        path: "/admin/employees",
-        keywords: "ahmed ali frontend developer available react javascript",
-      },
-      {
-        title: "Sara Ahmed",
-        path: "/admin/employees",
-        keywords: "sara ahmed qa engineer testing postman selenium",
-      },
-      {
-        title: "Usman Tariq",
-        path: "/admin/employees",
-        keywords: "usman tariq ml engineer machine learning pytorch",
-      },
-      {
-        title: "Bilal Hassan",
-        path: "/admin/employees",
-        keywords:
-          "bilal hassan frontend developer unavailable react typescript",
-      },
+      { title: "Dashboard", path: "/admin/dashboard", keywords: "home overview" },
+      { title: "Model Monitoring", path: "/admin/models", keywords: "models training ml retraining" },
+      { title: "Notifications", path: "/admin/notifications", keywords: "alerts unread" },
     ],
     []
   );
@@ -260,9 +180,10 @@ function AdminTopbar() {
   }, []);
 
   useEffect(() => {
-    fetchNotifications();
+    const cancelLoad = scheduleAdminLoad(() => fetchNotifications());
     const intervalId = window.setInterval(fetchNotifications, 60000);
     return () => {
+      cancelLoad();
       window.clearInterval(intervalId);
       abortRef.current?.abort();
     };
@@ -295,6 +216,7 @@ function AdminTopbar() {
     );
 
     if (match) {
+      setSearchQuery("");
       navigateTo(match.path);
     }
   };
@@ -339,12 +261,13 @@ function AdminTopbar() {
 
     if (activeEndpoint === "/api/admin/notifications") {
       try {
-        await adminFetch(`${API_BASE_URL}/api/admin/notifications/read-all`, {
+        const response = await adminFetch(`${API_BASE_URL}/api/admin/notifications/read-all`, {
           method: "PATCH",
           headers: { ...getAuthHeaders() },
         });
+        if (!response.ok) await fetchNotifications();
       } catch {
-        // Keep optimistic UI state
+        await fetchNotifications();
       }
     }
   };
@@ -357,7 +280,7 @@ function AdminTopbar() {
 
     if (activeEndpoint === "/api/admin/notifications") {
       try {
-        await adminFetch(
+        const response = await adminFetch(
           `${API_BASE_URL}/api/admin/notifications/${encodeURIComponent(
             item.id
           )}/read`,
@@ -366,8 +289,9 @@ function AdminTopbar() {
             headers: { ...getAuthHeaders() },
           }
         );
+        if (!response.ok) await fetchNotifications();
       } catch {
-        // Keep optimistic UI state
+        await fetchNotifications();
       }
     }
 
@@ -391,8 +315,8 @@ function AdminTopbar() {
               type="text"
               name="admin-workspace-search-nofill"
               id="admin-workspace-search-nofill"
-              placeholder="Search..."
-              aria-label="Search workspace"
+              placeholder="Search admin pages..."
+              aria-label="Search admin pages"
               autoComplete="new-password"
               autoCorrect="off"
               autoCapitalize="off"

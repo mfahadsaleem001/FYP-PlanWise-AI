@@ -33,6 +33,7 @@ router = APIRouter(
 # ============================================================
 
 MAX_OTP_ATTEMPTS = 5
+RESEND_COOLDOWN_SECONDS = 45
 
 _RESET_OTPS: dict[str, dict] = {}
 _VERIFIED_RESET_TOKENS: dict[str, dict] = {}
@@ -60,6 +61,28 @@ class ResetPasswordRequest(BaseModel):
 def _hash_code(code: str) -> str:
     secret = settings.jwt_secret_key
     return hashlib.sha256(f"{secret}:{code}".encode("utf-8")).hexdigest()
+
+
+def _cleanup_expired_records(now: datetime) -> None:
+    expired_otps = [
+        key for key, val in _RESET_OTPS.items() if now > val["expires_at"]
+    ]
+    for key in expired_otps:
+        _RESET_OTPS.pop(key, None)
+
+    expired_tokens = [
+        key for key, val in _VERIFIED_RESET_TOKENS.items() if now > val["expires_at"]
+    ]
+    for key in expired_tokens:
+        _VERIFIED_RESET_TOKENS.pop(key, None)
+
+
+def _validate_role_match(user: User, requested_role: str | None) -> None:
+    if requested_role and requested_role.strip().lower() == "admin" and user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This email is not registered as an administrator account.",
+        )
 
 
 def _send_otp_email(recipient_email: str, otp_code: str, ttl_minutes: int) -> None:
@@ -191,6 +214,9 @@ def forgot_password(
     payload: ForgotPasswordRequest,
     db: Session = Depends(get_db),
 ):
+    now = datetime.utcnow()
+    _cleanup_expired_records(now)
+
     normalized_email = payload.email.strip().lower()
     user = get_user_by_email(db, normalized_email)
 
@@ -200,23 +226,26 @@ def forgot_password(
             detail="No account found with this email address.",
         )
 
-    if (
-        payload.role
-        and payload.role.strip().lower() == "admin"
-        and user.role != "admin"
-    ):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="This email is not registered as an administrator account.",
-        )
+    _validate_role_match(user, payload.role)
+
+    existing = _RESET_OTPS.get(normalized_email)
+    if existing and existing.get("sent_at"):
+        elapsed = (now - existing["sent_at"]).total_seconds()
+        if elapsed < RESEND_COOLDOWN_SECONDS:
+            retry_after = int(RESEND_COOLDOWN_SECONDS - elapsed)
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Please wait {retry_after} seconds before requesting another OTP.",
+            )
 
     ttl_minutes = getattr(settings, "otp_expire_minutes", 10)
     otp_code = f"{secrets.randbelow(1_000_000):06d}"
-    expires_at = datetime.utcnow() + timedelta(minutes=ttl_minutes)
+    expires_at = now + timedelta(minutes=ttl_minutes)
 
     _RESET_OTPS[normalized_email] = {
         "code_hash": _hash_code(otp_code),
         "expires_at": expires_at,
+        "sent_at": now,
         "attempts": 0,
     }
 
@@ -230,6 +259,9 @@ def verify_reset_code(
     payload: VerifyResetCodeRequest,
     db: Session = Depends(get_db),
 ):
+    now = datetime.utcnow()
+    _cleanup_expired_records(now)
+
     normalized_email = payload.email.strip().lower()
     user = get_user_by_email(db, normalized_email)
 
@@ -239,6 +271,8 @@ def verify_reset_code(
             detail="No account found with this email address.",
         )
 
+    _validate_role_match(user, payload.role)
+
     record = _RESET_OTPS.get(normalized_email)
     if not record:
         raise HTTPException(
@@ -246,7 +280,7 @@ def verify_reset_code(
             detail="No active OTP found. Please request a new code.",
         )
 
-    if datetime.utcnow() > record["expires_at"]:
+    if now > record["expires_at"]:
         _RESET_OTPS.pop(normalized_email, None)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -275,7 +309,8 @@ def verify_reset_code(
     reset_token = secrets.token_urlsafe(32)
     _VERIFIED_RESET_TOKENS[reset_token] = {
         "email": normalized_email,
-        "expires_at": datetime.utcnow() + timedelta(minutes=token_ttl_minutes),
+        "role": user.role,
+        "expires_at": now + timedelta(minutes=token_ttl_minutes),
     }
 
     return {
@@ -289,6 +324,9 @@ def reset_password(
     payload: ResetPasswordRequest,
     db: Session = Depends(get_db),
 ):
+    now = datetime.utcnow()
+    _cleanup_expired_records(now)
+
     normalized_email = payload.email.strip().lower()
     user = get_user_by_email(db, normalized_email)
 
@@ -298,13 +336,16 @@ def reset_password(
             detail="No account found with this email address.",
         )
 
+    _validate_role_match(user, payload.role)
+
     token_valid = False
     if payload.reset_token:
         token_record = _VERIFIED_RESET_TOKENS.get(payload.reset_token)
         if (
             token_record
             and token_record["email"] == normalized_email
-            and datetime.utcnow() <= token_record["expires_at"]
+            and token_record.get("role", user.role) == user.role
+            and now <= token_record["expires_at"]
         ):
             token_valid = True
             _VERIFIED_RESET_TOKENS.pop(payload.reset_token, None)
@@ -313,7 +354,7 @@ def reset_password(
         otp_record = _RESET_OTPS.get(normalized_email)
         if (
             otp_record
-            and datetime.utcnow() <= otp_record["expires_at"]
+            and now <= otp_record["expires_at"]
             and hmac.compare_digest(
                 otp_record["code_hash"], _hash_code(payload.code.strip())
             )

@@ -1,3 +1,4 @@
+import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import React, {
   useCallback,
   useEffect,
@@ -479,7 +480,7 @@ function AdminProjectRequests() {
 
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [modalType, setModalType] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [requestedPage, setCurrentPage] = useState(1);
 
   /* CHAT STATE */
 
@@ -555,7 +556,7 @@ function AdminProjectRequests() {
   );
 
   useEffect(() => {
-    loadRequests();
+    return scheduleAdminLoad(() => loadRequests());
   }, [loadRequests]);
 
   /* =======================================================
@@ -598,6 +599,7 @@ function AdminProjectRequests() {
     Math.ceil(filteredRequests.length / ITEMS_PER_PAGE)
   );
 
+  const currentPage = Math.min(requestedPage, totalPages);
   const paginatedRequests = useMemo(() => {
     const start = (currentPage - 1) * ITEMS_PER_PAGE;
 
@@ -607,9 +609,6 @@ function AdminProjectRequests() {
     );
   }, [filteredRequests, currentPage]);
 
-  useEffect(() => {
-    setCurrentPage((page) => Math.min(page, totalPages));
-  }, [totalPages]);
 
   /* =======================================================
      SUMMARY
@@ -642,21 +641,6 @@ function AdminProjectRequests() {
   /* =======================================================
      MODALS
   ======================================================= */
-
-  const openModal = (type, request) => {
-    conversation.current += 1;
-    setSendingMessage(false);
-    setSelectedRequest(request);
-    setModalType(type);
-    setActionError("");
-    setChatMessage("");
-
-    if (type === "chat") {
-      setMessages([]);
-      setMessagesError("");
-      setMessagesLoading(false);
-    }
-  };
 
   const closeModal = () => {
     conversation.current += 1;
@@ -721,13 +705,21 @@ function AdminProjectRequests() {
     }
   }, []);
 
-  useEffect(() => {
-    if (modalType !== "chat" || selectedRequest?.id == null) {
-      return;
-    }
 
-    loadMessages(selectedRequest.id);
-  }, [modalType, selectedRequest?.id, loadMessages]);
+  const openModal = (type, request) => {
+    conversation.current += 1;
+    setSendingMessage(false);
+    setSelectedRequest(request);
+    setModalType(type);
+    setActionError("");
+    setChatMessage("");
+
+    if (type === "chat") {
+      setMessages([]);
+      setMessagesError("");
+      void loadMessages(request.id);
+    }
+  };
 
   useLayoutEffect(() => {
     const body = chatBody.current;
@@ -1285,7 +1277,7 @@ function AdminProjectRequests() {
                   type="button"
                   disabled={currentPage === 1}
                   onClick={() =>
-                    setCurrentPage((page) => Math.max(1, page - 1))
+                    setCurrentPage(Math.max(1, currentPage - 1))
                   }
                   aria-label="Previous page"
                 >

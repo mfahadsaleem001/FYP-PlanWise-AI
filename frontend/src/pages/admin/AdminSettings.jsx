@@ -1,3 +1,4 @@
+import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import { adminFetch } from "../../services/adminSession";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
@@ -347,8 +348,11 @@ function AdminSettings() {
   }, [cacheLocalSnapshot]);
 
   useEffect(() => {
-    fetchSettings();
-    return () => abortControllerRef.current?.abort();
+    const cancelLoad = scheduleAdminLoad(() => fetchSettings());
+    return () => {
+      cancelLoad();
+      abortControllerRef.current?.abort();
+    };
   }, [fetchSettings]);
 
   useEffect(() => {

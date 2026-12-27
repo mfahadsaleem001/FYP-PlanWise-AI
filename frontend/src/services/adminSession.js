@@ -3,6 +3,26 @@ const noticeKey = "planwise-admin-expired";
 export const expiredMessage = "Your admin session has expired. Please sign in again.";
 const activityKey = "planwise-admin-last-active";
 
+const RECOVERY_OR_AUTH_PATHS = new Set([
+  "/auth/forgot-password",
+  "/forgot-password",
+  "/auth/signin",
+  "/auth/signup",
+  "/signup",
+  "/employee/forgot-password",
+  "/employee/reset-password",
+  "/employee/login",
+]);
+
+function normalizePathname(rawPath = window.location.pathname) {
+  if (!rawPath || rawPath === "/") return "/";
+  return rawPath.replace(/\/+$/, "") || "/";
+}
+
+function isAuthOrRecoveryRoute(pathname = normalizePathname()) {
+  return RECOVERY_OR_AUTH_PATHS.has(pathname);
+}
+
 function idleDeadline() {
   let minutes = 60;
   try {
@@ -27,6 +47,7 @@ const pending = new Map();
 let redirecting = false;
 
 export function loginNotice() {
+  if (isAuthOrRecoveryRoute()) return "";
   return sessionStorage.getItem(noticeKey) === "1" ? expiredMessage : "";
 }
 
@@ -35,6 +56,9 @@ export function clearLoginNotice() {
 }
 
 export function endAdminSession(expired = false) {
+  const currentPath = normalizePathname();
+  const skipRedirect = isAuthOrRecoveryRoute(currentPath);
+
   if (redirecting) return;
   redirecting = true;
   pending.clear();
@@ -42,6 +66,13 @@ export function endAdminSession(expired = false) {
   localStorage.removeItem(activityKey);
   localStorage.removeItem("planwise-admin-auth");
   sessionStorage.removeItem("planwise-admin-auth");
+
+  if (skipRedirect) {
+    clearLoginNotice();
+    redirecting = false;
+    return;
+  }
+
   if (expired) sessionStorage.setItem(noticeKey, "1");
   else clearLoginNotice();
   window.location.replace("/admin/login");
@@ -65,6 +96,7 @@ export function watchAdminSession() {
   let timer;
   function check() {
     clearTimeout(timer);
+    if (isAuthOrRecoveryRoute()) return;
     const current = localStorage.getItem(tokenKey);
     if (!current) return endAdminSession(true);
     if (current !== token) return window.location.reload();
@@ -77,6 +109,7 @@ export function watchAdminSession() {
     const now = Date.now();
     if (now - seen < 1000) return;
     seen = now;
+    if (isAuthOrRecoveryRoute()) return;
     if (sessionDue(token) || localStorage.getItem(tokenKey) !== token) return check();
     localStorage.setItem(activityKey, String(now));
     check();
@@ -100,7 +133,8 @@ export function watchAdminSession() {
 }
 
 export async function adminFetch(url, options = {}) {
-  if (!window.location.pathname.startsWith("/admin") || window.location.pathname === "/admin/login") {
+  const currentPath = normalizePathname();
+  if (!currentPath.startsWith("/admin") || currentPath === "/admin/login") {
     return fetch(url, options);
   }
   const token = localStorage.getItem(tokenKey);

@@ -566,15 +566,16 @@ function AdminModels() {
     };
   }, []);
 
-  const syncMonitoringFromDb = useCallback(async (showBanner = false) => {
+  const syncMonitoringFromDb = useCallback(async (showBanner = false, signal) => {
     const generation = ++syncVersion.current;
     try {
       const response = await adminFetch(API_BASE_URL + MONITORING_ENDPOINT + "?limit=100", {
+        signal,
         headers: getAuthHeaders(),
       });
       if (!response.ok) throw new Error("Monitoring unavailable");
       const data = await response.json();
-      if (generation !== syncVersion.current) return;
+      if (signal?.aborted || generation !== syncVersion.current) return;
       let runs = newestRuns(data.latest_training_runs || []);
       // An older monitoring snapshot must not supersede a newer run or a final response.
       for (const [key, local] of Object.entries(tracked.current)) {
@@ -615,15 +616,16 @@ function AdminModels() {
       setDbSynced(true);
       if (showBanner) setStatusNotice("Model metrics and training history refreshed.");
     } catch {
-      if (generation !== syncVersion.current) return;
+      if (signal?.aborted || generation !== syncVersion.current) return;
       setDbSynced(false);
       if (showBanner) setStatusNotice("Could not refresh monitoring data. Please try again.");
     }
   }, []);
 
   useEffect(() => {
-    syncMonitoringFromDb();
-    return () => { syncVersion.current++; };
+    const controller = new AbortController();
+    void syncMonitoringFromDb(false, controller.signal);
+    return () => controller.abort();
   }, [syncMonitoringFromDb]);
 
   // Resume monitoring after navigation as well as after either type of POST.
