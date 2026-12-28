@@ -1,7 +1,11 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy.orm import Session
+from app.services.workspace_alerts import queue_alert
+from fastapi import BackgroundTasks, APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session, object_session
+from sqlalchemy import select
+from app.services.estimate_planning import assigned_teams, project_result
+from app.models.workspace import Estimate
 
 from app.core.dependencies import get_current_user, require_admin
 from app.database.connection import get_db
@@ -62,7 +66,17 @@ def _serialize_request_with_risk(
     override_data: object = None,
 ) -> dict:
     base = ProjectRequestResponse.model_validate(request_obj).model_dump()
-    risk = _evaluate_request_risk(request_obj, override_data=override_data)
+    base.update(owner_name=request_obj.owner.name, owner_email=request_obj.owner.email)
+    saved = object_session(request_obj).scalar(select(Estimate).where(Estimate.request_id == request_obj.id))
+    if saved:
+        result = project_result(saved.inputs, saved.result, assigned_teams(object_session(request_obj), [saved.project_id]).get(saved.project_id, []))
+        base.update(estimated_cost=f"PKR {result['cost']['total_cost_pkr']:,.2f}",
+                    estimated_duration=f"{result['days']} working days" if result["days"] else "No capacity",
+                    complexity=result["scope"], team_size=saved.inputs["team"])
+        priority = saved.inputs.get("priority", "Standard")
+        note = saved.inputs.get("note", "")
+        base["description"] += f"\n\nPriority: {priority}\n{note}".rstrip()
+    risk = result["risk"] if saved else _evaluate_request_risk(request_obj, override_data=override_data)
     return {
         **base,
         "risk_score": risk["risk_score"],
@@ -97,7 +111,7 @@ def read_my_project_requests(
         db=db,
         owner_id=current_user.id,
     )
-    return [_serialize_request_with_risk(item) for item in requests_list]
+    return [_serialize_request_with_risk(item) for item in requests_list if item.status != "withdrawn"]
 
 
 @router.get("")
@@ -113,17 +127,20 @@ def read_all_project_requests(
         db=db,
         status_filter=request_status,
     )
-    return [_serialize_request_with_risk(item) for item in requests_list]
+    return [_serialize_request_with_risk(item) for item in requests_list if item.status != "withdrawn"]
 
 
 @router.patch("/{request_id}/review")
 def review_request(
     request_id: int,
     review_data: ProjectRequestReview,
+    tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     reviewer: User = Depends(require_admin),
 ):
-    project_request = db.get(ProjectRequest, request_id)
+    project_request = db.get(ProjectRequest, request_id, with_for_update=True)
+    if project_request and project_request.status == "withdrawn":
+        raise HTTPException(409, "The owner withdrew this request.")
 
     if project_request is None:
         raise HTTPException(
@@ -138,6 +155,7 @@ def review_request(
             review_data=review_data,
             reviewer_id=reviewer.id,
         )
+        queue_alert(tasks, db, reviewed.owner_id, "Your project request has been reviewed")
         return _serialize_request_with_risk(reviewed)
     except ValueError as exc:
         raise HTTPException(

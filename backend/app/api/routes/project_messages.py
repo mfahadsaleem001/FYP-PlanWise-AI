@@ -1,5 +1,6 @@
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from app.services.workspace_alerts import queue_alert
+from fastapi import BackgroundTasks, APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
@@ -7,6 +8,7 @@ from app.database.connection import get_db
 from app.models.project_message import ProjectMessage
 from app.models.project_request import ProjectRequest
 from app.models.user import User
+from app.services.admin_notifications import create_admin_notification
 from app.schemas.project_message import (
     ProjectMessageCreate,
     ProjectMessageResponse,
@@ -83,6 +85,7 @@ def get_messages(
 def send_message(
     request_id: int,
     message_data: ProjectMessageCreate,
+    tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -110,9 +113,16 @@ def send_message(
         message=message_text,
     )
 
+    if project_request.status == "withdrawn":
+        raise HTTPException(409, "This request has been withdrawn.")
+    if current_user.role == "user":
+        create_admin_notification(db, notif_type="project", title="New project message",
+                                  description=f"{current_user.name} · {project_request.name}")
     db.add(new_message)
     db.commit()
     db.refresh(new_message)
+    if current_user.role == "admin":
+        queue_alert(tasks, db, project_request.owner_id, "New message from your administrator")
 
     return ProjectMessageResponse(
         id=new_message.id,

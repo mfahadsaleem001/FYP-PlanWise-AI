@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import {useWorkspace} from "../../services/workspace";
+import { useEffect, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -13,722 +14,150 @@ import {
 
 import "./Dashboard.css";
 
-const THEME_STORAGE_KEY = "planwise-theme";
-const ADMIN_THEME_STORAGE_KEY = "planwise-admin-theme";
+const links = [
+  ["New estimate", "/app/estimate/new", Plus],
+  ["Project risks", "/app/risks", AlertTriangle],
+  ["Recommendations", "/app/recommendations", Sparkles],
+];
 
-const DASHBOARD_DATA = {
-  totalProjects: 12,
-  totalEstimates: 18,
-  averageDurationMonths: 4.8,
-  averageComplexity: "Medium",
-  effortSeries: [
-    { id: 1, label: "P1", title: "Project 1", effortPct: 45, duration: "3.8 Months", riskScore: 28 },
-    { id: 2, label: "P2", title: "Project 2", effortPct: 65, duration: "5.0 Months", riskScore: 46 },
-    { id: 3, label: "P3", title: "Project 3", effortPct: 52, duration: "4.4 Months", riskScore: 34 },
-    { id: 4, label: "P4", title: "Project 4", effortPct: 82, duration: "6.4 Months", riskScore: 72 },
-    { id: 5, label: "P5", title: "Project 5", effortPct: 60, duration: "4.9 Months", riskScore: 41 },
-    { id: 6, label: "P6", title: "Project 6", effortPct: 74, duration: "5.7 Months", riskScore: 54 },
-  ],
-  projectTypes: [
-    {
-      id: "web",
-      label: "Web Application",
-      projectsCount: 5,
-      share: 42,
-      color: "#2563eb",
-      softBg: "rgba(37, 99, 235, 0.12)",
-    },
-    {
-      id: "ai",
-      label: "AI / Machine Learning",
-      projectsCount: 3,
-      share: 25,
-      color: "#7c3aed",
-      softBg: "rgba(124, 58, 237, 0.12)",
-    },
-    {
-      id: "mobile",
-      label: "Mobile Application",
-      projectsCount: 2,
-      share: 18,
-      color: "#0d9488",
-      softBg: "rgba(13, 148, 136, 0.12)",
-    },
-    {
-      id: "other",
-      label: "Other",
-      projectsCount: 2,
-      share: 15,
-      color: "#d97706",
-      softBg: "rgba(217, 119, 6, 0.12)",
-    },
-  ],
-  recentProjects: [
-    {
-      id: "ai-learning-platform",
-      name: "AI Learning Platform",
-      updatedLabel: "Updated recently",
-      type: "AI / ML",
-      complexity: "Medium",
-      duration: "5.2 Months",
-    },
-    {
-      id: "ecommerce-platform",
-      name: "E-Commerce Platform",
-      updatedLabel: "Updated recently",
-      type: "Web Application",
-      complexity: "High",
-      duration: "6.5 Months",
-    },
-    {
-      id: "fitness-mobile-app",
-      name: "Fitness Mobile App",
-      updatedLabel: "Updated recently",
-      type: "Mobile Application",
-      complexity: "Low",
-      duration: "3.4 Months",
-    },
-  ],
-};
-
-function resolveGlobalTheme() {
-  const docTheme = document.documentElement.getAttribute("data-theme");
-  if (docTheme === "dark" || docTheme === "light") {
-    return docTheme;
-  }
-
-  const saved =
-    localStorage.getItem(THEME_STORAGE_KEY) ||
-    localStorage.getItem(ADMIN_THEME_STORAGE_KEY);
-
-  if (saved === "dark" || saved === "light") {
-    return saved;
-  }
-
-  if (
-    typeof window !== "undefined" &&
-    window.matchMedia &&
-    window.matchMedia("(prefers-color-scheme: dark)").matches
-  ) {
-    return "dark";
-  }
-
-  return "light";
-}
-
-function useCountUp(targetValue, duration = 650) {
-  const [value, setValue] = useState(targetValue);
-
+function Count({ value }) {
+  const [progress, setProgress] = useState(0);
   useEffect(() => {
-    const startValue = value;
-    const delta = targetValue - startValue;
-    if (delta === 0) return undefined;
-
-    let rafId = null;
-    const startTime = performance.now();
-
-    const tick = (now) => {
-      const progress = Math.min(1, (now - startTime) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(startValue + delta * eased);
-
-      if (progress < 1) {
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-
-    rafId = requestAnimationFrame(tick);
-    return () => {
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [targetValue, duration]);
-
-  return value;
-}
-
-function GoalCircle({ share, color }) {
-  const [fillReady, setFillReady] = useState(false);
-
-  useEffect(() => {
-    const timer = requestAnimationFrame(() => setFillReady(true));
-    return () => cancelAnimationFrame(timer);
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    let frame;
+    function tick(now) {
+      const t = reduced ? 1 : Math.min(1, (now - start) / 800);
+      setProgress(1 - (1 - t) ** 3);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, []);
-
-  const radius = 17;
-  const circumference = 2 * Math.PI * radius;
-  const clampedShare = Math.max(0, Math.min(100, Number(share) || 0));
-  const dashOffset = fillReady
-    ? circumference - (clampedShare / 100) * circumference
-    : circumference;
-
-  return (
-    <div
-      className="project-goal-ring"
-      style={{ "--type-color": color }}
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 44 44" className="project-goal-svg">
-        <circle cx="22" cy="22" r={radius} className="project-goal-track" />
-        <circle
-          cx="22"
-          cy="22"
-          r={radius}
-          className="project-goal-progress"
-          stroke={color}
-          strokeDasharray={circumference}
-          strokeDashoffset={dashOffset}
-        />
-      </svg>
-      <span className="project-goal-value">{clampedShare}%</span>
-    </div>
-  );
+  return <span aria-label={String(value)}><span aria-hidden="true">
+    {(value * progress).toFixed(Number.isInteger(value) ? 0 : 1)}
+  </span></span>;
 }
 
-function EffortOverviewGraph({ series, graphMode }) {
-  const [activeId, setActiveId] = useState(null);
-  const [ready, setReady] = useState(false);
+function Trends({rows}) {
+  const [risk, setRisk] = useState(false);
+  const [active, setActive] = useState(null);
 
-  useEffect(() => {
-    const timer = requestAnimationFrame(() => setReady(true));
-    return () => cancelAnimationFrame(timer);
-  }, []);
-
-  const maxScale = 100;
-  const width = 560;
-  const height = 220;
-  const padLeft = 42;
-  const padRight = 20;
-  const padTop = 20;
-  const padBottom = 34;
-  const plotW = width - padLeft - padRight;
-  const plotH = height - padTop - padBottom;
-
-  const computedPoints = useMemo(() => {
-    return series.map((item, idx) => {
-      const metricValue =
-        graphMode === "risk" ? item.riskScore : item.effortPct;
-      const x =
-        series.length === 1
-          ? padLeft + plotW / 2
-          : padLeft + (idx / (series.length - 1)) * plotW;
-      const y =
-        padTop + plotH - (Math.min(metricValue, maxScale) / maxScale) * plotH;
-      return { ...item, metricValue, x, y };
-    });
-  }, [series, graphMode, plotW, plotH]);
-
-  const linePath = computedPoints
-    .map(
-      (pt, idx) =>
-        `${idx === 0 ? "M" : "L"} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`
-    )
-    .join(" ");
-
-  const areaPath =
-    computedPoints.length > 0
-      ? `${linePath} L ${computedPoints[computedPoints.length - 1].x.toFixed(
-          1
-        )} ${(padTop + plotH).toFixed(1)} L ${computedPoints[0].x.toFixed(1)} ${(
-          padTop + plotH
-        ).toFixed(1)} Z`
-      : "";
-
-  const focusedPoint =
-    computedPoints.find((pt) => pt.id === activeId) ||
-    computedPoints[computedPoints.length - 1];
-
-  return (
-    <div className="dashboard-graph-wrap">
-      <div className="chart-live-readout">
-        <span>
-          {focusedPoint
-            ? graphMode === "risk"
-              ? `${focusedPoint.title}: Risk Score ${focusedPoint.riskScore}/100`
-              : `${focusedPoint.title}: Effort Index ${focusedPoint.effortPct}%`
-            : "Inspect project metrics"}
-        </span>
-        <small>{focusedPoint ? `Est. ${focusedPoint.duration}` : ""}</small>
+  const index = Math.min(active ?? rows.length - 1, rows.length - 1);
+  const maximum = Math.max(...rows.map(row=>row.hours),1);
+  const metric = row => risk ? row.riskScore : row.hours * 100 / maximum;
+  const format = row => risk ? row.riskScore + "/100" : row.hours + " h";
+  const avg = Math.round(rows.reduce((n, row) => n + row.riskScore, 0) / rows.length);
+  const points = rows.map((row, i) => [rows.length === 1 ? 250 : i * 500 / (rows.length - 1), 150 - metric(row) * 1.5]);
+  const path = points.map(([x,y], i) => i
+    ? `C ${x-55} ${points[i-1][1]} ${x-45} ${y} ${x} ${y}`
+    : `M ${x} ${y}`).join(" ");
+  return <section className="ud-panel ud-trends">
+    <header><div><h2>Project trends</h2><small>Last {rows.length} projects</small></div>
+      <div className="ud-toggle" role="group" aria-label="Chart metric">
+        {["Effort","Risk"].map((name,i) => <button key={name} aria-pressed={risk === Boolean(i)}
+          onClick={() => setRisk(Boolean(i))}>{name}</button>)}
       </div>
+    </header>
+    <div className="ud-plot">
+      {[100,75,50,25,0].map(t => <div key={t} className="ud-grid" style={{top:(100-t)+"%"}}>
+        <span>{risk?t:Number((maximum*t/100).toFixed(1))+"h"}</span></div>)}
+      <svg key={String(risk)} viewBox="0 0 500 150" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="udShade" x1="0" y1="0" x2="0" y2="1">
+          <stop stopColor="currentColor" stopOpacity=".26"/>
+          <stop offset="1" stopColor="currentColor" stopOpacity=".01"/>
+        </linearGradient></defs>
+        <path fill="url(#udShade)" d={path+" L500 150 H0 Z"}/>
+        <path d={path} pathLength="1" stroke="currentColor" strokeWidth="3" fill="none" vectorEffect="non-scaling-stroke"/>
+      </svg>
+      {rows.map((r,i) => <button key={r.id} className="ud-point"
+        style={{left:points[i][0]/5+"%","--y":100-metric(r)+"%"}}
+        aria-label={r.title+", "+format(r)+", "+r.duration} aria-pressed={i===index}
+        onMouseEnter={()=>setActive(i)} onFocus={()=>setActive(i)} onClick={()=>setActive(i)}>
+        <span>{r.label}</span></button>)}
+    </div>
+    <footer><span>{rows[index].title} · <b>{format(rows[index])}</b> · {rows[index].duration}</span>
+      <span><ShieldCheck size={15}/> Avg. risk {avg}/100</span></footer>
+  </section>;
+}
 
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        className={`dashboard-chart-svg ${ready ? "is-ready" : ""}`}
-        role="img"
-        aria-label="Project estimation overview graph across recent projects"
-      >
-        <defs>
-          <linearGradient id="dashboardWaveFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="var(--dash-accent)" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="var(--dash-accent)" stopOpacity="0.02" />
-          </linearGradient>
-        </defs>
-
-        {[0, 25, 50, 75, 100].map((tick) => {
-          const yTick = padTop + plotH - (tick / maxScale) * plotH;
-          return (
-            <g key={tick}>
-              <line
-                x1={padLeft}
-                y1={yTick}
-                x2={width - padRight}
-                y2={yTick}
-                className="chart-grid-line"
-              />
-              <text
-                x={padLeft - 8}
-                y={yTick + 4}
-                textAnchor="end"
-                className="chart-axis-text"
-              >
-                {graphMode === "risk" ? tick : `${tick}%`}
-              </text>
-            </g>
-          );
-        })}
-
-        {areaPath && (
-          <path
-            d={areaPath}
-            fill="url(#dashboardWaveFill)"
-            className="chart-area-shape"
-          />
-        )}
-
-        {linePath && (
-          <path d={linePath} fill="none" className="chart-line-stroke" />
-        )}
-
-        {computedPoints.map((pt) => {
-          const isSelected = activeId === pt.id;
-          return (
-            <g
-              key={pt.id}
-              className="chart-node-group"
-              onMouseEnter={() => setActiveId(pt.id)}
-              onMouseLeave={() => setActiveId(null)}
-              onFocus={() => setActiveId(pt.id)}
-              onBlur={() => setActiveId(null)}
-              tabIndex={0}
-            >
-              <circle
-                cx={pt.x}
-                cy={pt.y}
-                r={isSelected ? 6.5 : 4.5}
-                className="chart-node-dot"
-              />
-              <text
-                x={pt.x}
-                y={height - 10}
-                textAnchor="middle"
-                className="chart-axis-text"
-              >
-                {pt.label}
-              </text>
-            </g>
-          );
+function Breakdown({types,total}) {
+  return <section className="ud-panel ud-mix">
+    <header><h2>Project types</h2><FolderKanban size={19}/></header>
+    <div className="ud-donut">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        {types.map((item,i)=>{
+          const start = types.slice(0,i).reduce((n,r)=>n+r.projectsCount,0);
+          return <circle key={item.id} cx="60" cy="60" r="51" fill="none" pathLength="100"
+            stroke={item.color} strokeWidth="13" strokeDasharray={`${Math.max(.1,100*item.projectsCount/total-.8)} 100`}
+            strokeDashoffset={-100*start/total}/>;
         })}
       </svg>
-
-      <div className="chart-bars" aria-hidden="true">
-        {computedPoints.map((item, index) => (
-          <div
-            key={item.id}
-            className={`chart-bar ${
-              activeId === item.id ? "is-highlighted" : ""
-            }`}
-            style={{
-              height: ready ? `${item.metricValue}%` : "12%",
-              "--bar-delay": `${index * 65}ms`,
-            }}
-            onMouseEnter={() => setActiveId(item.id)}
-            onMouseLeave={() => setActiveId(null)}
-          >
-            <span>{item.label}</span>
-          </div>
-        ))}
-      </div>
+      <strong>{total}</strong><small>Projects</small>
     </div>
-  );
+    {types.map(item=><div className="ud-kind" key={item.id}>
+      <i style={{background:item.color}}/>{item.label}<b>{item.projectsCount}</b>
+      <small>{(item.projectsCount*100/total).toFixed(1)}%</small>
+    </div>)}
+  </section>;
 }
+
 
 function Dashboard() {
-  const [graphMode, setGraphMode] = useState("effort");
-  const [globalTheme, setGlobalTheme] = useState(() => resolveGlobalTheme());
-
-  useEffect(() => {
-    const syncGlobalTheme = () => {
-      setGlobalTheme(resolveGlobalTheme());
-    };
-
-    syncGlobalTheme();
-
-    const observer = new MutationObserver(syncGlobalTheme);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme", "class"],
-    });
-
-    window.addEventListener("storage", syncGlobalTheme);
-
-    const mediaQuery = window.matchMedia
-      ? window.matchMedia("(prefers-color-scheme: dark)")
-      : null;
-    if (mediaQuery) {
-      mediaQuery.addEventListener("change", syncGlobalTheme);
-    }
-
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("storage", syncGlobalTheme);
-      if (mediaQuery) {
-        mediaQuery.removeEventListener("change", syncGlobalTheme);
-      }
-    };
-  }, []);
-
-  const animatedProjects = Math.round(useCountUp(DASHBOARD_DATA.totalProjects));
-  const animatedEstimates = Math.round(useCountUp(DASHBOARD_DATA.totalEstimates));
-  const animatedDuration = useCountUp(
-    DASHBOARD_DATA.averageDurationMonths
-  ).toFixed(1);
-
-  const avgRiskScore = useMemo(() => {
-    const total = DASHBOARD_DATA.effortSeries.reduce(
-      (acc, row) => acc + row.riskScore,
-      0
-    );
-    return Math.round(total / Math.max(1, DASHBOARD_DATA.effortSeries.length));
-  }, []);
-
-  return (
-    <div
-      className={`dashboard-page theme-${globalTheme}`}
-      data-theme={globalTheme}
-    >
-      {/* =====================================================
-          DASHBOARD HEADER
-      ===================================================== */}
-      <section
-        className="dashboard-header dashboard-anim-enter"
-        style={{ "--section-delay": "0ms" }}
-      >
-        <div>
-          <span className="dashboard-label">PROJECT OVERVIEW</span>
-          <h1>Welcome back.</h1>
-          <p>
-            Review your project estimates, planning insights, and recent
-            activity from one place.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="dashboard-primary-btn"
-          onClick={() => {
-            window.location.href = "/app/estimate/new";
-          }}
-        >
-          <Plus size={16} />
-          <span>Create New Estimate</span>
-        </button>
+ const {projects,user,settings}=useWorkspace();
+ const globalTheme=settings.theme==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):settings.theme;
+ const estimates=projects.filter(p=>p.result);
+ const average=key=>{
+   const values=estimates.map(key).filter(Number.isFinite);
+   return values.length?Number((values.reduce((n,v)=>n+v,0)/values.length).toFixed(1)):"—";
+ };
+ const stats=[
+   ["Total projects",projects.length,FolderKanban],
+   ["Total estimates",estimates.length,BarChart3],
+   ["Avg. duration",average(p=>p.result.days),Clock],
+   ["Avg. risk / 100",average(p=>p.result.risk.risk_score),Activity],
+ ];
+ const rows=estimates.slice(0,6).reverse().map((p,i)=>({id:p.id,title:p.name,label:"P"+(i+1),hours:p.result.hours,riskScore:p.result.risk.risk_score,duration:p.result.estimated_days===null?"No capacity":p.result.estimated_days+" working days"}));
+ const palette=["#95294e","#8570ca","#0d9488","#dba252","#4678b4","#d26c80"];
+ const counts=new Map();
+ for(const p of projects) counts.set(p.type,(counts.get(p.type)||0)+1);
+ const types=[...counts].map(([label,projectsCount],i)=>({label,projectsCount,id:label,color:palette[i%palette.length]}));
+ return <div className={"ud theme-"+globalTheme} data-theme={globalTheme}>
+    <header className="ud-hero">
+      <svg viewBox="0 0 540 180" preserveAspectRatio="none" aria-hidden="true">
+        {Array.from({length:25},(_,i)=><path key={i} d={`M0 ${170+i*4} C180 ${150-i*11} 238 ${305-i*6} 560 ${-90+i*10}`}/>)}
+      </svg>
+      <div><span><Sparkles size={14}/> Project overview</span>
+        <h1>Welcome back, {user.name}.</h1><p>Track estimates, timelines and risks across your projects.</p></div>
+      <a href="/app/estimate/new"><Plus size={17}/> Create new estimate</a>
+    </header>
+    <section className="ud-stats" aria-label="Project summary">
+      {stats.map(([label,value,Icon],i)=><article key={label} style={{"--delay":50+i*60+"ms"}}>
+        <div className="ud-icon"><Icon size={21}/></div>
+        <div><small>{label}</small><strong>{typeof value==="number"?<Count value={value}/>:value}
+          {i===2 && typeof value==="number" && <small> days</small>}</strong></div>
+      </article>)}
+    </section>
+    <div className="ud-pair">{rows.length?<Trends rows={rows}/>:<section className="ud-panel"><h2>Project trends</h2><p>Create an estimate to see effort and risk.</p></section>}<Breakdown types={types} total={projects.length}/></div>
+    <div className="ud-pair">
+      <section className="ud-panel ud-recent">
+        <header><h2>Recent projects</h2><a href="/app/projects">View all <ArrowRight size={15}/></a></header>
+        {!projects.length&&<p>No projects yet.</p>}{projects.slice(0,3).map((p,i)=>{
+          const Icon=[Sparkles,FolderKanban,Activity][i] || FolderKanban;
+          return <div className="ud-row" key={p.id}>
+            <div className="ud-icon"><Icon size={17}/></div>
+            <div><a href={"/app/projects/"+p.id}><b>{p.name}</b></a><small>{p.type}</small></div>
+            <span className={"ud-badge "+({Small:"low",Medium:"medium",Large:"high"}[p.result?.scope]||"")} title="Scope">{p.result?.scope||p.status}</span>
+            <small><Clock size={14}/>{p.result?(p.result.estimated_days===null?"No capacity":p.result.estimated_days+" d"):"—"}</small>
+          </div>;
+        })}
       </section>
-
-      {/* =====================================================
-          SUMMARY CARDS
-      ===================================================== */}
-      <section className="dashboard-stats">
-        <div
-          className="dashboard-stat-card dashboard-anim-card has-burgundy-hover"
-          style={{ "--card-delay": "50ms", "--burgundy-line": "#7a1c34" }}
-        >
-          <div className="dashboard-stat-top">
-            <span>Total Projects</span>
-            <FolderKanban size={17} />
-          </div>
-          <strong>{animatedProjects}</strong>
-          <small>Projects analyzed</small>
-        </div>
-
-        <div
-          className="dashboard-stat-card dashboard-anim-card has-burgundy-hover"
-          style={{ "--card-delay": "100ms", "--burgundy-line": "#7a1c34" }}
-        >
-          <div className="dashboard-stat-top">
-            <span>Total Estimates</span>
-            <BarChart3 size={17} />
-          </div>
-          <strong>{animatedEstimates}</strong>
-          <small>Estimates generated</small>
-        </div>
-
-        <div
-          className="dashboard-stat-card dashboard-anim-card has-burgundy-hover"
-          style={{ "--card-delay": "150ms", "--burgundy-line": "#7a1c34" }}
-        >
-          <div className="dashboard-stat-top">
-            <span>Average Duration</span>
-            <Clock size={17} />
-          </div>
-          <strong>{animatedDuration}</strong>
-          <small>Months per project</small>
-        </div>
-
-        <div
-          className="dashboard-stat-card dashboard-anim-card has-burgundy-hover"
-          style={{ "--card-delay": "200ms", "--burgundy-line": "#7a1c34" }}
-        >
-          <div className="dashboard-stat-top">
-            <span>Average Complexity</span>
-            <Activity size={17} />
-          </div>
-          <strong>{DASHBOARD_DATA.averageComplexity}</strong>
-          <small>Across analyzed projects</small>
-        </div>
-      </section>
-
-      {/* =====================================================
-          ANALYTICS
-      ===================================================== */}
-      <section
-        className="dashboard-analytics dashboard-anim-enter"
-        style={{ "--section-delay": "140ms" }}
-      >
-        <div className="dashboard-section-heading">
-          <div>
-            <span className="dashboard-label">ANALYTICS</span>
-            <h2>Project estimation overview</h2>
-          </div>
-
-          <span className="dashboard-period">Last 6 projects</span>
-        </div>
-
-        <div className="dashboard-chart-grid">
-          {/* ESTIMATION & RISK GRAPH */}
-          <div className="dashboard-chart-card">
-            <div className="chart-card-header">
-              <div>
-                <h3>
-                  {graphMode === "risk"
-                    ? "Risk Score Trend"
-                    : "Project Estimation Overview"}
-                </h3>
-                <p>
-                  {graphMode === "risk"
-                    ? "Risk posture across recent projects"
-                    : "Effort progression across recent projects"}
-                </p>
-              </div>
-
-              <div
-                className="dashboard-mode-pills"
-                role="group"
-                aria-label="Graph metric"
-              >
-                <button
-                  type="button"
-                  className={graphMode === "effort" ? "is-active" : ""}
-                  onClick={() => setGraphMode("effort")}
-                >
-                  Effort
-                </button>
-                <button
-                  type="button"
-                  className={graphMode === "risk" ? "is-active" : ""}
-                  onClick={() => setGraphMode("risk")}
-                >
-                  Risk
-                </button>
-              </div>
-            </div>
-
-            <EffortOverviewGraph
-              series={DASHBOARD_DATA.effortSeries}
-              graphMode={graphMode}
-            />
-
-            <div className="chart-summary-strip">
-              <div className="chart-summary-pill">
-                <ShieldCheck size={15} />
-                <span>Avg. Risk Index: {avgRiskScore}/100</span>
-              </div>
-              <span className="chart-summary-hint">
-                Hover or focus any project node for details
-              </span>
-            </div>
-          </div>
-
-          {/* PROJECT TYPES */}
-          <div className="dashboard-chart-card project-types-card">
-            <div className="chart-card-header">
-              <div>
-                <h3>Project Types</h3>
-                <p>Projects count & share by category</p>
-              </div>
-            </div>
-
-            <div className="project-type-list project-type-list--compact">
-              {DASHBOARD_DATA.projectTypes.map((item, idx) => (
-                <div
-                  key={item.id}
-                  className="project-type-item project-type-anim"
-                  style={{
-                    "--type-color": item.color,
-                    "--type-soft-bg": item.softBg,
-                    "--type-delay": `${180 + idx * 65}ms`,
-                  }}
-                >
-                  <div className="project-type-left">
-                    <span
-                      className="project-type-dot"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <div className="project-type-info">
-                      <span className="project-type-title">{item.label}</span>
-                      <span
-                        className="project-type-count-badge"
-                        style={{
-                          color: item.color,
-                          backgroundColor: item.softBg,
-                        }}
-                      >
-                        {item.projectsCount} projects
-                      </span>
-                    </div>
-                  </div>
-
-                  <GoalCircle share={item.share} color={item.color} />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* =====================================================
-          RECENT PROJECTS
-      ===================================================== */}
-      <section
-        className="dashboard-projects dashboard-anim-enter"
-        style={{ "--section-delay": "220ms" }}
-      >
-        <div className="dashboard-section-heading">
-          <div>
-            <span className="dashboard-label">RECENT ACTIVITY</span>
-            <h2>Recent projects</h2>
-          </div>
-
-          <a href="/app/projects">View all →</a>
-        </div>
-
-        <div className="dashboard-project-table">
-          <div className="project-table-header">
-            <span>Project</span>
-            <span>Type</span>
-            <span>Complexity</span>
-            <span>Estimated Duration</span>
-          </div>
-
-          {DASHBOARD_DATA.recentProjects.map((project, idx) => {
-            const badgeTone = project.complexity.toLowerCase();
-            return (
-              <div
-                key={project.id}
-                className="project-table-row project-row-anim"
-                style={{ "--row-delay": `${260 + idx * 65}ms` }}
-              >
-                <div>
-                  <strong>{project.name}</strong>
-                  <small>{project.updatedLabel}</small>
-                </div>
-
-                <span>{project.type}</span>
-
-                <span className={`complexity-badge ${badgeTone}`}>
-                  {project.complexity}
-                </span>
-
-                <span>{project.duration}</span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* =====================================================
-          QUICK ACTIONS (CONTINUE PLANNING)
-      ===================================================== */}
-      <section
-        className="dashboard-quick-actions dashboard-anim-enter"
-        style={{ "--section-delay": "300ms" }}
-      >
-        <div className="dashboard-section-heading">
-          <div>
-            <span className="dashboard-label">QUICK ACCESS</span>
-            <h2>Continue planning</h2>
-          </div>
-        </div>
-
-        <div className="quick-action-grid">
-          <a
-            href="/app/estimate/new"
-            className="quick-action-card quick-action-anim"
-            style={{ "--card-delay": "340ms" }}
-          >
-            <span className="quick-action-icon">
-              <Plus size={16} />
-            </span>
-
-            <div>
-              <h3>New Estimate</h3>
-              <p>Analyze a new software project.</p>
-            </div>
-
-            <span className="quick-action-arrow">
-              <ArrowRight size={16} />
-            </span>
-          </a>
-
-          <a
-            href="/app/risks"
-            className="quick-action-card quick-action-anim"
-            style={{ "--card-delay": "400ms" }}
-          >
-            <span className="quick-action-icon">
-              <AlertTriangle size={16} />
-            </span>
-
-            <div>
-              <h3>Project Risks</h3>
-              <p>Review identified project risks.</p>
-            </div>
-
-            <span className="quick-action-arrow">
-              <ArrowRight size={16} />
-            </span>
-          </a>
-
-          <a
-            href="/app/recommendations"
-            className="quick-action-card quick-action-anim"
-            style={{ "--card-delay": "460ms" }}
-          >
-            <span className="quick-action-icon">
-              <Sparkles size={16} />
-            </span>
-
-            <div>
-              <h3>Recommendations</h3>
-              <p>Explore planning recommendations.</p>
-            </div>
-
-            <span className="quick-action-arrow">
-              <ArrowRight size={16} />
-            </span>
-          </a>
-        </div>
+      <section className="ud-panel ud-actions"><header><h2>Quick actions</h2></header>
+        {links.map(([name,path,Icon])=><a key={path} href={path}><span className="ud-icon"><Icon size={17}/></span>{name}<ArrowRight size={16}/></a>)}
       </section>
     </div>
-  );
+  </div>;
 }
 
 export default Dashboard;
+

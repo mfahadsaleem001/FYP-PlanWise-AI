@@ -4,6 +4,7 @@ from sqlalchemy import pool
 from alembic import context
 from app.core.config import settings
 from app.database.base import Base
+from app.models.workspace import Estimate, WorkspaceProfile
 from app.models.user import User
 from app.models.project import Project
 from app.models.project_request import ProjectRequest

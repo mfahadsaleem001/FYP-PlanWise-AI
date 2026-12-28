@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import Dict, List, Tuple
+import re
 import joblib
 import numpy as np
 from sklearn.ensemble import RandomForestClassifier
@@ -38,8 +39,11 @@ def _features_score(features_count: int) -> int:
 
 
 def _deadline_score(deadline_days: float, estimated_days: float) -> int:
-    safe_effort = max(estimated_days, 1.0)
-    ratio = deadline_days / safe_effort
+    if estimated_days is None:
+        return 90
+    if deadline_days <= 0 or estimated_days <= 0:
+        raise ValueError("Working days must be positive")
+    ratio = deadline_days / estimated_days
     if ratio >= 1.0:
         return 10
     if ratio >= 0.7:
@@ -47,13 +51,18 @@ def _deadline_score(deadline_days: float, estimated_days: float) -> int:
     return 90
 
 
-def _clarity_score(description: str) -> Tuple[int, int]:
-    words = len((description or "").strip().split())
-    if words > 80:
-        return 10, words
-    if words >= 30:
-        return 40, words
-    return 85, words
+def requirement_clarity(description, features_count):
+    patterns = {
+        "auth/roles": r"\b(auth\w*|permissions?|roles?|rbac|login|access control|maker.checker|sign.in)\b",
+        "data flows": r"\b(import\w*|export\w*|ingest\w*|normaliz\w*|sync\w*|upload\w*|reconcil\w*|transform\w*|store\w*|read|write|tracking)\b",
+        "integrations": r"\b(apis?|webhooks?|erp|csv|integrat\w*|stripe|sso|external|barcode|oauth\w*)\b",
+        "acceptance criteria": r"\b(acceptance|must|shall|reject\w*|within|at least|no duplicates|given.+when.+then|validate\w*|expected)\b",
+    }
+    missing = [k for k,v in patterns.items() if not re.search(v, description or "", re.I)]
+    score = [0,10,35,60,85][len(missing)]
+    if features_count and features_count > 0:
+        score = max(0, score-10)
+    return {"score":score, "missing":missing, "matched":4-len(missing)}
 
 
 def calculate_weighted_risk(
@@ -67,8 +76,9 @@ def calculate_weighted_risk(
     c_score = COMPLEXITY_SCORES.get((complexity or "medium").strip().lower(), 50)
     f_score = _features_score(int(features_count))
     t_score = TECH_SCORES.get((tech_type or "web").strip().lower(), 40)
-    d_score = _deadline_score(float(deadline_days), float(estimated_days))
-    cl_score, word_count = _clarity_score(description)
+    d_score = _deadline_score(float(deadline_days), estimated_days)
+    clarity = requirement_clarity(description, features_count)
+    cl_score = clarity["score"]
 
     weighted_score = round(
         c_score * 0.30
@@ -98,17 +108,16 @@ def calculate_weighted_risk(
     if t_score >= 90:
         reasons.append(f"High technical difficulty stack ({tech_type}).")
         mitigations.append("Assign a senior specialist and run an early technical spike.")
-    if d_score >= 50:
-        reasons.append(
-            f"Deadline pressure: {int(deadline_days)}d deadline vs {int(estimated_days)}d estimated effort."
-        )
-        mitigations.append("Negotiate timeline buffer or increase senior staffing.")
-    if cl_score >= 85:
-        reasons.append(f"Low requirement clarity ({word_count} words, under 30 words).")
-        mitigations.append("Conduct 2 requirement discovery meetings before kickoff.")
+    if estimated_days is not None and estimated_days > deadline_days:
+        reasons.append(f"Schedule pressure: {estimated_days:g} working days needed, {deadline_days:g} available.")
+        mitigations.append("Extend the deadline, reduce scope or increase available capacity.")
+    if cl_score >= 25:
+        missing = ", ".join(clarity["missing"])
+        reasons.append(f"Specify missing requirements: {missing}.")
+        mitigations.append(f"Document {missing} or confirm they are out of scope.")
 
     if not reasons:
-        reasons.append("Scope, deadline, stack difficulty, and clarity are well aligned.")
+        reasons.append("No major delivery risks identified.")
         mitigations.append("Proceed with standard sprint tracking and assignment rules.")
 
     assignment_policy = (
@@ -121,6 +130,7 @@ def calculate_weighted_risk(
 
     return {
         "risk_score": weighted_score,
+        "clarity": clarity,
         "risk_level": level,
         "breakdown": {
             "complexity": {"score": c_score, "weight": 0.30},
@@ -207,7 +217,7 @@ def _payload_to_full_frame(payload: Dict):
     est_days = float(payload.get("estimated_days") or 30.0)
     deadline_days = float(payload.get("deadline_days") or est_days or 30.0)
 
-    ratio = deadline_days / max(est_days, 1.0)
+    ratio = deadline_days / est_days
     schedule_pressure = round(max(0.0, min(1.0, 1.0 - ratio)), 2)
 
     row = {col: None for col in feature_cols}
@@ -215,8 +225,8 @@ def _payload_to_full_frame(payload: Dict):
         "Project_Type": tech_type,
         "Complexity_Level": complexity,
         "Complexity_Score": float(COMPLEXITY_SCORES.get(complexity.lower(), 50)) / 10.0,
-        "Team_Size": features_count,
-        "Estimated_Timeline_Months": max(1.0, round(est_days / 22.0, 1)),
+        "Team_Size": float(payload.get("team_size") or 1),
+        "Estimated_Timeline_Months": est_days / 22.0,
         "Stakeholder_Count": float(payload.get("stakeholder_count") or 6.0),
         "Requirement_Stability": str(payload.get("requirement_stability") or "Moderate"),
         "Schedule_Pressure": schedule_pressure,

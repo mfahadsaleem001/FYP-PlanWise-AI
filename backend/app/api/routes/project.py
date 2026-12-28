@@ -10,6 +10,8 @@ from app.database.connection import get_db
 from app.models.employee import Employee
 from app.models.model_inference_log import ModelInferenceLog
 from app.models.project import Project
+from app.services.estimate_planning import assigned_teams, project_result
+from app.models.workspace import Estimate
 from app.models.project_employee_assignment import ProjectEmployeeAssignment
 from app.models.user import User
 from app.risk_model import predict_risk
@@ -124,6 +126,13 @@ def _record_risk_inference_log(
 
 def _serialize_project_with_risk(project_obj: Project, override_data: object = None) -> dict:
     base = ProjectResponse.model_validate(project_obj).model_dump()
+    from sqlalchemy.orm import object_session
+    db = object_session(project_obj)
+    saved = db.scalar(select(Estimate).where(Estimate.project_id == project_obj.id)) if db else None
+    if saved:
+        result = project_result(saved.inputs, saved.result, assigned_teams(db, [project_obj.id]).get(project_obj.id, []))
+        return {**base, "estimate": result, "risk": result["risk"], "risk_score": result["risk"]["risk_score"],
+                "risk_level": result["risk"]["risk_level"]}
     risk = _evaluate_project_risk(project_obj, override_data=override_data)
     return {
         **base,
@@ -182,9 +191,13 @@ def get_all_admin_projects(
             }
         )
 
+    capacity = assigned_teams(db, project_ids)
+    snapshots = {e.project_id: project_result(e.inputs, e.result, capacity.get(e.project_id, [])) for e in db.scalars(
+        select(Estimate).where(Estimate.project_id.in_(project_ids)))}
     items = []
     for project, owner in results:
-        risk = _evaluate_project_risk(project)
+        saved = snapshots.get(project.id, {})
+        risk = saved.get("risk") or _evaluate_project_risk(project)
         items.append(
             {
                 "id": project.id,
@@ -194,6 +207,9 @@ def get_all_admin_projects(
                 "status": project.status,
                 "owner_id": project.owner_id,
                 "owner": owner.name,
+                "estimated_cost": f"PKR {saved['cost']['total_cost_pkr']:,.2f}" if saved else None,
+                "estimated_duration": f"{saved['days']} working days" if saved.get("days") else None,
+                "complexity": saved.get("scope"),
                 "owner_email": owner.email,
                 "created_at": project.created_at,
                 "updated_at": project.updated_at,

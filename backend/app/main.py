@@ -23,6 +23,8 @@ from app.api.routes import model_monitoring
 from app.api.routes.admin_settings import router as admin_settings_router
 
 from contextlib import asynccontextmanager
+from app.core.config import settings
+from app.api.routes.workspace import router as workspace_router
 from app.services.training_guard import recover_interrupted_runs
 
 
@@ -42,6 +44,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        settings.frontend_url.rstrip("/"),
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ],
@@ -50,6 +53,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(workspace_router)
 app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(admin_dashboard_router)

@@ -1,3 +1,4 @@
+import math
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -74,7 +75,8 @@ def scope_from_hours(hours: float) -> str:
 
 def predict_effort_and_scope(text: str, features_count: int = 10) -> dict[str, Any]:
     cleaned = (text or "").strip()
-    words = max(len(cleaned.split()), 1)
+    if not cleaned or features_count < 1:
+        raise ValueError("A description and positive feature count are required")
 
     baseline_art = _load_artifact(str(_resolve_effort_baseline_path()))
     semantic_art = _load_artifact(str(MODELS_DIR / "semantic_effort_minilm_ridge.joblib"))
@@ -87,17 +89,16 @@ def predict_effort_and_scope(text: str, features_count: int = 10) -> dict[str, A
     baseline_hours = None
     if baseline_est is not None:
         try:
-            baseline_hours = max(float(baseline_est.predict([cleaned])[0]), 0.5)
+            candidate = float(baseline_est.predict([cleaned])[0])
+            baseline_hours = candidate if math.isfinite(candidate) and candidate > 0 else None
         except Exception:
             baseline_hours = None
-    if baseline_hours is None:
-        baseline_hours = round(max(2.0, min(80.0, words * 0.25 + features_count * 0.6)), 2)
-
     raw_semantic = _predict_with_minilm_artifact(semantic_art, cleaned)
     semantic_hours = None
     if raw_semantic is not None:
         try:
-            semantic_hours = max(float(raw_semantic), 0.5)
+            candidate = float(raw_semantic)
+            semantic_hours = candidate if math.isfinite(candidate) and candidate > 0 else None
         except Exception:
             semantic_hours = None
 
@@ -105,13 +106,17 @@ def predict_effort_and_scope(text: str, features_count: int = 10) -> dict[str, A
     scope_tier = str(raw_scope).strip() if raw_scope is not None else None
 
     effective_hours = semantic_hours if semantic_hours is not None else baseline_hours
+    if effective_hours is None:
+        raise RuntimeError("No positive effort prediction available")
     if not scope_tier:
         scope_tier = scope_from_hours(effective_hours)
 
     return {
-        "model_1_baseline_hours": round(float(baseline_hours), 2),
+        "model_1_baseline_hours": round(baseline_hours, 2) if baseline_hours else None,
         "model_2_semantic_hours": round(float(semantic_hours), 2) if semantic_hours is not None else None,
         "model_3_scope_tier": scope_tier,
-        "estimated_hours": round(float(effective_hours), 2),
+        "raw_hours": round(effective_hours, 2) or effective_hours,
+        "estimated_hours": round(effective_hours, 2) or effective_hours,
+        "unit": "hours_per_task",
         "scope_thresholds_hours": {"small_max": 5.0, "medium_max": 12.0},
     }

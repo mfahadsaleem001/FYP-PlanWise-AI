@@ -1,3 +1,4 @@
+import { signOut, useWorkspace } from "../../services/workspace";
 import {
   LayoutDashboard,
   PlusCircle,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 function AppSidebar() {
+  const { user } = useWorkspace();
 
   // Get the current page URL
   const currentPath = window.location.pathname;
@@ -64,6 +66,7 @@ function AppSidebar() {
 
           <a
             href="/app/dashboard"
+            aria-label="Dashboard"
             className={`sidebar-link ${
               currentPath === "/app/dashboard"
                 ? "active"
@@ -86,6 +89,7 @@ function AppSidebar() {
 
           <a
             href="/app/estimate/new"
+            aria-label="New Estimate"
             className={`sidebar-link ${
               currentPath === "/app/estimate/new"
                 ? "active"
@@ -108,8 +112,9 @@ function AppSidebar() {
 
           <a
             href="/app/projects"
+            aria-label="Projects"
             className={`sidebar-link ${
-              currentPath === "/app/projects"
+              (currentPath === "/app/projects" || currentPath.startsWith("/app/projects/"))
                 ? "active"
                 : ""
             }`}
@@ -143,6 +148,7 @@ function AppSidebar() {
 
           <a
             href="/app/risks"
+            aria-label="Risks"
             className={`sidebar-link ${
               currentPath === "/app/risks"
                 ? "active"
@@ -165,6 +171,7 @@ function AppSidebar() {
 
           <a
             href="/app/recommendations"
+            aria-label="Recommendations"
             className={`sidebar-link ${
               currentPath === "/app/recommendations"
                 ? "active"
@@ -187,6 +194,7 @@ function AppSidebar() {
 
           <a
             href="/app/reports"
+            aria-label="Reports"
             className={`sidebar-link ${
               currentPath === "/app/reports"
                 ? "active"
@@ -222,6 +230,7 @@ function AppSidebar() {
 
           <a
             href="/app/notifications"
+            aria-label="Notifications"
             className={`sidebar-link ${
               currentPath === "/app/notifications"
                 ? "active"
@@ -244,6 +253,7 @@ function AppSidebar() {
 
           <a
             href="/app/profile"
+            aria-label="Profile"
             className={`sidebar-link ${
               currentPath === "/app/profile"
                 ? "active"
@@ -266,6 +276,7 @@ function AppSidebar() {
 
           <a
             href="/app/settings"
+            aria-label="Settings"
             className={`sidebar-link ${
               currentPath === "/app/settings"
                 ? "active"
@@ -299,17 +310,17 @@ function AppSidebar() {
         <div className="sidebar-user">
 
           <div className="sidebar-user-avatar">
-            F
+            {user.avatar?<img src={user.avatar} alt="" className="lw-avatar"/>:user.name[0]?.toUpperCase()}
           </div>
 
           <div className="sidebar-user-info">
 
             <strong>
-              Fahad
+              {user.name}
             </strong>
 
             <span>
-              Personal Workspace
+              {user.email}
             </span>
 
           </div>
@@ -320,8 +331,8 @@ function AppSidebar() {
         {/* LOGOUT */}
 
         <a
-          href="/auth/signin"
-          className="sidebar-logout"
+          href="/auth/signin" onClick={e=>{e.preventDefault();signOut();}}
+          aria-label="Logout" className="sidebar-logout"
         >
 
           <span className="logout-icon">

@@ -1,3 +1,4 @@
+from app.services.estimate_planning import schedule
 from app.services.training_guard import schedule_training
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
@@ -27,7 +28,9 @@ router = APIRouter(prefix="/api", tags=["Effort & Scope ML"])
 
 class EffortEstimateRequest(BaseModel):
     description: str = Field(..., min_length=1)
-    features_count: int = Field(default=10, ge=1, le=500)
+    features_count: int = Field(default=1, ge=1, le=1000)
+    team_size: int = Field(default=1, ge=1, le=100)
+    available_days: int | None = Field(default=None, ge=1, le=3650)
 
 
 def _record_activity_safe(
@@ -66,10 +69,12 @@ def estimate_effort(
             detail="Project description empty nahi ho sakti.",
         )
 
-    result = predict_effort_and_scope(
-        text=cleaned,
-        features_count=payload.features_count,
-    )
+    try:
+        result = predict_effort_and_scope(text=cleaned, features_count=payload.features_count)
+    except RuntimeError as exc:
+        raise HTTPException(503, "Effort prediction unavailable.") from exc
+    result.update(schedule(result["raw_hours"], payload.features_count, payload.team_size, payload.available_days))
+    result["unit"] = "project_hours"
 
     _record_activity_safe(
         db=db,

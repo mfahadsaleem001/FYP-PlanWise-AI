@@ -19,8 +19,8 @@ import ToastProvider from "./components/common/ToastProvider";
 // AUTHENTICATION
 // ============================================================
 
-import SignIn from "./pages/auth/SignIn";
-import Signup from "./pages/auth/Signup";
+import UserSignIn from "./pages/auth/UserSignIn";
+import UserSignup from "./pages/auth/UserSignup";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 
 // ============================================================
@@ -192,11 +192,11 @@ function AppContent() {
   // ==========================================================
 
   if (path === "/auth/signin") {
-    return <SignIn key={`signin${search}`} />;
+    return <UserSignIn key={`user-signin${search}`} />;
   }
 
   if (path === "/auth/signup" || path === "/signup") {
-    return <Signup key={`signup${search}`} />;
+    return <UserSignup key={`user-signup${search}`} />;
   }
 
   if (path === "/auth/forgot-password" || path === "/forgot-password") {
