@@ -1,3 +1,4 @@
+import BrandMark from "../../components/common/BrandMark";
 import { loginNotice, clearLoginNotice, recordLogin } from "../../services/adminSession";
 import {
   ShieldCheck,
@@ -72,9 +73,7 @@ function AdminLogin() {
         {/* LEFT — BRAND / INTRO */}
         <section className="admin-login-intro">
           <div className="admin-login-brand">
-            <div className="admin-login-brand-mark">
-              <ShieldCheck size={22} />
-            </div>
+            <BrandMark className="admin-login-brand-mark" />
 
             <div>
               <strong>PLANWISE</strong>

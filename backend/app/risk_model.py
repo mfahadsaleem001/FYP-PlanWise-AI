@@ -99,17 +99,18 @@ def calculate_weighted_risk(
     # Use the existing technical difficulty weight, avoiding duplicate per-keyword penalties.
     if matches:
         t_score = max(t_score, round(100 * len(matches) / (1 + len(matches))))
-    d_score = _deadline_score(float(deadline_days), estimated_days)
+    d_score = _deadline_score(float(deadline_days), estimated_days) if deadline_days is not None else None
+    scale = 1 if d_score is not None else 1 / 0.85
     clarity = requirement_clarity(description, features_count)
     cl_score = clarity["score"]
 
-    weighted_score = round(
+    weighted_score = round(scale * (
         c_score * 0.30
         + f_score * 0.25
         + t_score * 0.20
-        + d_score * 0.15
+        + (d_score or 0) * 0.15
         + cl_score * 0.10
-    )
+    ))
     weighted_score = max(0, min(100, weighted_score))
 
     if weighted_score <= 30:
@@ -131,7 +132,7 @@ def calculate_weighted_risk(
     if t_score >= 90:
         reasons.append(f"High technical difficulty stack ({tech_type}).")
         mitigations.append("Assign a senior specialist and run an early technical spike.")
-    if estimated_days is not None and estimated_days > deadline_days:
+    if deadline_days is not None and estimated_days is not None and estimated_days > deadline_days:
         reasons.append(f"Schedule pressure: {estimated_days:g} working days needed, {deadline_days:g} available.")
         mitigations.append("Extend the deadline, reduce scope or increase available capacity.")
     if cl_score >= 25:
@@ -159,11 +160,11 @@ def calculate_weighted_risk(
         "clarity": clarity,
         "risk_level": level,
         "breakdown": {
-            "complexity": {"score": c_score, "weight": 0.30},
-            "features": {"score": f_score, "weight": 0.25},
-            "tech_difficulty": {"score": t_score, "weight": 0.20},
-            "deadline_pressure": {"score": d_score, "weight": 0.15},
-            "requirement_clarity": {"score": cl_score, "weight": 0.10},
+            "complexity": {"score": c_score, "weight": scale * 0.30},
+            "features": {"score": f_score, "weight": scale * 0.25},
+            "tech_difficulty": {"score": t_score, "weight": scale * 0.20},
+            "deadline_pressure": {"score": d_score, "weight": 0.15 if d_score is not None else 0},
+            "requirement_clarity": {"score": cl_score, "weight": scale * 0.10},
         },
         "reasons": reasons,
         "mitigations": mitigations,
@@ -566,9 +567,10 @@ def train_risk_full_pipeline_from_records(
     pipe = Pipeline([
         ("pre", pre),
         ("clf", HistGradientBoostingClassifier(
-            max_iter=350,
+            max_iter=220,
             learning_rate=0.06,
-            max_leaf_nodes=31,
+            max_leaf_nodes=5,
+            l2_regularization=2.0,
             min_samples_leaf=20,
             random_state=42,
         )),

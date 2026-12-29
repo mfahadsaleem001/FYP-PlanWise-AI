@@ -1,3 +1,4 @@
+import BrandMark from "../../components/common/BrandMark";
 import {ScheduleInfo,Review,Quote,Staffing} from "./EstimateView";
 import {Costs} from "./WorkspaceUI";
 import {useState} from "react";
@@ -10,7 +11,7 @@ function report(p){
  "Scope: "+r.scope,...(r.effort?.task_estimates?.map((row,i)=>(i+1)+". "+row.task+" - "+row.hours+" h")??["Raw model hours per task: "+r.raw_hours]),
  "Project effort: "+r.estimated_hours+" h ("+r.person_days+" person-days)",
  "Planning basis: "+r.task_count+" tasks, "+r.utilization_pct+"% productive time, "+r.reserve_pct+"% schedule reserve. Eight hours per person-day.",
- "Estimated working days: "+(r.estimated_days??"No capacity"),"Available working days: "+r.available_days,
+ "Estimated working days: "+(r.estimated_days??"No capacity"),"Available working days: "+(r.available_days??"Not set"),
  "Daily capacity: "+r.capacity_hours_per_day+" h","Schedule: "+r.schedule_flags.join(", "),
  "Quote: "+(r.tentative?"Tentative":"Staffed")+" · "+r.cost_category+" pricing, "+r.pricing_hours+" project hours",
  r.cost.model_weight?"Model and rate blend":"Rate-based only. No applicable model coverage.",
@@ -38,7 +39,21 @@ export default function Reports(){
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([report(p)],{type:"text/plain;charset=utf-8"}));a.download=name+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
    }
    const {jsPDF}=await import("jspdf");
-   const doc=new jsPDF();doc.setTextColor(114,24,58);doc.text("PlanWise AI   /   Estimate report",16,18);doc.setFontSize(11);doc.setTextColor(40,34,40);
+   const doc=new jsPDF();
+   let titleX=16;
+   try {
+    const logo=new Image();
+    logo.src="/planwise.svg";
+    await logo.decode();
+    const canvas=document.createElement("canvas");
+    canvas.width=canvas.height=192;
+    canvas.getContext("2d").drawImage(logo,0,0,192,192);
+    doc.addImage(canvas.toDataURL("image/png"),"PNG",16,10,10,10);
+    titleX=30;
+   } catch {
+    // Preserve the text header if the logo cannot load.
+   }
+   doc.setTextColor(113,29,60);doc.text("PlanWise AI   /   Estimate report",titleX,18);doc.setFontSize(11);doc.setTextColor(40,34,40);
    let y=32;
    for(const line of doc.splitTextToSize(report(p),175)){
      if(y>278){doc.addPage();y=18;}
@@ -54,7 +69,7 @@ export default function Reports(){
  {filtered.map(p=><footer key={p.id}><div><strong>{p.name}</strong><small>{date(p.created)} · {p.type}</small></div><div className="lw-tools"><button onClick={()=>setId(p.id)}>Preview</button><button className="primary" onClick={()=>download(p,settings.format)}>Download {settings.format}</button></div></footer>)}</section>
  {active&&<Modal title="Estimate report" variant="ev-report" close={()=>setId(null)}>
    <div className="ev-scroll">
-    <div className="ev-cover"><small>PLANWISE AI · #{active.id} · {date(active.created)}</small>
+    <div className="ev-cover"><small><BrandMark/>PLANWISE AI · #{active.id} · {date(active.created)}</small>
     <h2>{active.name}</h2><span>{active.type} · {active.result.scope} scope</span></div>
     <Quote project={active}/><Staffing result={active.result}/>
     {active.result.delivery&&<p>Delivered · {active.result.delivery.hours} h · {active.result.delivery.working_days} working days · {money(active.result.delivery.cost_pkr)}</p>}<ScheduleInfo result={active.result}/>

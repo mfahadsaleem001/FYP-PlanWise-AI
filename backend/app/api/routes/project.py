@@ -215,6 +215,8 @@ def get_all_admin_projects(
                 "owner": owner.name,
                 "can_record_delivery": project.id in accepted,
                 "delivery": saved.get("delivery"),
+                "team_plan": saved.get("team_plan", []),
+                "recommended_team": saved.get("recommended_team"),
                 "estimated_hours": saved.get("estimated_hours"),
                 "available_days": saved.get("available_days"),
                 "estimated_cost": f"PKR {saved['cost']['total_cost_pkr']:,.2f}" if saved else None,
@@ -235,6 +237,7 @@ def get_all_admin_projects(
 
 
 class Delivery(BaseModel):
+    observed_risk: str | None = Field(default=None, pattern="^(Low|Medium|High|Critical)$")
     hours: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
     working_days: int = Field(gt=0, strict=True)
     cost_pkr: Decimal = Field(ge=0, max_digits=14, decimal_places=2)
@@ -254,7 +257,8 @@ def record_delivery(project_id: int, payload: Delivery, current_admin: User = De
     previous = estimate.result.get("delivery", {})
     if previous.get("revision", 0) != payload.revision:
         raise HTTPException(409, "Delivery changed. Refresh before saving again.")
-    delivery = dict(hours=float(payload.hours), working_days=payload.working_days,
+    delivery = dict(observed_risk=payload.observed_risk if "observed_risk" in payload.model_fields_set else previous.get("observed_risk"),
+                    hours=float(payload.hours), working_days=payload.working_days,
                     cost_pkr=float(payload.cost_pkr), revision=payload.revision + 1,
                     recorded_at=datetime.now(timezone.utc).isoformat())
     estimate.result = {**estimate.result, "delivery": delivery}

@@ -20,7 +20,7 @@ export function Staffing({result:r}){
   <div className="pw-staff-roles">{r.team_plan.map(({role,count},index)=><div key={role} style={{animationDelay:index*45+"ms"}}>
    <b>{count}</b><span>{role}{count>1?"s":""}</span>
   </div>)}</div>
-  <p>Capacity minimum · {r.minimum_team} full-time {r.minimum_team===1?"person":"people"} at {r.utilization_pct}% productive time. Specialist roles can be part-time or combined.</p>
+  {r.minimum_team!=null&&<p>Capacity minimum · {r.minimum_team} full-time {r.minimum_team===1?"person":"people"} at {r.utilization_pct}% productive time. Specialist roles can be part-time or combined.</p>}
   <small>Suggested from scope and workload. Pricing uses the planned team of {r.planned_team}.</small>
  </section>
 }
@@ -30,17 +30,17 @@ export function ScheduleInfo({result:r}){
    [Clock,"Project effort",r.estimated_hours+" h"],
    [Users,"Person-days",r.person_days],
    [CalendarDays,"Estimated working days",r.estimated_days??"No capacity"],
-   [CalendarDays,"Available working days",r.available_days],
+   [CalendarDays,"Available working days",r.available_days??"Not set"],
  ];
  return <section className="ev-schedule">
   <div className="ev-metrics">{items.map(([Icon,k,v])=><div key={k}><Icon size={16}/><small>{k}</small><strong>{v}</strong></div>)}</div>
-  {r.effort?.task_estimates?.length?<details><summary>Effort by task · {r.task_count} tasks</summary>
+  {r.effort?.task_estimates?.length?<details><summary>Estimated breakdown · {r.task_count} tasks</summary>
     {r.effort.task_estimates.map((task,index)=><p key={index} style={{overflowWrap:"anywhere"}}>{index+1}. {task.task} · <strong>{task.hours} h</strong></p>)}
   </details>:<p>Raw model output · {r.raw_hours} h per task × {r.task_count} tasks. One person-day is 8 hours.</p>}
   <p>{r.utilization_pct}% productive time · {r.reserve_pct}% schedule reserve · {r.planning_hours} h including reserve. {r.utilization_pct===100&&r.reserve_pct===0?"Best case with full parallelism. ":""}Task model accuracy is limited. Validate against a task breakdown.</p>
   <p>{r.assigned_team?"Assigned":"Planned"} capacity · {r.capacity_hours_per_day} h per working day
    {r.assigned_team>0&&" (weekly availability ÷ 5 × productive share)"}</p>
-  <strong className={r.schedule_pressure?"ev-pressure":""}>{r.estimated_days===null?"Schedule blocked":r.estimated_days>r.available_days?
+  <strong className={r.schedule_pressure?"ev-pressure":""}>{r.estimated_days===null?"Schedule blocked":r.available_days==null?"No deadline specified":r.estimated_days>r.available_days?
    "Over deadline by "+(r.estimated_days-r.available_days)+" working days":r.schedule_pressure?"Tight schedule · 90% or more capacity used":"Within available time"}</strong>
  </section>
 }

@@ -86,13 +86,13 @@ export default function Recommendations(){
  {choices.length>0&&<div className="lw-tools"><select aria-label="Project" value={id||""} onChange={e=>setId(Number(e.target.value))}>{choices.map(item=><option value={item.id} key={item.id}>{item.name} · #{item.id}</option>)}</select></div>}
  {notice}
  {!p?<Empty/>:<>
- <Stats items={[["Recommended team",r.recommended_team,Users],["Estimated / available days",(r.estimated_days??"Blocked")+" / "+r.available_days,Clock], [r.tentative?"Tentative quote":"Estimated cost",money(r.cost.total_cost_pkr),Wallet]]}/>
+ <Stats items={[["Recommended team",r.recommended_team,Users],["Estimated / available days",(r.estimated_days??"Blocked")+" / "+(r.available_days??"—"),Clock], [r.tentative?"Tentative quote":"Estimated cost",money(r.cost.total_cost_pkr),Wallet]]}/>
  <div className="lw-grid"><section className="lw-panel"><h2>Mitigation plan</h2><p>{r.risk.assignment_policy}</p>
  {r.risk.mitigations.map((item,i)=><label className="lw-check" key={item}><input type="checkbox" checked={p.completed.includes(i)} disabled={busy} onChange={e=>save("/projects/"+id+"/plan","PATCH",{index:i,applied:e.target.checked},"Plan updated")}/>{item}</label>)}
  <p>{p.completed.length} of {r.risk.mitigations.length} applied</p></section>
  <section className="lw-panel"><h2>Development request</h2>
  <p>Planned team · {p.inputs.team} · Assigned · {p.team.length}</p>
- <p>The schedule includes {r.reserve_pct}% reserve over {p.inputs.deadline} available working days.</p>
+ <p>{r.available_days==null?"Timeline based on estimated workload and team capacity.":r.reserve_pct+"% reserve over "+r.available_days+" available working days."}</p>
  {req?<><p>Status · {req.status}</p><p>{p.inputs.priority} priority · {p.inputs.note}</p>
  {req.status==="pending"&&<button disabled={busy} onClick={()=>setEditing(true)}>Edit / Withdraw</button>} <button onClick={()=>setChat(req.id)}>Chat with admin</button></>:<><p>Send this project to the admin for review and team assignment.</p><button className="primary" disabled={busy} onClick={()=>setEditing(true)}>Request development</button></>}
  </section></div></>}

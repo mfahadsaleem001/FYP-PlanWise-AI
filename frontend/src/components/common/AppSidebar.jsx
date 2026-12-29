@@ -1,3 +1,4 @@
+import BrandMark from "./BrandMark";
 import { signOut, useWorkspace } from "../../services/workspace";
 import {
   LayoutDashboard,
@@ -32,9 +33,7 @@ function AppSidebar() {
           className="sidebar-logo"
         >
 
-          <span className="sidebar-logo-mark">
-            P
-          </span>
+          <BrandMark className="sidebar-logo-mark" />
 
           <span className="sidebar-logo-text">
             PlanWise <span>AI</span>

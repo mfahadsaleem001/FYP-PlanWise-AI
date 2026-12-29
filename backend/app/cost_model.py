@@ -32,15 +32,18 @@ def allocate_cost(total):
 
 @lru_cache(maxsize=1)
 def _pricing_model(path, version):
-    model = joblib.load(path)
+    with path.open("rb") as source:
+        digest = hashlib.sha256(source.read()).hexdigest()
+        source.seek(0)
+        model = joblib.load(source)
     ranges = model.get("ranges", {}) if isinstance(model, dict) else {}
     # Old models predate coverage metadata. Only trust matching exports.
     sidecar = Path(__file__).with_name("cost_coverage.json")
     if not ranges and sidecar.is_file():
         metadata = json.loads(sidecar.read_text(encoding="utf8"))
-        if metadata["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest():
+        if metadata["sha256"] == digest:
             ranges = metadata["ranges"]
-    return model, ranges
+    return model, ranges, digest
 
 BASE_DIR = Path(__file__).resolve().parent
 ARTIFACT_PATH = BASE_DIR / "artifacts" / "cost_model.pkl"
@@ -169,7 +172,7 @@ def predict_project_cost(
 
     bounds = None
     if ARTIFACT_PATH.exists() and weight:
-        loaded, ranges = _pricing_model(ARTIFACT_PATH, ARTIFACT_PATH.stat().st_mtime_ns)
+        loaded, ranges, digest = _pricing_model(ARTIFACT_PATH, ARTIFACT_PATH.stat().st_mtime_ns)
         bounds = ranges.get(project_type)
     if bounds and bounds[0] <= effort_hours <= bounds[1]:
         sample_df = pd.DataFrame(
@@ -199,6 +202,8 @@ def predict_project_cost(
         "cost_per_hour": round(total_cost / effort_hours, 2),
         "pricing_hours": effort_hours,
         "model_weight": weight,
+        "model_prediction_pkr": round(ml_pred, 2) if weight else None,
+        "model_sha256": digest if weight else None,
         "training_range_hours": bounds,
         "pricing_basis": "model_and_rates" if weight else "rates_only",
         "rate_pkr": avg_rate,

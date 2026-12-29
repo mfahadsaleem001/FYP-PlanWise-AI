@@ -1,3 +1,9 @@
+import json
+import hashlib
+import math
+from pathlib import Path
+from functools import lru_cache
+import joblib
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -10,6 +16,89 @@ from app.database.connection import get_db
 from app.models.user import User
 
 router = APIRouter(prefix="/api/admin/models", tags=["Admin Model Monitoring"])
+
+
+@lru_cache(maxsize=4)
+def classifier_metrics(path, modified):
+    bundle = joblib.load(path)
+    metrics = bundle.get("evaluation_metrics", bundle)
+    accuracy = float(metrics["accuracy_pct"])
+    if not math.isfinite(accuracy) or not 0 <= accuracy <= 100:
+        raise ValueError("Invalid accuracy")
+    return {"accuracy_pct": accuracy, "macro_f1": metrics.get("macro_f1"),
+            "dataset_source":bundle.get("dataset_source"), "dataset_rows":bundle.get("dataset_rows")}
+
+
+def active_classifiers():
+    root = Path(__file__).resolve().parents[3]
+    scores = {}
+    for mid, path in [(3, root/"models/task_scope_minilm_logreg.joblib"),
+                      (4, root/"app/artifacts/risk_full_pipeline.joblib")]:
+        try:
+            scores[mid] = classifier_metrics(path, path.stat().st_mtime_ns)
+        except (OSError, KeyError, ValueError, TypeError, EOFError):
+            continue
+    return scores
+
+
+@lru_cache(maxsize=8)
+def artifact_digest(path, modified_ns, size):
+    with path.open("rb") as stream:
+        digest = hashlib.sha256()
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def cost_validation(db):
+    """Only score raw predictions saved before delivery for the active file."""
+    from app.cost_model import ARTIFACT_PATH
+    try:
+        stat = ARTIFACT_PATH.stat()
+        fingerprint = artifact_digest(ARTIFACT_PATH, stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return None
+    row = db.execute(text("""
+        WITH pairs AS (
+          SELECT (result->'cost'->>'model_prediction_pkr')::numeric AS predicted,
+                 (result->'delivery'->>'cost_pkr')::numeric AS actual
+            FROM workspace_estimates
+           WHERE result->'cost'->>'model_sha256' = :fingerprint
+             AND (result->'cost'->>'model_weight')::numeric > 0
+             AND result->'delivery'->>'revision' IS NOT NULL
+             AND (result->'delivery'->>'cost_pkr')::numeric > 0
+        )
+        SELECT count(*) AS n,
+               count(*) FILTER (WHERE predicted IS NULL OR predicted <= 0) AS invalid,
+               avg(abs(predicted-actual)) AS mae,
+               sqrt(avg(power(predicted-actual,2))) AS rmse,
+               avg(CASE WHEN abs(predicted-actual)<=0.25*actual THEN 1 ELSE 0 END) AS within25,
+               1 - sum(power(predicted-actual,2))/nullif(var_pop(actual)*count(*),0) AS r2
+        FROM pairs
+    """), {"fingerprint":fingerprint}).mappings().one()
+    if not row["n"]:
+        return None
+    return {key: float(v) if v is not None else None for key,v in row.items()}
+
+
+def regression_validation(db):
+    from app.services.ml_models_service import _resolve_effort_baseline_path
+    root = Path(__file__).resolve().parents[3]
+    cost = cost_validation(db)
+    scores = {5: cost} if cost else {}
+    try:
+        report = json.loads(Path(__file__).with_name("effort_holdout.json").read_text("utf8"))
+    except (OSError, ValueError):
+        return scores
+    for mid, path in [(1, _resolve_effort_baseline_path()), (2, root/"models/semantic_effort_minilm_ridge.joblib")]:
+        try:
+            stat = path.stat()
+            row = report[str(mid)]
+            if artifact_digest(path, stat.st_mtime_ns, stat.st_size) == row["sha256"]:
+                scores[mid] = {k: row[k] for k in ("n","within25","invalid","mae","rmse","r2")}
+        except (OSError, KeyError, TypeError):
+            continue
+    return scores
 
 
 @router.get("/monitoring")
@@ -45,6 +134,7 @@ def get_model_monitoring_summary(
             SELECT
                 model_id,
                 COUNT(*) AS total_predictions,
+                COUNT(*) FILTER (WHERE had_error IS FALSE) AS successful_predictions,
                 COUNT(DISTINCT NULLIF(project_id, 0)) AS total_projects,
                 COUNT(DISTINCT NULLIF(user_id, 0)) AS total_users,
                 ROUND(AVG(confidence_pct)::numeric, 1) AS avg_confidence,
@@ -176,6 +266,7 @@ def get_model_monitoring_summary(
             "total_users": int(r["total_users"] or 0),
             "avg_confidence": float(r["avg_confidence"]) if r["avg_confidence"] is not None else None,
             "avg_latency_ms": float(r["avg_latency_ms"]) if r["avg_latency_ms"] is not None else None,
+            "successful_predictions": int(r["successful_predictions"]),
             "error_rate_pct": float(r["error_rate_pct"]) if r["error_rate_pct"] is not None else 0.0,
             "last_run_at": r["last_run_at"].isoformat() if r["last_run_at"] else None,
             "accuracy": None,
@@ -247,6 +338,13 @@ def get_model_monitoring_summary(
     # Skip legacy records without original project-level hours.
     delivery = db.execute(text("""
         SELECT COUNT(*) AS projects,
+               COUNT(result->'delivery'->>'observed_risk') AS risk_labels,
+               COUNT(*) FILTER (WHERE result->'delivery'->>'observed_risk' IS NOT NULL
+                 AND result->'risk'->>'model_predicted_level' IN ('Low','Medium','High','Critical')) AS risk_pairs,
+               AVG(CASE WHEN result->'delivery'->>'observed_risk' IS NOT NULL
+                 AND result->'risk'->>'model_predicted_level' IN ('Low','Medium','High','Critical')
+                 THEN CASE WHEN result->'delivery'->>'observed_risk'=result->'risk'->>'model_predicted_level'
+                 THEN 100.0 ELSE 0.0 END END) AS historical_risk_accuracy_pct,
                AVG(ABS((result->>'estimated_hours')::numeric -
                        (result->'delivery'->>'hours')::numeric)) AS effort_mae,
                AVG(ABS((result->'cost'->>'total_cost_pkr')::numeric -
@@ -260,8 +358,55 @@ def get_model_monitoring_summary(
            AND result->>'estimated_days' IS NOT NULL
     """)).mappings().one()
     return {
+        "active_classifiers": active_classifiers(),
+        "regression_validation": regression_validation(db),
+        "external_validation": json.loads(Path(__file__).with_name("project_validation.json").read_text("utf8")),
         "delivery_validation": {key: round(float(v), 2) if v is not None else None for key,v in delivery.items()},
         "metrics_by_model": metrics_by_model,
         "recent_inference_logs": formatted_logs,
         "latest_training_runs": formatted_runs,
     }
+
+
+@lru_cache(maxsize=20)
+def _check_prediction(mid, path, version, interval):
+    import pandas as pd
+    from app.services.ml_models_service import _load_artifact, _predict_with_minilm_artifact
+    text_input = "Build a dashboard to review payments and export monthly reports."
+    bundle = _load_artifact(str(path), version)
+    if mid == 1:
+        value = bundle["model"].predict([text_input])[0]
+    elif mid in (2, 3):
+        value = _predict_with_minilm_artifact(bundle, text_input)
+        if mid == 3:
+            return str(value).lower() in {"small", "medium", "large"}
+    elif mid == 4:
+        from app.risk_model import predict_risk
+        result = predict_risk(dict(description=text_input, features_count=2, team_size=3,
+                                   estimated_days=5, deadline_days=None, tech_type="Web", complexity="Medium"))
+        return (result.get("model_engine") == "risk_full_pipeline_hgb"
+                and result.get("model_predicted_level") in {"Low", "Medium", "High", "Critical"})
+    else:
+        row = pd.DataFrame([dict(effort_hours=120., complexity="Medium", project_type="Web")])
+        value = bundle["pipeline"].predict(row)[0]
+    return math.isfinite(float(value)) and float(value)>0
+
+
+@router.get("/runtime-checks")
+def runtime_checks(current_admin: User = Depends(require_admin)):
+    """Read-only probes. Never log these as customer predictions or accuracy samples."""
+    import logging
+    import time
+    from app.services.ml_models_service import _resolve_effort_baseline_path
+    base = Path(__file__).resolve().parents[3]
+    paths = [_resolve_effort_baseline_path(), base/"models/semantic_effort_minilm_ridge.joblib",
+             base/"models/task_scope_minilm_logreg.joblib",base/"app/artifacts/risk_full_pipeline.joblib",
+             base/"app/artifacts/cost_model.pkl"]
+    result = {}
+    for mid, path in enumerate(paths, 1):
+        try:
+            result[mid] = bool(_check_prediction(mid, path, path.stat().st_mtime_ns, int(time.monotonic()//300)))
+        except Exception:
+            logging.getLogger(__name__).exception("Model %s failed its inference check", mid)
+            result[mid] = False
+    return result

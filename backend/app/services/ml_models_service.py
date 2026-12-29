@@ -78,7 +78,8 @@ def predict_effort_and_scope(text: str, features_count: int = 10) -> dict[str, A
     if not cleaned or features_count < 1:
         raise ValueError("A description and positive feature count are required")
 
-    baseline_art = _load_artifact(str(_resolve_effort_baseline_path()))
+    baseline_path = _resolve_effort_baseline_path()
+    baseline_art = _load_artifact(str(baseline_path), baseline_path.stat().st_mtime_ns if baseline_path.exists() else None)
     semantic_path = MODELS_DIR / "semantic_effort_minilm_ridge.joblib"
     semantic_art = _load_artifact(str(semantic_path), semantic_path.stat().st_mtime_ns if semantic_path.is_file() else None)
     # A background worker can atomically replace this file in another process.

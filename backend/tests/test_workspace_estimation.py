@@ -18,6 +18,18 @@ def example(ai=False, deadline=None, members=()):
 
 
 class EstimationTests(unittest.TestCase):
+    def test_staffing(self):
+        _, web=example()
+        self.assertEqual([r["role"] for r in web["team_plan"]],["Frontend developer","Backend developer","QA engineer"])
+        self.assertEqual(web["minimum_team"],1)
+        self.assertEqual(web["recommended_team"],3)
+        inputs,ai=example(True,deadline=1)
+        self.assertIn("ML engineer",ai["required_roles"])
+        self.assertEqual(sum(r["count"] for r in ai["team_plan"]),ai["recommended_team"])
+        self.assertGreaterEqual(ai["recommended_team"],ai["minimum_team"])
+        inputs["project_type"]="Web / Backend API"
+        self.assertNotIn("Frontend developer",project_result(inputs,ai)["required_roles"])
+
     def test_small_web(self):
         _, result = example()
         EstimateResult.model_validate(result)
@@ -70,14 +82,19 @@ class EstimationTests(unittest.TestCase):
         pipe=Mock()
         pipe.predict.return_value=[100000]
         with patch("app.cost_model.ARTIFACT_PATH") as path, patch("app.cost_model._pricing_model",
-            return_value=({"pipeline":pipe},{"Mobile":[20, 80]})), patch.dict("os.environ",{"PLANWISE_COST_MODEL_WEIGHT":"0.5"}):
+            return_value=({"pipeline":pipe},{"Mobile":[20, 80]},"v1")), patch.dict("os.environ",{"PLANWISE_COST_MODEL_WEIGHT":"0.5"}):
             path.exists.return_value=True
             for h in (19,81):
                 r=predict_project_cost(h,"Small","Mobile")
                 self.assertEqual(r["pricing_basis"],"rates_only")
+                self.assertIsNone(r["model_prediction_pkr"])
+                self.assertIsNone(r["model_sha256"])
                 self.assertEqual(r["total_cost_pkr"],r["rate_pkr"]*h)
             pipe.predict.assert_not_called()
-            self.assertEqual(predict_project_cost(20,"Small","Mobile")["model_weight"],0.5)
+            result=predict_project_cost(20,"Small","Mobile")
+            self.assertEqual(result["model_weight"],0.5)
+            self.assertEqual(result["model_prediction_pkr"],100000)
+            self.assertEqual(result["model_sha256"],"v1")
             pipe.predict.assert_called_once()
 
     def test_cross_category(self):
@@ -144,8 +161,9 @@ class EstimationTests(unittest.TestCase):
         self.assertIn("tight", schedule(9,8,1,10)["schedule_flags"])
 
     def test_assignment_and_missing_roles(self):
-        team=[dict(role=role,weekly_hours=40) for role in ("Engineer","ML Engineer","QA","Developer")]
+        team=[dict(role=role,weekly_hours=40) for role in ("Data Engineer","ML Engineer","QA","Backend Developer")]
         _, full=example(True,members=team)
+        self.assertIn("Data engineer",full["required_roles"])
         self.assertFalse(full["tentative"])
         self.assertEqual(full["capacity_hours_per_day"],32)
         self.assertEqual(full["missing_roles"],[])

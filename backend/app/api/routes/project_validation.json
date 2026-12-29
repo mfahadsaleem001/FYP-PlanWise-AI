@@ -1,0 +1,33 @@
+{
+  "seera_rows": 117,
+  "organizations": 41,
+  "completed": 320,
+  "cost_rows": 289,
+  "models": [
+    {
+      "name": "Effort (hours)",
+      "n": 117,
+      "r2": 0.7064,
+      "mae": 3432.543,
+      "baseline_mae": 6908.329,
+      "within25": 39.3
+    },
+    {
+      "name": "Duration (months)",
+      "n": 117,
+      "r2": 0.356,
+      "mae": 4.138,
+      "baseline_mae": 4.842,
+      "within25": 46.2
+    },
+    {
+      "name": "ICT spend (source units)",
+      "n": 66,
+      "r2": -0.0537,
+      "mae": 7.329,
+      "baseline_mae": 7.779,
+      "within25": 37.9
+    }
+  ],
+  "holdout_start": 2020
+}

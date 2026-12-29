@@ -1,3 +1,4 @@
+import BrandMark from "../common/BrandMark";
 
 import {
   LayoutDashboard,
@@ -24,9 +25,7 @@ function EmployeeSidebar() {
           href="/employee/dashboard"
           className="employee-sidebar-logo"
         >
-          <span className="employee-sidebar-logo-mark">
-            P
-          </span>
+          <BrandMark className="employee-sidebar-logo-mark" />
 
           <span className="employee-sidebar-logo-text">
             PlanWise <span>AI</span>

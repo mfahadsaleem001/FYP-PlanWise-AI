@@ -1,3 +1,4 @@
+import BrandMark from "../../components/common/BrandMark";
 import {
   ArrowRight,
   Eye,
@@ -67,9 +68,7 @@ function EmployeeLogin() {
       <div className="employee-login-shell">
         <section className="employee-login-brand-panel">
           <div className="employee-login-brand">
-            <span className="employee-login-brand-mark">
-              P
-            </span>
+            <BrandMark className="employee-login-brand-mark" />
 
             <span className="employee-login-brand-name">
               PlanWise <span>AI</span>

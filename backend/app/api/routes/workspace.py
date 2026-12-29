@@ -4,7 +4,7 @@ import logging
 import math
 from time import perf_counter
 from typing import Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import model_validator, BaseModel, ConfigDict, Field
@@ -28,7 +28,7 @@ from app.models.project_message import ProjectMessage
 from app.models.project_request import ProjectRequest
 from app.models.user import User
 from app.models.workspace import Estimate, WorkspaceProfile
-from app.services.estimate_planning import assigned_teams, project_result
+from app.services.estimate_planning import assigned_teams, project_result, roles_for
 from app.services.estimate_planning import EstimateResponse, completed_indices
 from app.services.admin_notifications import create_admin_notification
 from app.services.ml_models_service import estimate_tasks
@@ -63,13 +63,13 @@ class EstimateInput(Input):
     tasks: int | None = Field(default=None, ge=1, le=10000)
     utilization_pct: float = Field(default=100, ge=1, le=100)
     reserve_pct: float = Field(default=0, ge=0, le=100)
-    submission: UUID
+    submission: UUID = Field(default_factory=uuid4)
     name: str = Field(min_length=2, max_length=150)
-    description: str = Field(min_length=10, max_length=10000)
+    description: str = Field(min_length=10, max_length=10000, pattern=r"\w")
     project_type: str = Field(min_length=2, max_length=50)
-    features: int = Field(ge=1, le=1000)
-    team: int = Field(ge=1, le=100)
-    deadline: int = Field(ge=1, le=3650)
+    features: int | None = Field(default=None, ge=1, le=1000)
+    team: int | None = Field(default=None, ge=1, le=100)
+    deadline: int | None = Field(default=None, ge=1, le=3650)
 
 
 class Preferences(Input):
@@ -173,6 +173,24 @@ def update_settings(payload: Preferences, user: User = Depends(member), db: Sess
 
 def estimate_values(payload):
     start = perf_counter()
+    if payload.features is None and not payload.work_items and payload.tasks is None:
+        # Extract distinct requirement clauses. Keep a bounded input for batch inference.
+        parts = re.split(r"(?:[;•\n]+|[.!?]\s+|,\s+|\s+(?:and|plus|then)\s+)", payload.description, flags=re.I)
+        unique = {}
+        for part in parts:
+            part = re.sub(r"^\s*(?:[-*]|\d+[.)])\s*", "", part).strip(" .,;")
+            part = re.sub(r"^and\s+", "", part, flags=re.I)
+            if part:
+                unique.setdefault(part.casefold(), part)
+        units = [item[i:i+500] for item in unique.values() for i in range(0,len(item),500)]
+        if not units:
+            raise ValueError("No requirements")
+        if len(units)>50:
+            # Preserve all text without exceeding the task limit.
+            units = [payload.description[i:i+500] for i in range(0,len(payload.description),500)]
+        payload.work_items = units
+    if payload.features is None:
+        payload.features = len(payload.work_items) or payload.tasks
     effort = estimate_tasks(payload.description, payload.features, payload.work_items)
     hours = effort["estimated_hours"]
     if not math.isfinite(hours) or hours <= 0:
@@ -185,6 +203,8 @@ def estimate_values(payload):
     category = payload.project_type.lower()
     cost_type = ("Mobile" if re.search(r"\b(mobile|ios|android)\b", category) else "AI" if re.search(r"\b(ai|ml|machine learning)\b", category)
                  else "E-commerce" if "commerce" in category else "Web")
+    if payload.team is None:
+        payload.team = len(roles_for(cost_type, tier, " ".join([payload.project_type, payload.description, *payload.work_items])))
     effort_ms = (perf_counter() - start) * 1000
     start = perf_counter()
     plan = schedule(hours, payload.features, payload.team, payload.deadline, tasks=payload.tasks,

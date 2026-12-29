@@ -292,8 +292,8 @@ const renderDatasetBadge = (rawSource, extraRowsLabel = "") => {
   );
 };
 
-const needsDatasetForModel = (model) =>
-  model.status !== "Healthy" && model.status !== "Retraining";
+
+
 
 const getNumericValue = (value) => {
   if (value == null || value === "N/A") return 0;
@@ -384,19 +384,22 @@ function applyRun(model, run) {
 }
 
 function TrainingAudit({ runs, synced }) {
-  const latest = runs.slice(0,8);
+  const [pageIndex,setPageIndex]=useState(0);
+  const pages=Math.max(1,Math.ceil(runs.length/5));
+  const current=Math.min(pageIndex,pages-1);
+  const latest=runs.slice(current*5,current*5+5);
   return (
     <section className="pw-audit" aria-labelledby="audit-title">
       <header>
         <div><span className="admin-models-section-label">TRAINING AUDIT</span>
           <h2 id="audit-title">Recent training runs</h2>
         </div>
-        <span>{latest.length} of {runs.length} runs</span>
+        <span>{runs.length} runs</span>
       </header>
       {!latest.length ? <p>{synced ? "No training runs yet." : "Training history unavailable."}</p> : (
         <div className="pw-audit-list">
           <div className="pw-audit-row pw-audit-head" aria-hidden="true">
-            <span>Run</span><span>Model &amp; dataset</span><span>Status</span><span>Evaluation</span><span>Recorded</span>
+            <span>Run</span><span>Model &amp; dataset</span><span>Run status</span><span>Evaluation</span><span>Recorded</span>
           </div>
           {latest.map(run => {
             const busy = isTraining(run);
@@ -430,6 +433,11 @@ function TrainingAudit({ runs, synced }) {
           })}
         </div>
       )}
+      {pages>1&&<nav className="pw-audit-pages" aria-label="Training history pages">
+        <button disabled={!current} onClick={()=>setPageIndex(current-1)}>Previous</button>
+        <span aria-live="polite">Page {current+1} of {pages}</span>
+        <button disabled={current===pages-1} onClick={()=>setPageIndex(current+1)}>Next</button>
+      </nav>}
     </section>
   );
 }
@@ -485,11 +493,16 @@ function SortableHeading({ field, sortBy, sortDirection, onSort, children }) {
 function AdminModels() {
   const [external,setExternal]=useState(null);
   const [classifiers,setClassifiers]=useState({});
+  const [holdout,setHoldout]=useState({});
   const [delivery,setDelivery]=useState(null);
   const [models, setModels] = useState(BASE_MODEL_REGISTRY);
   const [recentLogs, setRecentLogs] = useState([]);
   const [trainingRuns, setTrainingRuns] = useState([]);
   const [dbSynced, setDbSynced] = useState(false);
+  const [checks,setChecks]=useState(null);
+  const passing = models.filter(m=>checks?.[m.id]===true && m.status!=="Retraining" && m.status!=="Needs Review" && (m.runtimeLogsOk));
+  const runtimeReady=dbSynced && checks!=null;
+  const effortScores=[holdout[1],holdout[2]].filter(v=>v && Number.isFinite(v.mae));
 
   const retrainingIds = useMemo(() => Object.fromEntries(
     models.filter(m => m.status === "Retraining").map(m => [m.id, true])
@@ -534,9 +547,9 @@ function AdminModels() {
     ? Boolean(retrainingIds[selectedModel.id])
     : false;
 
-  const selectedModelNeedsDataset = selectedModel
-    ? needsDatasetForModel(selectedModel)
-    : false;
+
+
+
 
   const selectedModelLogs = useMemo(() => {
     if (!selectedModelId) return [];
@@ -581,6 +594,7 @@ function AdminModels() {
       const data = await response.json();
       if (signal?.aborted || generation !== syncVersion.current) return;
       setExternal(data.external_validation??null);
+      setHoldout(data.regression_validation??{});
       setClassifiers(data.active_classifiers??{});
       setDelivery(data.delivery_validation??null);
       let runs = newestRuns(data.latest_training_runs || []);
@@ -608,6 +622,7 @@ function AdminModels() {
         const rate = live?.error_rate_pct;
         const updated = {
           ...model,
+          runtimeLogsOk: !count || count===live?.successful_predictions,
           predictions: count.toLocaleString(),
           confidence: count && live?.avg_confidence != null ? Number(live.avg_confidence).toFixed(1) + "%" : "N/A",
           latency: count && live?.avg_latency_ms != null ? Math.round(live.avg_latency_ms) + " ms" : "N/A",
@@ -625,13 +640,24 @@ function AdminModels() {
                 count>0 && count===live?.successful_predictions &&
                 ["N/A","Stable"].includes(updated.drift) ? "Healthy" : "Monitoring"};
         }
-        if (run) return applyRun(updated, run);
+        if (isTraining(run) || isFailed(run)) return applyRun(updated,run);
+        const entry=run?applyRun(updated,run):updated;
+        const validation=data.regression_validation?.[model.id];
+        const eligible=validation?.n>=(model.id===5?30:1) && validation.within25>=0.75 && validation.r2>0 && validation.invalid===0;
+        if (entry.status==="Needs Review" || Number(rate)>15 || live?.status==="Needs Review")
+          return {...entry,status:"Needs Review"};
+        if (eligible && count>0 && count===live?.successful_predictions && ["N/A","Stable"].includes(updated.drift))
+          return {...entry,status:"Healthy"};
         if (model.status === "Retraining") return updated;
-        return { ...updated, status: Number(rate)>15 || live?.status==="Needs Review" ? "Needs Review" : "Monitoring" };
+        return { ...entry, status:"Monitoring" };
       }));
       setRecentLogs(data.recent_inference_logs || []);
       setTrainingRuns(runs);
       setDbSynced(true);
+      adminFetch(API_BASE_URL + "/api/admin/models/runtime-checks", {signal,headers:getAuthHeaders()})
+        .then(res=>res.ok?res.json():null).catch(()=>null).then(value=>{
+          if (!signal?.aborted && generation===syncVersion.current) setChecks(value);
+        });
       if (showBanner) setStatusNotice("Model metrics and training history refreshed.");
     } catch {
       if (signal?.aborted || generation !== syncVersion.current) return;
@@ -817,28 +843,32 @@ function AdminModels() {
     0
   );
 
-  const accuracyChartModels = useMemo(
-    () =>
-      [...models].sort((a, b) => {
-        const aParsed = !retrainingIds[a.id] ? parseScore(a.accuracy) : null;
-        const bParsed = !retrainingIds[b.id] ? parseScore(b.accuracy) : null;
-        if (aParsed && !bParsed) return -1;
-        if (!aParsed && bParsed) return 1;
-        const aNorm = aParsed
-          ? aParsed.isPercent
-            ? aParsed.value / 100
-            : aParsed.value
-          : -999;
-        const bNorm = bParsed
-          ? bParsed.isPercent
-            ? bParsed.value / 100
-            : bParsed.value
-          : -999;
-        return bNorm - aNorm;
-      }),
-    [models, retrainingIds]
-  );
 
+  function statusReason(model) {
+    if (!dbSynced) return "Waiting for monitoring data.";
+    if (model.status==="Retraining") return "Training is in progress.";
+    if (model.status==="Healthy") return "Validation and inference checks passed.";
+    if (model.status==="Needs Review") return "Review the training history and inference errors.";
+    if (model.id===5) {
+      const v=holdout[5];
+      if (!v || v.n<30) return (v?.n??0)+" of 30 comparable deliveries. At least 75% of model predictions must fall within 25% of final PKR costs. Rate-only quotes are excluded.";
+      if (v.within25<0.75 || !(v.r2>0) || v.invalid) return (100*v.within25).toFixed(1)+"% within 25% of final cost. Minimum 75%, positive R² and valid predictions required.";
+      return "Cost validation passed. Checking inference logs and drift alerts.";
+    }
+    if ([3,4].includes(model.id)) {
+      const score=classifiers[model.id];
+      if (!score || score.macro_f1==null) return "Waiting for accuracy and macro F1 scores.";
+      const f1=Number(score.macro_f1);
+      if (score.accuracy_pct<75 || (f1<=1?f1*100:f1)<75)
+        return "Accuracy and macro F1 must both reach 75%. Current scores are "+score.accuracy_pct.toFixed(2)+"% and "+formatMacroF1(f1)+"%.";
+    } else {
+      const v=holdout[model.id];
+      if (!v) return "This version has no matching effort validation.";
+      if (v.within25<0.75 || v.r2<=0 || v.invalid)
+        return (v.within25*100).toFixed(1)+"% of "+v.n+" test estimates were within 25% of logged hours. Required minimum 75%, positive R² and no invalid predictions.";
+    }
+    return "Waiting for successful inference logs with no errors or drift alerts.";
+  }
   const telemetryTrend = useMemo(() => {
     const rows = [...recentLogs]
       .filter((log) => Number.isFinite(Number(log.latency_ms)))
@@ -895,9 +925,9 @@ function AdminModels() {
     setRetrainingNotice(
       retrainingIds[model.id]
         ? `Retraining is currently running for ${model.name}...`
-        : needsDatasetForModel(model)
-        ? "Model is not Healthy yet. Select a .csv dataset file to upload and retrain."
         : ""
+
+
     );
   };
 
@@ -1078,8 +1108,8 @@ function AdminModels() {
           <span className="admin-models-eyebrow">INTELLIGENCE</span>
           <h1>Model Monitoring</h1>
           <p>
-            Monitor ML model performance, reliability, prediction quality, and
-            scope policy ({SCOPE_THRESHOLDS_LABEL}).
+            Check prediction service health, validation results and training history.
+
           </p>
         </div>
 
@@ -1121,7 +1151,7 @@ function AdminModels() {
         </div>
       )}
 
-      <section className="admin-dashboard pw-admin-summary" aria-label="Summary">
+      <section className="admin-dashboard pw-admin-summary pw-model-summary" aria-label="Summary">
         <div className="admin-stat-grid">
           <div className="admin-stat-card admin-anim-card accent-indigo" style={{ "--delay": "0ms" }}>
             <div className="admin-stat-card-top">
@@ -1129,23 +1159,31 @@ function AdminModels() {
               <span className="admin-stat-label">TOTAL MODELS</span>
             </div>
             <div className="admin-stat-value">{models.length}</div>
-            <div className="admin-stat-footer">Currently registered</div>
+            <div className="admin-stat-footer">2 classifiers · 3 regressors</div>
+          </div>
+          <div className="admin-stat-card admin-anim-card accent-teal">
+            <div className="admin-stat-card-top">
+              <div className="admin-stat-icon"><Activity size={19}/></div>
+              <span className="admin-stat-label">RUNTIME HEALTH</span>
+            </div>
+            <div className="admin-stat-value" data-runtime={runtimeReady?"ready":"waiting"}>{runtimeReady?passing.length+" / "+models.length:"—"}</div>
+            <div className="admin-stat-footer">Prediction checks passed</div>
           </div>
           <div className="admin-stat-card admin-anim-card accent-teal" style={{ "--delay": "45ms" }}>
             <div className="admin-stat-card-top">
               <div className="admin-stat-icon"><CheckCircle2 size={19} /></div>
-              <span className="admin-stat-label">HEALTHY MODELS</span>
+              <span className="admin-stat-label">QUALITY PASSED</span>
             </div>
             <div className="admin-stat-value">{healthyModels}</div>
-            <div className="admin-stat-footer">Operating normally</div>
+            <div className="admin-stat-footer">Validation criteria met</div>
           </div>
           <div className="admin-stat-card admin-anim-card accent-amber" style={{ "--delay": "90ms" }}>
             <div className="admin-stat-card-top">
               <div className="admin-stat-icon"><Activity size={19} /></div>
-              <span className="admin-stat-label">UNDER MONITORING</span>
+              <span className="admin-stat-label">QUALITY MONITORING</span>
             </div>
             <div className="admin-stat-value">{monitoringModels}</div>
-            <div className="admin-stat-footer">Awaiting training / runs</div>
+            <div className="admin-stat-footer">See quality checks below</div>
           </div>
           <div className="admin-stat-card admin-anim-card accent-rose" style={{ "--delay": "135ms" }}>
             <div className="admin-stat-card-top">
@@ -1163,7 +1201,7 @@ function AdminModels() {
           <div>
             <span className="admin-models-section-label">SYSTEM HEALTH</span>
             <h2>Model performance overview</h2>
-            <p>Live metrics aggregated from PostgreSQL telemetry.</p>
+            <p>Accuracy applies to classification. Effort and cost use R² and prediction errors.</p>
           </div>
 
           <div className="admin-models-health-status">
@@ -1174,7 +1212,7 @@ function AdminModels() {
           </div>
         </div>
 
-        <div className="admin-models-health-grid">
+        <div className="admin-models-health-grid pw-scores">
           <div className="admin-model-health-card">
             <div className="admin-model-health-top">
               <span>Mean classifier accuracy</span>
@@ -1197,13 +1235,21 @@ function AdminModels() {
               />
             </div>
             <small>
-              {activeScores.length} active classifiers · separate test sets · target 70–90%
+              {activeScores.length} of {models.length} models · classification only
             </small>
           </div>
+          <div className="admin-model-health-card pw-reg-card">
+            <div className="admin-model-health-top"><span>Regression · effort MAE</span><BarChart3 size={18}/></div>
+            <strong>{effortScores.length===2?(effortScores.reduce((sum,v)=>sum+v.mae,0)/2).toFixed(2)+" h":"—"}</strong>
+            <div className="admin-model-progress" title="Share of effort predictions within 25% of actual hours">
+              <span style={{width:(effortScores.length===2?50*(effortScores[0].within25+effortScores[1].within25):0)+"%"}}/>
+            </div>
+            <small>{effortScores.length===2?(50*(effortScores[0].within25+effortScores[1].within25)).toFixed(1)+"% within ±25% · 2 models":"Awaiting validation"}</small>
 
+          </div>
           <div className="admin-model-health-card">
             <div className="admin-model-health-top">
-              <span>Average Confidence</span>
+              <span>Confidence ({activeModelsWithConfidence.length} {activeModelsWithConfidence.length===1?"model":"models"})</span>
               <ShieldCheck size={18} />
             </div>
             <strong>
@@ -1255,74 +1301,12 @@ function AdminModels() {
             <small>From live inference logs</small>
           </div>
         </div>
-
-        <div className="admin-models-chart-grid">
+</section>
+<section className="pw-visuals" aria-label="Live performance charts">
           <div className="admin-models-chart-card">
             <div className="admin-models-chart-heading">
               <div>
-                <h3>Accuracy / R² by model</h3>
-                <p>
-                  Classification accuracy or regression R² reported by each model
-                </p>
-              </div>
-              <BarChart3 size={18} />
-            </div>
-
-            <div className="admin-models-bar-chart">
-              {accuracyChartModels.map((model) => {
-                const isRetrainingNow = Boolean(retrainingIds[model.id]);
-                const parsed = !isRetrainingNow
-                  ? parseScore(model.accuracy)
-                  : null;
-                const pctWidth = parsed
-                  ? parsed.isPercent
-                    ? Math.min(100, Math.max(0, parsed.value))
-                    : Math.min(100, Math.max(0, parsed.value * 100))
-                  : 0;
-                const isNegative = parsed != null && parsed.value < 0;
-                const isCostModel = Number(model.id) === 5;
-                const labelText = isRetrainingNow
-                  ? "Retraining..."
-                  : parsed != null
-                  ? model.accuracy
-                  : isCostModel
-                  ? "Live only (PKR)"
-                  : "No evaluation yet";
-
-                return (
-                  <div className="admin-models-bar-row" key={model.id}>
-                    <span title={model.name}>{model.name}</span>
-                    <div
-                      className={`admin-models-bar-track ${
-                        parsed != null && parsed.value <= 0
-                          ? "is-nonpositive"
-                          : ""
-                      }`}
-                      title={
-                        parsed != null
-                          ? `Reported score: ${model.accuracy}`
-                          : isCostModel
-                          ? "Live PKR inference active; offline evaluation run pending"
-                          : "No evaluation yet"
-                      }
-                    >
-                      <i aria-hidden="true" />
-                      <span style={{ width: `${pctWidth}%` }} />
-                    </div>
-                    <strong className={isNegative ? "is-negative-score" : ""}>
-                      {isNegative ? "↓ " : ""}
-                      {labelText}
-                    </strong>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="admin-models-chart-card">
-            <div className="admin-models-chart-heading">
-              <div>
-                <h3>Prediction distribution</h3>
+                <h3>Prediction volume</h3>
                 <p>Live prediction counts from database</p>
               </div>
               <TrendingUp size={18} />
@@ -1361,9 +1345,6 @@ function AdminModels() {
               <strong>{totalPredictions.toLocaleString()}</strong>
             </div>
           </div>
-        </div>
-
-        <div className="admin-models-chart-grid admin-models-live-charts">
           <div className="admin-models-chart-card">
             <div className="admin-models-chart-heading">
               <div>
@@ -1416,8 +1397,8 @@ function AdminModels() {
                 </div>
                 {isEffortAboveBaseline && (
                   <p className="admin-models-hint-text">
-                    Latest upload run is valid, though MAE is slightly above the
-                    median baseline — multi-project data recommended.
+                    The latest effort run has a higher mean absolute error than the median baseline.
+
                   </p>
                 )}
                 {isEffortTiedWithBaseline && (
@@ -1437,7 +1418,7 @@ function AdminModels() {
           <div className="admin-models-chart-card">
             <div className="admin-models-chart-heading">
               <div>
-                <h3>Live telemetry trend</h3>
+                <h3>Live trends</h3>
                 <p>Recent inference latency and error events from PostgreSQL</p>
               </div>
               <Activity size={18} />
@@ -1474,29 +1455,7 @@ function AdminModels() {
               </div>
             )}
           </div>
-        </div>
-
-        {delivery&&<section className="pw-audit pw-delivery-validation">
-          <h3>Estimate accuracy on completed projects</h3>
-          <p>Historical risk accuracy · {delivery.risk_pairs ? delivery.historical_risk_accuracy_pct.toFixed(2)+"% across "+delivery.risk_pairs+" comparable outcomes" : "Awaiting comparable outcomes"}. Verified risk labels recorded · {delivery.risk_labels??0}</p>
-          <p>Classifier health requires at least 75% accuracy and macro F1, error-free traffic and no reported drift alert. N/A means drift is unmeasured. Regression models stay under monitoring pending local validation.</p>
-          {delivery.projects>0?<><p>Mean absolute error across {delivery.projects} verified deliveries, measured against original estimates.</p>
-          <div><strong>{delivery.effort_mae} hours</strong><strong>{delivery.days_mae} working days</strong>
-          <strong>PKR {delivery.cost_mae.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div></>:
-          <p>No comparable deliveries yet. Enter verified hours, working days and final cost in the full details of an accepted project.</p>}
-        </section>}
-        {external&&<section className="pw-audit pw-delivery-validation pw-bench">
-          <h3>External project benchmarks</h3>
-          <p>Research models only. The percentages below count predictions within 25% of observed values. They are separate from classifier accuracy and live PKR quotes.</p>
-          <div>{external.models.map(m=><article key={m.name}><strong>{m.name}</strong>
-            <div>{m.within25}% within tolerance</div>
-            <small>R² {m.r2} · MAE {m.mae.toLocaleString()} · {m.n} projects</small>
-          </article>)}</div>
-          <p>SEERA · {external.organizations} organizations held apart across five folds. Dutch ICT expenditure · projects starting in {external.holdout_start} or later held out.</p>
-        </section>}
-        <TrainingAudit runs={uniqueTrainingRuns} synced={dbSynced} />
-      </section>
-
+</section>
       <section className="admin-models-table-section">
         <div className="admin-models-section-heading">
           <div>
@@ -1633,7 +1592,7 @@ function AdminModels() {
                     sortDirection={sortDirection}
                     onSort={handleSort}
                   >
-                    Status
+                    Quality
                   </SortableHeading>
                 </th>
                 <th>Actions</th>
@@ -1642,9 +1601,9 @@ function AdminModels() {
 
             <tbody>
               {paginatedModels.map((model) => {
-                const requiresDataset = needsDatasetForModel(model);
+
                 const isBusy = Boolean(retrainingIds[model.id]);
-                const uploadCfg = MODEL_BACKEND_CONFIG[model.id];
+
                 const isCostModel = Number(model.id) === 5;
                 const accuracyLabel = isBusy
                   ? "Retraining..."
@@ -1676,6 +1635,7 @@ function AdminModels() {
                         </div>
                         <div>
                           <strong>{model.name}</strong>
+                          <small className="pw-runtime-note">{!runtimeReady?"Runtime unchecked":passing.some(m=>m.id===model.id)?"Runtime check passed":checks[model.id]?"Check recent activity":"Runtime check failed"}</small>
                           <span>
                             {model.version} · {renderDatasetBadge(model.dataset)}
                           </span>
@@ -1735,7 +1695,7 @@ function AdminModels() {
                     </td>
 
                     <td>
-                      <span
+                      <span title={statusReason(model)}
                         className={`admin-model-status ${getStatusClass(
                           model.status
                         )}`}
@@ -1756,22 +1716,22 @@ function AdminModels() {
                           Inspect
                         </button>
 
-                        {requiresDataset && (
-                          <button
-                            type="button"
-                            className="admin-model-upload-btn"
-                            onClick={() => triggerDatasetPicker(model.id)}
-                            disabled={isBusy || !uploadCfg?.uploadTrainEndpoint}
-                            title={
-                              pendingUploads[model.id]
-                                ? `Uploading ${pendingUploads[model.id]}`
-                                : "Upload .csv dataset & retrain"
-                            }
-                          >
-                            <Upload size={14} />
-                            {isBusy ? "Training..." : "Upload CSV"}
-                          </button>
-                        )}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
                       </div>
                     </td>
                   </tr>
@@ -1817,11 +1777,228 @@ function AdminModels() {
           </div>
         )}
       </section>
+      <TrainingAudit runs={uniqueTrainingRuns} synced={dbSynced}/>
+      <section className="pw-audit pw-validation" aria-labelledby="pw-check-title">
+        <header><div><span className="admin-models-section-label">MODEL QUALITY</span>
+          <h2 id="pw-check-title">Validation and benchmarks</h2></div>
+          <span>{monitoringModels} under monitoring</span>
+        </header>
+        <div className="pw-validation-grid">
+          {models.map(m=><article key={m.id}>
+            <h3>{m.name}</h3>
+            <strong className={"admin-model-status "+getStatusClass(m.status)}>{getStatusIcon(m.status,13)}{m.status}</strong>
+            <p>{statusReason(m)}</p>
+            {holdout[m.id]&&<small>MAE {m.id===5?"PKR ":""}{holdout[m.id].mae?.toFixed(2)??"—"}{m.id===5?"":" h"} · R² {holdout[m.id].r2?.toFixed(3)??"—"}</small>}
+          </article>)}
+          <article className="pw-delivery-validation">
+            <h3>Verified deliveries</h3>
+            <strong>{delivery?.projects??"—"} comparable projects</strong>
+            {delivery?.projects>0?<p>Mean absolute error · {delivery.effort_mae} h · {delivery.days_mae} days · PKR {delivery.cost_mae.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>:
+              <p>Record final hours, working days and costs on accepted projects to compare with quotes.</p>}
+            <small>{delivery?.risk_pairs?delivery.historical_risk_accuracy_pct.toFixed(2)+"% risk accuracy across "+delivery.risk_pairs+" pairs":"Awaiting verified risk comparisons"}</small>
+          </article>
+        </div>
+        {external&&<div className="pw-bench">
+          <h3>External project benchmarks</h3>
+          <p>Research results within ±25% of actual values. These are separate from live PKR quotes.</p>
+          <div>{external.models.map(m=><article key={m.name}>
+            <strong>{m.name}</strong><b>{m.within25}%</b>
+            <progress value={m.within25} max="100" aria-label={m.name}/>
+            <small>R² {m.r2} · MAE {m.mae.toLocaleString()} · {m.n} projects</small>
+          </article>)}</div>
+          <p>SEERA · {external.organizations} organizations across five folds. Dutch ICT · test projects from {external.holdout_start} onwards.</p>
+        </div>}
+      </section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
       {showModelModal && selectedModel && (
         <div className="admin-models-modal-overlay" onClick={closeModel}>
           <div
-            className="admin-models-modal"
+            className="admin-models-modal pw-inspection"
             role="dialog"
             aria-modal="true"
             aria-labelledby="admin-models-modal-title"
@@ -1847,6 +2024,10 @@ function AdminModels() {
             </div>
 
             <div className="admin-models-modal-body">
+              <div className="pw-inspection-state">
+                <strong>{runtimeReady?(passing.some(m=>m.id===selectedModel.id)?"Runtime check passed":"Runtime check requires attention"):"Runtime check pending"} · Quality {selectedModel.status}</strong>
+                <p className="pw-monitor-reason">{statusReason(selectedModel)}</p>
+              </div>
               <div className="admin-model-detail-description">
                 <span>Description</span>
                 <p>{selectedModel.description}</p>
@@ -1920,7 +2101,7 @@ function AdminModels() {
               </div>
 
               <div className="admin-model-detail-status">
-                <span>Current Status</span>
+                <span>Prediction quality</span>
                 <div
                   className={`admin-model-status ${getStatusClass(
                     selectedModel.status
@@ -1930,6 +2111,7 @@ function AdminModels() {
                   {selectedModel.status}
                 </div>
               </div>
+
 
               {selectedModel.id === 4 && (
                 <div className="admin-risk-panel">
@@ -2051,18 +2233,18 @@ function AdminModels() {
                 )}
               </div>
 
-              {selectedModelNeedsDataset && (
-                <div className="admin-model-review-warning">
-                  <AlertTriangle size={18} />
-                  <div>
-                    <strong>Dataset retrain recommended</strong>
-                    <p>
-                      Model is not Healthy ({selectedModel.status}). Select a
-                      .csv dataset file to upload and retrain.
-                    </p>
-                  </div>
-                </div>
-              )}
+
+
+
+
+
+
+
+
+
+
+
+
 
               {retrainingNotice && (
                 <div className="admin-model-retraining-message">
@@ -2082,10 +2264,10 @@ function AdminModels() {
                 Close
               </button>
 
-              {selectedModelNeedsDataset ? (
+              {selectedModelConfig?.uploadTrainEndpoint && (
                 <button
                   type="button"
-                  className="admin-models-modal-primary"
+                  className="admin-models-modal-secondary pw-csv-btn"
                   onClick={() => triggerDatasetPicker(selectedModel.id)}
                   disabled={
                     isSelectedRetraining ||
@@ -2095,10 +2277,10 @@ function AdminModels() {
                   <Upload size={15} />
                   {isSelectedRetraining
                     ? "Retraining..."
-                    : selectedModelConfig?.uploadLabel ||
-                      "Select Dataset & Train"}
+                    : pendingUploads[selectedModel.id] || "Train with CSV"}
+
                 </button>
-              ) : (
+              )}
                 <button
                   type="button"
                   className="admin-models-modal-primary"
@@ -2117,9 +2299,9 @@ function AdminModels() {
                   />
                   {isSelectedRetraining
                     ? "Retraining..."
-                    : selectedModelConfig?.actionLabel || "Retrain Model"}
+                    : "Retrain model"}
                 </button>
-              )}
+
             </div>
           </div>
         </div>

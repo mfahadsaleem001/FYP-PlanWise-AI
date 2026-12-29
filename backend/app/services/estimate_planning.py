@@ -33,7 +33,14 @@ class Schedule(BaseModel):
     missing_roles: list[str]
 
 
+class TeamSlot(BaseModel):
+    role: str
+    count: int = Field(gt=0)
+
+
 class EstimateResult(Schedule):
+    minimum_team: int | None
+    team_plan: list[TeamSlot]
     model_config = ConfigDict(extra="allow")
     risk: dict
     review_risks: list[str]
@@ -64,15 +71,43 @@ def assigned_teams(db, project_ids):
     return teams
 
 
-def roles_for(category, scope):
-    roles = {"Engineering": r"developer|engineer|programmer|full.stack|backend|frontend|python|java|react"}
-    if category == "AI":
-        roles["Data / ML"] = r"\b(?:ai|ml)\b|data (?:scientist|engineer)|machine learning|pytorch|tensorflow"
-    if category == "Mobile":
-        roles["Mobile"] = r"mobile|android|ios|flutter|react native"
-    if scope == "Large":
-        roles["Quality assurance"] = r"\bqa\b|test|quality assurance"
+def roles_for(category, scope, context=""):
+    """Specialist coverage, independent of assigned staff and the staffing budget."""
+    text = context.casefold()
+    roles = {}
+    mobile = category == "Mobile" or re.search(r"\b(android|ios|mobile app)\b", text)
+    desktop = "desktop" in text
+    api_only = re.search(r"\b(api only|backend api|backend only|headless)\b", text)
+    ui = re.search(r"\b(front[ -]?end|web ui|dashboard(?! apis?\b)|web portal|user interface)\b", text)
+    if ui or (not mobile and not desktop and not api_only and category in ("Web", "E-commerce")):
+        roles["Frontend developer"] = r"front[ -]?end|full[ -]?stack|react|angular|vue"
+    if mobile:
+        roles["Mobile developer"] = r"mobile|android|ios\b|flutter|react native"
+    if desktop:
+        roles["Desktop developer"] = r"desktop|wpf|electron|qt\b"
+    if not desktop or re.search(r"\b(api|server|cloud|sync)\b", text):
+        roles["Backend developer"] = r"back[ -]?end|full[ -]?stack|python|java\b|node\.?js|fastapi|^developer$"
+    if category == "AI" or re.search(r"\b(ml|machine learning|anomaly detection)\b", text):
+        roles["ML engineer"] = r"\b(ai|ml)\b|data scientist|machine learning|pytorch|tensorflow"
+    if re.search(r"\b(etl|data pipeline|data warehouse|stream processing)\b", text):
+        roles["Data engineer"] = r"data engineer|etl|spark|data pipeline"
+    roles["QA engineer"] = r"\bqa\b|test|quality assurance"
+    if re.search(r"\b(kubernetes|ci/cd|infrastructure as code)\b", text):
+        roles["DevOps engineer"] = r"devops|sre\b|kubernetes|ci/cd"
     return roles
+
+
+def staffing(roles, minimum):
+    # Allocate one slot per specialty. Extra slots rotate through delivery roles.
+    # A slot can be part-time. It does not change planned capacity or quoted cost.
+    counts = dict.fromkeys(roles, 1)
+    extra = max(0, minimum - len(counts))
+    pool = [r for r in roles if r != "DevOps engineer"]
+    if pool:
+        each, remainder = divmod(extra, len(pool))
+        for i, role in enumerate(pool):
+            counts[role] += each + (i < remainder)
+    return [{"role": role, "count": n} for role, n in counts.items()]
 
 
 def schedule(raw_hours, features, team, deadline, members=(), roles=None, *, tasks=None, utilization_pct=100, reserve_pct=0, task_estimates=None):
@@ -126,10 +161,14 @@ def project_result(inputs, saved, members=(), *, infer=False):
     # Legacy estimates stored task hours in "hours". Never multiply a project total twice.
     raw = saved.get("raw_hours", saved["hours"])
     category, scope = saved["cost_category"], saved["scope"]
-    roles = roles_for(category, scope)
+    context = " ".join([inputs["project_type"],inputs["description"], *inputs.get("work_items", [])])
+    roles = roles_for(category, scope, context)
     plan = schedule(raw, inputs["features"], inputs["team"], inputs["deadline"], members, roles,
                     tasks=inputs.get("tasks"), utilization_pct=inputs.get("utilization_pct", 100),
                     reserve_pct=inputs.get("reserve_pct", 0), task_estimates=saved.get("effort", {}).get("task_estimates"))
+    minimum = plan["recommended_team"]
+    slots = staffing(roles, minimum or len(roles))
+    plan.update(minimum_team=minimum, team_plan=slots, recommended_team=sum(row["count"] for row in slots))
     price_hours = plan["estimated_hours"]
     cost = saved.get("cost", {})
     if cost.get("pricing_hours") != price_hours:

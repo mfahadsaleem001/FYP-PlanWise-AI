@@ -142,3 +142,16 @@
 .pw-staff-roles b{background:var(--uw-soft);color:var(--uw-wine);border-radius:9px;padding:7px 10px;font-variant-numeric:tabular-nums}
 .pw-staff p,.pw-staff small{font-size:13px;line-height:1.5;margin:10px 0 4px}
 @media(prefers-reduced-motion:no-preference){.pw-staff-roles>div{animation:uwRise .35s var(--uw-ease) backwards;transition:transform .2s,border-color .2s}.pw-staff-roles>div:hover{transform:translateY(-2px);border-color:var(--uw-wine)}}
+
+.lw .pw-estimate-entry {width:100%;container-type:inline-size}
+.lw .pw-estimate-entry form.lw-panel {width:100%;max-width:none;padding:clamp(16px,2.2cqi,32px)}
+.lw .pw-estimate-entry fieldset {width:100%;min-inline-size:0}
+.lw .pw-estimate-pair {display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px}
+.lw .pw-estimate-entry .pw-estimate-pair label {margin-bottom:0}
+.lw .pw-estimate-entry :is(input,select,textarea) {width:100%;max-width:none;display:block;margin-top:8px}
+.lw .pw-estimate-entry :is(input,select) {height:46px}
+.lw .pw-estimate-entry textarea {min-height:clamp(180px,26vh,340px);line-height:1.65}
+.lw .pw-description-count {display:block;text-align:right;margin-top:-8px;font-variant-numeric:tabular-nums}
+@container (max-width:620px) {
+ .lw .pw-estimate-pair {grid-template-columns:1fr;gap:0}
+}

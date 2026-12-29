@@ -1,3 +1,4 @@
+import BrandMark from "../../components/common/BrandMark";
 import {
   ArrowRight,
   CheckCircle2,
@@ -164,9 +165,7 @@ function EmployeeSetup() {
       <div className="employee-setup-shell">
         <section className="employee-setup-brand-panel">
           <div className="employee-setup-brand">
-            <span className="employee-setup-brand-mark">
-              P
-            </span>
+            <BrandMark className="employee-setup-brand-mark" />
 
             <span className="employee-setup-brand-name">
               PlanWise <span>AI</span>

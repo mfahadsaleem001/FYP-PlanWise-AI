@@ -1,3 +1,4 @@
+import BrandMark from "../../components/common/BrandMark";
 import {
   ArrowLeft,
   ArrowRight,
@@ -175,9 +176,7 @@ function EmployeeResetPassword() {
 
         <section className="employee-reset-brand-panel">
           <div className="employee-reset-brand">
-            <span className="employee-reset-brand-mark">
-              P
-            </span>
+            <BrandMark className="employee-reset-brand-mark" />
 
             <span className="employee-reset-brand-name">
               PlanWise <span>AI</span>

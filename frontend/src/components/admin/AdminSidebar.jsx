@@ -1,3 +1,4 @@
+import BrandMark from "../common/BrandMark";
 import { endAdminSession } from "../../services/adminSession";
 import {
   LayoutDashboard,
@@ -22,7 +23,7 @@ function AdminSidebar() {
       {/* BRAND */}
       <div className="sidebar-brand">
         <a href="/admin/dashboard" className="sidebar-logo">
-          <span className="sidebar-logo-mark">P</span>
+          <BrandMark className="sidebar-logo-mark" />
 
           <span className="sidebar-logo-text">
             PlanWise <span>AI</span>

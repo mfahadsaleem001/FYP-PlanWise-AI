@@ -1,3 +1,4 @@
+import BrandMark from "../../components/common/BrandMark";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import "./Auth.css";
@@ -132,7 +133,7 @@ function UserSignIn() {
               navigateTo("/");
             }}
           >
-            <span className="auth-logo-mark">P</span>
+            <BrandMark className="auth-logo-mark" />
             <span className="auth-logo-text">
               PlanWise <span>AI</span>
             </span>
