@@ -33,11 +33,107 @@ class EstimationTests(unittest.TestCase):
         inputs, result = example(True)
         self.assertEqual((result["hours"],result["person_days"],result["estimated_days"],result["available_days"]),
                          (275.52,34.44,9,25))
-        self.assertEqual(result["cost"]["total_cost_pkr"],132146.02)
+        self.assertEqual(result["original_quote_pkr"],132146.02)
+        self.assertEqual(result["cost"]["pricing_hours"],275.52)
         self.assertEqual(result["cost_category"],"AI")
         self.assertGreater(result["risk"]["risk_score"], example()[1]["risk"]["risk_score"])
         self.assertEqual(result, project_result(inputs, result))
         self.assertTrue(any("complexity" in r for r in result["review_risks"]))
+
+    def test_individual_tasks_are_summed_once(self):
+        inputs,r=example()
+        r["effort"]={"task_estimates":[{"task":"Research","hours":2.25},{"task":"Build","hours":4.75}]}
+        current=project_result(inputs,r)
+        self.assertEqual(current["estimated_hours"],7)
+        self.assertEqual(current["pricing_hours"],7)
+        self.assertEqual(current["task_count"],2)
+        self.assertEqual(project_result(inputs,current),current)
+
+    def test_planning_inputs(self):
+        plan = schedule(22.96, 12, 4, 12, utilization_pct=75, reserve_pct=20)
+        self.assertEqual(plan["estimated_days"], 14)
+        self.assertEqual(plan["capacity_hours_per_day"], 24)
+        self.assertIn("over_deadline", plan["schedule_flags"])
+        self.assertEqual(schedule(2, 7, 1, 8, tasks=12)["estimated_hours"], 24)
+        with self.assertRaises(ValueError):
+            schedule(2, 7, 1, 8, utilization_pct=0)
+
+    def test_exact_allocation(self):
+        from app.cost_model import allocate_cost
+        from decimal import Decimal
+        for cents in range(1, 201):
+            self.assertEqual(sum(Decimal(str(v)) for v in allocate_cost(cents/100).values()), Decimal(cents)/100)
+
+    def test_model_coverage(self):
+        from app.cost_model import predict_project_cost
+        from unittest.mock import Mock
+        pipe=Mock()
+        pipe.predict.return_value=[100000]
+        with patch("app.cost_model.ARTIFACT_PATH") as path, patch("app.cost_model._pricing_model",
+            return_value=({"pipeline":pipe},{"Mobile":[20, 80]})), patch.dict("os.environ",{"PLANWISE_COST_MODEL_WEIGHT":"0.5"}):
+            path.exists.return_value=True
+            for h in (19,81):
+                r=predict_project_cost(h,"Small","Mobile")
+                self.assertEqual(r["pricing_basis"],"rates_only")
+                self.assertEqual(r["total_cost_pkr"],r["rate_pkr"]*h)
+            pipe.predict.assert_not_called()
+            self.assertEqual(predict_project_cost(20,"Small","Mobile")["model_weight"],0.5)
+            pipe.predict.assert_called_once()
+
+    def test_cross_category(self):
+        from app.risk_model import calculate_weighted_risk
+        for tech, text, expected in [
+            ("Mobile Application", "offline sync", "network loss"),
+            ("SaaS", "tenant login", "tenant isolation"),
+            ("AI Data Pipeline", "ML detection", "drift"),
+            ("E-Commerce", "checkout", "stock"),
+            ("Desktop Software", "bank webhook", "idempotency"),
+            ("Web Application", "RBAC", "least privilege")]:
+            risk=calculate_weighted_risk(complexity="Medium",features_count=6,tech_type=tech,
+                deadline_days=10,estimated_days=6,description=text)
+            self.assertIn(expected, " ".join(risk["mitigations"]))
+
+    def test_training_data_integrity(self):
+        import pandas as pd
+        from app.services.josse_model_training_service import _normalize_loaded_frame, _grouped_split
+        with self.assertRaises(ValueError):
+            _normalize_loaded_frame(pd.DataFrame({"text":["A","B"],"hours":[1,2]}),"unverified")
+        data = pd.DataFrame({"project_group":["A","A","B","B","C","C"],
+                             "text":["Login"," login ","LOGIN","Search","Export","Sync"],
+                             "hours":[1,1,1,2,3,4]})
+        train,test=_grouped_split(_normalize_loaded_frame(data,"verified"),.3)
+        self.assertFalse(set(train.project_group) & set(test.project_group))
+        self.assertFalse(set(train.corpus.str.casefold()) & set(test.corpus.str.casefold()))
+        data["text"]="same"
+        with self.assertRaises(ValueError):
+            _grouped_split(_normalize_loaded_frame(data,"duplicate"),.3)
+
+    def test_no_synthetic_inference_training(self):
+        from app.risk_model import predict_risk
+        with patch("app.risk_model._payload_to_full_frame",return_value=None), patch("app.risk_model.MODEL_PATH") as path, patch("app.risk_model.train_risk_model") as train:
+            path.exists.return_value=False
+            self.assertEqual(predict_risk({})["model_engine"],"rules_only")
+            train.assert_not_called()
+
+    def test_candidate_gate(self):
+        from app.services.josse_model_training_service import check_release, fit_grouped
+        import numpy as np
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from sklearn.dummy import DummyRegressor
+        import joblib
+        x=np.eye(9)
+        y=np.ones(9)
+        groups=np.repeat(["a","b","c"],3)
+        candidate=fit_grouped(x,y,groups)
+        self.assertTrue((candidate.predict(x)>0).all())
+        with TemporaryDirectory() as root:
+            path=Path(root)/"current.joblib"
+            joblib.dump({"model":DummyRegressor().fit(x,y)},path)
+            before=path.read_bytes()
+            with self.assertRaises(ValueError):
+                check_release(path,x,y,y+2)
+            self.assertEqual(before,path.read_bytes())
 
     def test_pressure(self):
         _, tight = example(True, 3)

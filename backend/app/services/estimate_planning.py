@@ -8,12 +8,17 @@ from sqlalchemy import select
 from app.models.employee import Employee
 from app.models.project_employee_assignment import ProjectEmployeeAssignment as Assignment
 from app.models.user import User
+from app.cost_model import predict_project_cost
 from app.risk_model import calculate_weighted_risk, predict_risk
 
 
 class Schedule(BaseModel):
+    task_count: int
+    utilization_pct: float
+    reserve_pct: float
+    planning_hours: float
     raw_hours: float = Field(gt=0, description="Model hours for one representative task")
-    estimated_hours: float = Field(gt=0, description="One representative task per feature")
+    estimated_hours: float = Field(gt=0, description="Project labor hours before schedule reserve")
     person_days: float = Field(gt=0, description="Eight person-hours per person-day")
     estimated_days: int | None = Field(description="Working days, null if assigned capacity is zero")
     available_days: int | None
@@ -70,15 +75,28 @@ def roles_for(category, scope):
     return roles
 
 
-def schedule(raw_hours, features, team, deadline, members=(), roles=None):
+def schedule(raw_hours, features, team, deadline, members=(), roles=None, *, tasks=None, utilization_pct=100, reserve_pct=0, task_estimates=None):
     raw = Decimal(str(raw_hours))
     if not raw.is_finite() or raw <= 0 or min(features, team) < 1 or (deadline is not None and deadline < 1):
         raise ValueError("Effort, feature count, team and deadline must be positive")
-    hours = raw * features
+    count = features if tasks is None else tasks
+    if count < 1 or not 0 < utilization_pct <= 100 or not 0 <= reserve_pct <= 100:
+        raise ValueError("Invalid planning assumptions")
+    if task_estimates:
+        count = len(task_estimates)
+        durations = [Decimal(str(row["hours"])) for row in task_estimates]
+        if any(not h.is_finite() or h <= 0 for h in durations):
+            raise ValueError("Task estimates must be positive")
+        hours = sum(durations)
+    else:
+        hours = raw * count
+    load = hours * (1 + Decimal(str(reserve_pct)) / 100)
+    utilization = Decimal(str(utilization_pct)) / 100
     available = [m for m in members if m["weekly_hours"] > 0]
     daily = (sum((Decimal(str(m["weekly_hours"])) for m in available), Decimal(0)) / 5
              if members else Decimal(8 * team))
-    days = int((hours / daily).to_integral_value(rounding=ROUND_CEILING)) if daily else None
+    daily *= utilization
+    days = int((load / daily).to_integral_value(rounding=ROUND_CEILING)) if daily else None
     missing = [label for label, pattern in (roles or {}).items() if not any(
         re.search(pattern, " ".join([m["role"], *m.get("skills", [])]), re.I) for m in available)]
     flags = []
@@ -92,14 +110,15 @@ def schedule(raw_hours, features, team, deadline, members=(), roles=None):
         flags.append("role_gap")
     if deadline is not None and days is not None and days > deadline:
         flags.append("over_deadline")
-    elif deadline is not None and days is not None and hours >= daily * deadline * Decimal("0.9"):
+    elif deadline is not None and days is not None and load >= daily * deadline * Decimal("0.9"):
         flags.append("tight")
-    return Schedule(raw_hours=float(raw), estimated_hours=float(hours), person_days=float(hours / 8),
+    return Schedule(task_count=count, utilization_pct=utilization_pct, reserve_pct=reserve_pct,
+                    planning_hours=float(load), raw_hours=float(raw), estimated_hours=float(hours), person_days=float(hours / 8),
                     estimated_days=days, available_days=deadline, capacity_hours_per_day=float(daily),
                     planned_team=team, assigned_team=len(members), available_team=len(available),
-                    recommended_team=int((hours / (8 * deadline)).to_integral_value(rounding=ROUND_CEILING)) if deadline else None,
+                    recommended_team=int((load / (8 * deadline * utilization)).to_integral_value(rounding=ROUND_CEILING)) if deadline else None,
                     tentative=not members or bool(missing) or len(available) < team,
-                    schedule_pressure=days is None or (deadline is not None and hours >= daily * deadline * Decimal("0.9")),
+                    schedule_pressure=days is None or (deadline is not None and load >= daily * deadline * Decimal("0.9")),
                     schedule_flags=flags, missing_roles=missing).model_dump()
 
 
@@ -108,11 +127,19 @@ def project_result(inputs, saved, members=(), *, infer=False):
     raw = saved.get("raw_hours", saved["hours"])
     category, scope = saved["cost_category"], saved["scope"]
     roles = roles_for(category, scope)
-    plan = schedule(raw, inputs["features"], inputs["team"], inputs["deadline"], members, roles)
+    plan = schedule(raw, inputs["features"], inputs["team"], inputs["deadline"], members, roles,
+                    tasks=inputs.get("tasks"), utilization_pct=inputs.get("utilization_pct", 100),
+                    reserve_pct=inputs.get("reserve_pct", 0), task_estimates=saved.get("effort", {}).get("task_estimates"))
+    price_hours = plan["estimated_hours"]
+    cost = saved.get("cost", {})
+    if cost.get("pricing_hours") != price_hours:
+        if cost and "original_quote_pkr" not in saved:
+            saved = {**saved, "original_quote_pkr": cost.get("total_cost_pkr")}
+        cost = predict_project_cost(price_hours, scope, category, inputs["team"])
     payload = dict(complexity={"Small":"Low", "Medium":"Medium", "Large":"High"}[scope],
                    features_count=inputs["features"], tech_type=inputs["project_type"],
                    deadline_days=inputs["deadline"], estimated_days=plan["estimated_days"],
-                   description=inputs["description"])
+                   description=" ".join([inputs["description"], *inputs.get("work_items", [])]))
     if infer:
         risk = predict_risk({**payload, "team_size": inputs["team"]})
     else:
@@ -123,7 +150,7 @@ def project_result(inputs, saved, members=(), *, infer=False):
         "no_capacity": ("No assigned team member has available hours.", "Ask admin to allocate available staff before committing to a date."),
         "understaffed": ("Available staffing is below plan.", "Confirm staffing or reduce the next release scope."),
         "role_gap": ("Missing coverage for " + ", ".join(plan["missing_roles"]) + ".", "Request coverage for " + ", ".join(plan["missing_roles"]) + "."),
-        "tight": ("Less than 10% schedule reserve remains.", "Agree a delivery buffer before kickoff."),
+        "tight": ("At most 10% schedule reserve remains.", "Agree a delivery buffer before kickoff."),
     }
     if flags and risk["reasons"] == ["No major delivery risks identified."]:
         risk["reasons"], risk["mitigations"] = [], []
@@ -145,9 +172,9 @@ def project_result(inputs, saved, members=(), *, infer=False):
         "Web": ["Accessible web client", "Authenticated service API", "Transactional database", "Monitoring and alerts"],
     }
     return {**saved, **plan, "hours":plan["estimated_hours"], "days":plan["estimated_days"],
-            "pricing_hours":plan["raw_hours"], "risk":risk, "review_risks":risk["reasons"],
+            "cost":cost, "pricing_hours":price_hours, "risk":risk, "review_risks":risk["reasons"],
             "recommendations":risk["mitigations"], "required_roles":list(roles),
-            "architecture":stack[category], "planning_version":2}
+            "architecture":stack[category], "planning_version":3}
 
 
 def completed_indices(estimate, current):

@@ -1,4 +1,4 @@
-import {ScheduleInfo,Review,Quote} from "./EstimateView";
+import {ScheduleInfo,Review,Quote,Staffing} from "./EstimateView";
 import {Costs} from "./WorkspaceUI";
 import {useState} from "react";
 import {FileText,Clock,Wallet} from "lucide-react";
@@ -7,15 +7,21 @@ import {Page,Stats,Modal,Empty} from "./WorkspaceUI";
 function report(p){
  const r=p.result;
  return [p.name,"Project #"+p.id+" · "+date(p.created),p.type,p.description,
- "Scope: "+r.scope,"Raw model hours per task: "+r.raw_hours,
+ "Scope: "+r.scope,...(r.effort?.task_estimates?.map((row,i)=>(i+1)+". "+row.task+" - "+row.hours+" h")??["Raw model hours per task: "+r.raw_hours]),
  "Project effort: "+r.estimated_hours+" h ("+r.person_days+" person-days)",
- "Planning basis: one task per feature, eight hours per person-day.",
+ "Planning basis: "+r.task_count+" tasks, "+r.utilization_pct+"% productive time, "+r.reserve_pct+"% schedule reserve. Eight hours per person-day.",
  "Estimated working days: "+(r.estimated_days??"No capacity"),"Available working days: "+r.available_days,
  "Daily capacity: "+r.capacity_hours_per_day+" h","Schedule: "+r.schedule_flags.join(", "),
- "Quote: "+(r.tentative?"Tentative":"Staffed")+" · "+r.cost_category+" pricing, "+r.raw_hours+" model hours",
- "Team size: "+p.inputs.team,"Assigned: "+(p.team.map(m=>m.name).join(", ")||"None"),
+ "Quote: "+(r.tentative?"Tentative":"Staffed")+" · "+r.cost_category+" pricing, "+r.pricing_hours+" project hours",
+ r.cost.model_weight?"Model and rate blend":"Rate-based only. No applicable model coverage.",
+ "Task model accuracy is limited. Validate assumptions before committing.",
+ ...(r.original_quote_pkr!=null?["Previous quote: "+money(r.original_quote_pkr)+". Recalculated for planning only."]:[]),
+ "Recommended team: "+r.recommended_team+" people. Capacity minimum: "+r.minimum_team,
+ ...r.team_plan.map(t=>t.count+" x "+t.role),
+ "Planned team size: "+p.inputs.team,"Assigned: "+(p.team.map(m=>m.name).join(", ")||"None"),
  "Quoted budget: "+money(r.cost.total_cost_pkr),...Object.entries(r.cost.breakdown).map(([k,v])=>k+" · "+money(v)),
- "Risk: "+r.risk.risk_level+" ("+r.risk.risk_score+"/100)",...r.risk.reasons,
+ ...(r.delivery?["Delivered: "+r.delivery.hours+" h, "+r.delivery.working_days+" working days, "+money(r.delivery.cost_pkr)]:[]),
+ "Risk planning index: "+r.risk.risk_level+" ("+r.risk.risk_score+"/100)",...r.risk.reasons,
  "Recommended actions",...r.risk.mitigations.map((t,i)=>(p.completed.includes(i)?"[x] ":"[ ] ")+t)].join("\n\n");
 }
 export default function Reports(){
@@ -50,7 +56,8 @@ export default function Reports(){
    <div className="ev-scroll">
     <div className="ev-cover"><small>PLANWISE AI · #{active.id} · {date(active.created)}</small>
     <h2>{active.name}</h2><span>{active.type} · {active.result.scope} scope</span></div>
-    <Quote project={active}/><ScheduleInfo result={active.result}/>
+    <Quote project={active}/><Staffing result={active.result}/>
+    {active.result.delivery&&<p>Delivered · {active.result.delivery.hours} h · {active.result.delivery.working_days} working days · {money(active.result.delivery.cost_pkr)}</p>}<ScheduleInfo result={active.result}/>
     <h3>Requirements</h3><p>{active.description}</p>
     <h3>Cost breakdown</h3><Costs result={active.result}/>
     <p>Assigned team · {active.team.map(m=>m.name+" ("+m.role+")").join(", ")||"Unassigned"}</p>

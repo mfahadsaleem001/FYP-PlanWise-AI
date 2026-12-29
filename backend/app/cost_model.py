@@ -1,4 +1,11 @@
-﻿from pathlib import Path
+from pathlib import Path
+from decimal import Decimal, ROUND_HALF_UP
+from functools import lru_cache
+import os
+import hashlib
+import json
+
+
 from typing import Literal
 import joblib
 import numpy as np
@@ -10,46 +17,44 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
+def allocate_cost(total):
+    """Distribute integer paisa by largest remainder to reconcile the quote."""
+    weights = POLICY["allocation_pct"]
+    if sum(weights.values()) != 100 or any(type(w) is not int or w < 0 for w in weights.values()):
+        raise ValueError("Pricing allocations must total 100 percent")
+    cents = int((Decimal(str(total)) * 100).to_integral_value(rounding=ROUND_HALF_UP))
+    parts = {k: cents * w // 100 for k, w in weights.items()}
+    order = sorted(weights, key=lambda k: cents * weights[k] % 100, reverse=True)
+    for key in order[:cents - sum(parts.values())]:
+        parts[key] += 1
+    return {k: v / 100 for k, v in parts.items()}
+
+
+@lru_cache(maxsize=1)
+def _pricing_model(path, version):
+    model = joblib.load(path)
+    ranges = model.get("ranges", {}) if isinstance(model, dict) else {}
+    # Old models predate coverage metadata. Only trust matching exports.
+    sidecar = Path(__file__).with_name("cost_coverage.json")
+    if not ranges and sidecar.is_file():
+        metadata = json.loads(sidecar.read_text(encoding="utf8"))
+        if metadata["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest():
+            ranges = metadata["ranges"]
+    return model, ranges
+
 BASE_DIR = Path(__file__).resolve().parent
 ARTIFACT_PATH = BASE_DIR / "artifacts" / "cost_model.pkl"
 
-COMPLEXITY_MULTIPLIER = {
-    "Small": 1.0,
-    "Medium": 1.4,
-    "Large": 1.9,
-}
-
-ROLE_RATES_PKR = {
-    "Junior": 1500.0,
-    "Mid": 2500.0,
-    "Senior": 4000.0,
-}
+POLICY = json.loads(Path(os.getenv("PLANWISE_PRICING_POLICY", BASE_DIR / "pricing_policy.json")).read_text(encoding="utf-8-sig"))
+COMPLEXITY_MULTIPLIER = POLICY["scope_multiplier"]
+ROLE_RATES_PKR = POLICY["role_rates_pkr"]
 
 
 def get_avg_developer_rate(team_size: int = 2) -> float:
-    if team_size <= 2:
-        return (ROLE_RATES_PKR["Junior"] + ROLE_RATES_PKR["Mid"]) / 2
-    if team_size <= 5:
-        return ROLE_RATES_PKR["Mid"]
-    return (ROLE_RATES_PKR["Mid"] + ROLE_RATES_PKR["Senior"]) / 2
-
-
-def default_training_dataframe() -> pd.DataFrame:
-    rows = [
-        (20.0, "Small", "Web", 50000.0),
-        (35.0, "Small", "Mobile", 95000.0),
-        (60.0, "Medium", "Web", 210000.0),
-        (80.0, "Medium", "E-commerce", 295000.0),
-        (110.0, "Medium", "Mobile", 390000.0),
-        (140.0, "Medium", "AI", 520000.0),
-        (180.0, "Large", "Web", 860000.0),
-        (220.0, "Large", "E-commerce", 1080000.0),
-        (260.0, "Large", "AI", 1340000.0),
-        (300.0, "Large", "Mobile", 1480000.0),
-    ]
-    return pd.DataFrame(
-        rows, columns=["effort_hours", "complexity", "project_type", "actual_cost"]
-    )
+    for band in POLICY["rate_bands"]:
+        if band["through"] is None or team_size <= band["through"]:
+            return float(np.mean([ROLE_RATES_PKR[r] for r in band["roles"]]))
+    raise ValueError("No rate band for team")
 
 
 def _build_pipeline() -> Pipeline:
@@ -81,7 +86,12 @@ def _build_pipeline() -> Pipeline:
 
 
 def train_cost_model(df: pd.DataFrame | None = None) -> dict:
-    train_df = df.copy() if df is not None and not df.empty else default_training_dataframe()
+    if df is None or df.empty:
+        raise ValueError("Historical pricing records are required")
+    train_df = df[["effort_hours", "complexity", "project_type", "actual_cost"]].copy()
+    train_df = train_df.dropna().drop_duplicates()
+    if train_df.empty:
+        raise ValueError("No complete pricing rows")
     ARTIFACT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     features = train_df[["effort_hours", "complexity", "project_type"]].copy()
@@ -89,7 +99,10 @@ def train_cost_model(df: pd.DataFrame | None = None) -> dict:
     features["complexity"] = features["complexity"].fillna("Medium").astype(str)
     features["project_type"] = features["project_type"].fillna("Web").astype(str)
 
-    y_raw = pd.to_numeric(train_df["actual_cost"], errors="coerce").clip(lower=1.0).to_numpy()
+    y_raw = pd.to_numeric(train_df["actual_cost"], errors="coerce").to_numpy()
+    if (not np.isfinite(features["effort_hours"]).all() or (features["effort_hours"] <= 0).any()
+            or not np.isfinite(y_raw).all() or (y_raw <= 0).any()):
+        raise ValueError("Training requires positive finite effort and cost")
     y_log = np.log1p(y_raw)
 
     metrics = {
@@ -122,6 +135,8 @@ def train_cost_model(df: pd.DataFrame | None = None) -> dict:
 
     bundle = {
         "pipeline": final_pipe,
+        "ranges": {str(k): [float(v.min()), float(v.max())]
+                   for k, v in features.groupby("project_type")["effort_hours"]},
         "target_transform": "log1p",
         "metrics": metrics,
     }
@@ -141,12 +156,22 @@ def predict_project_cost(
     project_type: Literal["Web", "Mobile", "E-commerce", "AI"] = "Web",
     team_size: int = 2,
 ) -> dict:
-    multiplier = COMPLEXITY_MULTIPLIER.get(complexity, 1.0)
-    avg_rate = get_avg_developer_rate(team_size)
+    if not np.isfinite(effort_hours) or effort_hours <= 0 or team_size < 1:
+        raise ValueError("Invalid pricing inputs")
+    weight = float(os.getenv("PLANWISE_COST_MODEL_WEIGHT", str(POLICY["model_weight"])))
+    if not 0 <= weight <= 1:
+        raise ValueError("Cost model weight must be between zero and one")
+    multiplier = COMPLEXITY_MULTIPLIER[complexity]
+    avg_rate = float(os.getenv("PLANWISE_HOURLY_PKR", str(get_avg_developer_rate(team_size))))
+    if not np.isfinite(avg_rate) or avg_rate <= 0:
+        raise ValueError("Invalid PKR rate")
     formula_cost = effort_hours * avg_rate * multiplier
 
-    if ARTIFACT_PATH.exists():
-        loaded = joblib.load(ARTIFACT_PATH)
+    bounds = None
+    if ARTIFACT_PATH.exists() and weight:
+        loaded, ranges = _pricing_model(ARTIFACT_PATH, ARTIFACT_PATH.stat().st_mtime_ns)
+        bounds = ranges.get(project_type)
+    if bounds and bounds[0] <= effort_hours <= bounds[1]:
         sample_df = pd.DataFrame(
             [
                 {
@@ -161,21 +186,22 @@ def predict_project_cost(
             ml_pred = float(np.expm1(pred)) if loaded.get("target_transform") == "log1p" else pred
         else:
             ml_pred = float(loaded.predict(sample_df)[0])
-        total_cost = round(max(0.0, (ml_pred * 0.65) + (formula_cost * 0.35)), 2)
+        if not np.isfinite(ml_pred) or ml_pred <= 0:
+            raise ValueError("Invalid cost model prediction")
     else:
-        total_cost = round(max(0.0, formula_cost), 2)
-
-    cost_per_hour = round(total_cost / effort_hours, 2) if effort_hours > 0 else 0.0
-
-    breakdown = {
-        "development": round(total_cost * 0.60, 2),
-        "testing": round(total_cost * 0.20, 2),
-        "ui_ux": round(total_cost * 0.15, 2),
-        "management": round(total_cost * 0.05, 2),
-    }
-
+        weight, ml_pred = 0, 0
+    total_cost = float(Decimal(str(weight * ml_pred + (1 - weight) * formula_cost)).quantize(
+        Decimal("0.01"), rounding=ROUND_HALF_UP))
+    if total_cost <= 0:
+        raise ValueError("Invalid quote")
     return {
         "total_cost_pkr": total_cost,
-        "cost_per_hour": cost_per_hour,
-        "breakdown": breakdown,
+        "cost_per_hour": round(total_cost / effort_hours, 2),
+        "pricing_hours": effort_hours,
+        "model_weight": weight,
+        "training_range_hours": bounds,
+        "pricing_basis": "model_and_rates" if weight else "rates_only",
+        "rate_pkr": avg_rate,
+        "scope_multiplier": multiplier,
+        "breakdown": allocate_cost(total_cost),
     }

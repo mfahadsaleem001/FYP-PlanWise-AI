@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 
 import {
+  recordDelivery,
   getAdminProjects,
   getEmployees,
   assignProjectEmployees,
@@ -178,6 +179,42 @@ function getTeamSize(project) {
   return team.length > 0 ? team.length : null;
 }
 
+function DeliveryForm({project,onSaved}) {
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState("");
+  const actual=project.delivery;
+  async function submit(event) {
+    event.preventDefault();
+    const data=Object.fromEntries(new FormData(event.currentTarget));
+    setBusy(true);
+    setNotice("");
+    try {
+      const result=await recordDelivery(project.id,{...data,observed_risk:data.observed_risk||null,working_days:Number(data.working_days),revision:actual?.revision??0});
+      onSaved(result);
+      setNotice("Actuals saved and visible to the project owner.");
+    } catch(error) { setNotice(error.message); }
+    finally { setBusy(false); }
+  }
+  return <form className="project-modal-section pw-delivery" onSubmit={submit}>
+    <h3>Delivery results</h3>
+    <p>Estimate · {project.estimated_hours} h · {project.duration} · {project.cost}</p>
+    <p>Record verified totals only. Saving marks this project complete and shares the totals with its owner.</p>
+    <div className="project-detail-grid">
+      <label>Actual hours<input required type="number" step="0.01" min="0.01" name="hours" defaultValue={actual?.hours}/></label>
+      <label>Working days<input required type="number" step="1" min="1" name="working_days" defaultValue={actual?.working_days}/></label>
+      <label>Final cost (PKR)<input required type="number" min="0" step="0.01" name="cost_pkr" defaultValue={actual?.cost_pkr}/></label>
+      <label>Verified risk outcome
+        <select name="observed_risk" defaultValue={actual?.observed_risk||""}>
+          <option value="">Unknown / unverified</option>
+          {["Low","Medium","High","Critical"].map(level=><option key={level}>{level}</option>)}
+        </select>
+      </label>
+    </div>
+    <button type="submit" disabled={busy} className="project-primary-btn">{busy?"Saving…":actual?"Correct delivery totals":"Complete project"}</button>
+    <p role="status">{notice}</p>
+  </form>;
+}
+
 function normalizeProject(project) {
   return {
     ...project,
@@ -188,7 +225,7 @@ function normalizeProject(project) {
     status: formatStatus(project.status),
     cost: getCost(project),
     duration: getDuration(project),
-    progress: getProgress(project),
+    progress: project.delivery ? 100 : getProgress(project),
     team: getTeam(project),
     teamSize: getTeamSize(project),
     risk: getRisk(project),
@@ -1313,6 +1350,15 @@ function AdminProjects() {
                 <h3>Project Overview</h3>
                 <p>{selectedProject.description}</p>
               </div>
+              {selectedProject.team_plan?.length>0&&<div className="project-modal-section">
+                <h3>Recommended team · {selectedProject.recommended_team}</h3>
+                <div className="project-detail-grid">{selectedProject.team_plan.map(row=><div className="project-detail-item" key={row.role}><span>{row.role}</span><strong>{row.count}</strong></div>)}</div>
+              </div>}
+              {selectedProject.can_record_delivery&&<DeliveryForm key={selectedProject.id} project={selectedProject} onSaved={delivery=>{
+                const next={...selectedProject,delivery,status:"Completed",progress:100};
+                setSelectedProject(next);
+                setProjects(rows=>rows.map(row=>row.id===next.id?next:row));
+              }}/>}
 
               <div className="project-modal-section">
                 <div className="project-section-heading">

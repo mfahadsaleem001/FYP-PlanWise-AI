@@ -79,7 +79,8 @@ def predict_effort_and_scope(text: str, features_count: int = 10) -> dict[str, A
         raise ValueError("A description and positive feature count are required")
 
     baseline_art = _load_artifact(str(_resolve_effort_baseline_path()))
-    semantic_art = _load_artifact(str(MODELS_DIR / "semantic_effort_minilm_ridge.joblib"))
+    semantic_path = MODELS_DIR / "semantic_effort_minilm_ridge.joblib"
+    semantic_art = _load_artifact(str(semantic_path), semantic_path.stat().st_mtime_ns if semantic_path.is_file() else None)
     # A background worker can atomically replace this file in another process.
     scope_path = MODELS_DIR / "task_scope_minilm_logreg.joblib"
     scope_version = scope_path.stat().st_mtime_ns if scope_path.is_file() else None
@@ -120,3 +121,27 @@ def predict_effort_and_scope(text: str, features_count: int = 10) -> dict[str, A
         "unit": "hours_per_task",
         "scope_thresholds_hours": {"small_max": 5.0, "medium_max": 12.0},
     }
+
+
+def estimate_tasks(text, features_count, items):
+    """A task breakdown supersedes the single representative task for labor pricing."""
+    result = predict_effort_and_scope(text, features_count)
+    if not items:
+        return result
+    path = MODELS_DIR / "semantic_effort_minilm_ridge.joblib"
+    artifact = _load_artifact(str(path), path.stat().st_mtime_ns if path.is_file() else None)
+    model = _extract_estimator(artifact)
+    values = [None] * len(items)
+    if model is not None:
+        name = artifact.get("embedder_name") if isinstance(artifact, dict) else None
+        embedder = _load_embedder(name) if name else None
+        if embedder is not None or not name:
+            matrix = embedder.encode(items, batch_size=16) if embedder is not None else items
+            values = list(model.predict(matrix))
+    rows = []
+    for title, value in zip(items, values, strict=True):
+        if value is None or not math.isfinite(float(value)) or value <= 0:
+            value = predict_effort_and_scope(title, 1)["raw_hours"]
+        rows.append({"task": title, "hours": round(float(value), 2) or float(value)})
+    result["task_estimates"] = rows
+    return result

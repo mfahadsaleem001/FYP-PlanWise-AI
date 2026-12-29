@@ -466,3 +466,7 @@ export async function sendProjectMessage(
     "Failed to send project message."
   );
 }
+export async function recordDelivery(projectId, body) {
+  const response = await apiRequest(`/api/projects/${projectId}/delivery`, {method:"PUT", body});
+  return handleResponse(response, "Unable to save delivery. Refresh the project and retry.");
+}

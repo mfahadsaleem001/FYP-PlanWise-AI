@@ -7,7 +7,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import model_validator, BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,7 +15,9 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_current_user
 from app.core.config import settings
 from app.core.security import hash_password, verify_password
+import re
 from app.cost_model import predict_project_cost
+from app.services.estimate_planning import schedule
 from app.database.connection import get_db
 from app.models.activity_log import ActivityLog
 from app.models.employee import Employee
@@ -29,7 +31,7 @@ from app.models.workspace import Estimate, WorkspaceProfile
 from app.services.estimate_planning import assigned_teams, project_result
 from app.services.estimate_planning import EstimateResponse, completed_indices
 from app.services.admin_notifications import create_admin_notification
-from app.services.ml_models_service import predict_effort_and_scope
+from app.services.ml_models_service import estimate_tasks
 
 router = APIRouter(prefix="/api/workspace", tags=["User workspace"])
 logger = logging.getLogger(__name__)
@@ -46,6 +48,21 @@ class Input(BaseModel):
 
 
 class EstimateInput(Input):
+    work_items: list[str] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def validate_items(self):
+        items = [item.strip() for item in self.work_items]
+        if any(not item or len(item)>500 for item in items):
+            raise ValueError("Use a description of 1 to 500 characters per task.")
+        if items and self.tasks is not None and self.tasks != len(items):
+            raise ValueError("Task count must match the work breakdown.")
+        self.work_items = items
+        return self
+
+    tasks: int | None = Field(default=None, ge=1, le=10000)
+    utilization_pct: float = Field(default=100, ge=1, le=100)
+    reserve_pct: float = Field(default=0, ge=0, le=100)
     submission: UUID
     name: str = Field(min_length=2, max_length=150)
     description: str = Field(min_length=10, max_length=10000)
@@ -156,7 +173,7 @@ def update_settings(payload: Preferences, user: User = Depends(member), db: Sess
 
 def estimate_values(payload):
     start = perf_counter()
-    effort = predict_effort_and_scope(text=payload.description, features_count=payload.features)
+    effort = estimate_tasks(payload.description, payload.features, payload.work_items)
     hours = effort["estimated_hours"]
     if not math.isfinite(hours) or hours <= 0:
         raise ValueError("Invalid effort")
@@ -166,21 +183,26 @@ def estimate_values(payload):
     if tier not in ("Small", "Medium", "Large"):
         tier = "Small" if hours <= 5 else "Medium" if hours <= 12 else "Large"
     category = payload.project_type.lower()
-    cost_type = ("Mobile" if "mobile" in category else "AI" if "ai" in category or "machine learning" in category
+    cost_type = ("Mobile" if re.search(r"\b(mobile|ios|android)\b", category) else "AI" if re.search(r"\b(ai|ml|machine learning)\b", category)
                  else "E-commerce" if "commerce" in category else "Web")
     effort_ms = (perf_counter() - start) * 1000
     start = perf_counter()
-    cost = predict_project_cost(hours, tier, cost_type, payload.team)
+    plan = schedule(hours, payload.features, payload.team, payload.deadline, tasks=payload.tasks,
+                    utilization_pct=payload.utilization_pct, reserve_pct=payload.reserve_pct, task_estimates=effort.get("task_estimates"))
+    cost = predict_project_cost(plan["estimated_hours"], tier, cost_type, payload.team)
     cost_ms = (perf_counter() - start) * 1000
     start = perf_counter()
     result = project_result(payload.model_dump(), dict(raw_hours=hours, hours=hours,
         scope=tier, cost=cost, effort=effort, cost_category=cost_type), infer=True)
     risk = result["risk"]
     risk_ms = (perf_counter() - start) * 1000
-    return result, [
-        (2 if effort["model_2_semantic_hours"] is not None else 1, effort_ms, f"{hours} hours, {tier} scope"),
+    timings = [
+        (2 if effort["model_2_semantic_hours"] is not None else 1, effort_ms, f"{plan['estimated_hours']} project hours, {tier} scope"),
         (4, risk_ms, f"Risk {risk['risk_level']} ({risk['risk_score']}/100)"),
-        (5, cost_ms, f"PKR {cost['total_cost_pkr']}")]
+        (3, effort_ms, f"Scope {tier}")]
+    if cost.get("model_weight"):
+        timings.append((5, cost_ms, f"PKR {cost['total_cost_pkr']}"))
+    return result, timings
 
 
 @router.post("/estimates", status_code=201, response_model=EstimateResponse)
@@ -312,7 +334,7 @@ def snapshot(db, user):
             item.update(result=result, inputs=estimate.inputs, completed=completed_indices(estimate, result),
                         request_id=estimate.request_id)
             risk = result["risk"]
-            if prefs.risk_alerts and (result["schedule_flags"] or risk["risk_level"].lower() in ("high", "critical")):
+            if prefs.risk_alerts and not result.get("delivery") and (result["schedule_flags"] or risk["risk_level"].lower() in ("high", "critical")):
                 event(f"risk-{pid}", "Risk review", project.name, estimate.created_at, f"/app/risks?project={pid}")
         if prefs.project_alerts:
             event(f"project-{pid}", "Estimate ready" if estimate else "Project added",

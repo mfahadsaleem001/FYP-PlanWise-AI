@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import "./App.css";
 
 // ============================================================
@@ -155,6 +155,92 @@ if (typeof window !== "undefined" && !window.__planwiseHistoryPatched) {
     originalReplaceState(...args);
     notifyLocationChange();
   };
+}
+
+// ============================================================
+// LANDING PAGE (WITH SCROLL REVEAL)
+// ============================================================
+
+function LandingPage() {
+  const mainRef = useRef(null);
+
+  useEffect(() => {
+    const root = mainRef.current;
+    if (!root) return;
+
+    const targets = Array.from(root.querySelectorAll(":scope > section"));
+    targets.forEach((section, index) => {
+      if (index === 0) return; // HeroSection animates immediately on mount
+      section.classList.add("reveal-on-scroll");
+    });
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion || typeof IntersectionObserver === "undefined") {
+      targets.forEach((section) => section.classList.add("is-visible"));
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0.12,
+        rootMargin: "0px 0px -40px 0px",
+      }
+    );
+
+    targets.slice(1).forEach((section) => observer.observe(section));
+
+    return () => observer.disconnect();
+  }, []);
+
+  const navigateTo = (path) => {
+    if (!path || typeof window === "undefined") return;
+    const nextPath = normalizePath(path);
+    if (nextPath !== normalizePath(window.location.pathname)) {
+      window.history.pushState(null, "", nextPath);
+      window.dispatchEvent(new CustomEvent("locationchange"));
+    }
+  };
+
+  const scrollToHowItWorks = () => {
+    const el =
+      document.getElementById("how-it-works") ||
+      document.querySelector(".how-it-works-section");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
+  return (
+    <div className="app-container">
+      <Navbar />
+
+      <main ref={mainRef}>
+        <HeroSection
+          onCreateEstimate={() => navigateTo("/auth/signup")}
+          onExploreHowItWorks={scrollToHowItWorks}
+        />
+        <HowItWorks />
+        <Capabilities />
+        <WhyPlanwise />
+        <FAQ />
+        <FinalCTA />
+      </main>
+
+      <Footer />
+    </div>
+  );
 }
 
 // ============================================================
@@ -394,22 +480,7 @@ function AppContent() {
   // LANDING PAGE
   // ==========================================================
 
-  return (
-    <div className="app-container">
-      <Navbar />
-
-      <main>
-        <HeroSection />
-        <HowItWorks />
-        <Capabilities />
-        <WhyPlanwise />
-        <FAQ />
-        <FinalCTA />
-      </main>
-
-      <Footer />
-    </div>
-  );
+  return <LandingPage />;
 }
 
 function App() {

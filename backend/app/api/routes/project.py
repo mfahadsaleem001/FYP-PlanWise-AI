@@ -1,4 +1,7 @@
 import time
+from datetime import datetime, timezone
+from app.models.project_request import ProjectRequest
+from app.models.activity_log import ActivityLog
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -194,6 +197,9 @@ def get_all_admin_projects(
     capacity = assigned_teams(db, project_ids)
     snapshots = {e.project_id: project_result(e.inputs, e.result, capacity.get(e.project_id, [])) for e in db.scalars(
         select(Estimate).where(Estimate.project_id.in_(project_ids)))}
+    accepted = set(db.scalars(select(Estimate.project_id).join(ProjectRequest,
+        Estimate.request_id == ProjectRequest.id).where(Estimate.project_id.in_(project_ids),
+        ProjectRequest.status == "accepted")))
     items = []
     for project, owner in results:
         saved = snapshots.get(project.id, {})
@@ -207,6 +213,10 @@ def get_all_admin_projects(
                 "status": project.status,
                 "owner_id": project.owner_id,
                 "owner": owner.name,
+                "can_record_delivery": project.id in accepted,
+                "delivery": saved.get("delivery"),
+                "estimated_hours": saved.get("estimated_hours"),
+                "available_days": saved.get("available_days"),
                 "estimated_cost": f"PKR {saved['cost']['total_cost_pkr']:,.2f}" if saved else None,
                 "estimated_duration": f"{saved['days']} working days" if saved.get("days") else None,
                 "complexity": saved.get("scope"),
@@ -222,6 +232,37 @@ def get_all_admin_projects(
         )
 
     return items
+
+
+class Delivery(BaseModel):
+    hours: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    working_days: int = Field(gt=0, strict=True)
+    cost_pkr: Decimal = Field(ge=0, max_digits=14, decimal_places=2)
+    revision: int = Field(ge=0, strict=True)
+
+
+@router.put("/{project_id}/delivery")
+def record_delivery(project_id: int, payload: Delivery, current_admin: User = Depends(require_admin),
+                    db: Session = Depends(get_db)):
+    estimate = db.scalar(select(Estimate).where(Estimate.project_id == project_id).with_for_update())
+    if not estimate:
+        raise HTTPException(404, "Estimate not found")
+    request = db.get(ProjectRequest, estimate.request_id) if estimate.request_id else None
+    project = db.get(Project, project_id)
+    if not request or request.status != "accepted" or request.owner_id != project.owner_id:
+        raise HTTPException(409, "Only accepted development projects can be completed.")
+    previous = estimate.result.get("delivery", {})
+    if previous.get("revision", 0) != payload.revision:
+        raise HTTPException(409, "Delivery changed. Refresh before saving again.")
+    delivery = dict(hours=float(payload.hours), working_days=payload.working_days,
+                    cost_pkr=float(payload.cost_pkr), revision=payload.revision + 1,
+                    recorded_at=datetime.now(timezone.utc).isoformat())
+    estimate.result = {**estimate.result, "delivery": delivery}
+    project.status = "completed"
+    db.add(ActivityLog(user_id=current_admin.id, action="delivery_recorded", category="project",
+                       description=f"Recorded actual delivery for project {project_id}, revision {delivery['revision']}."))
+    db.commit()
+    return delivery
 
 
 # Admin: Assign or replace employees assigned to a project

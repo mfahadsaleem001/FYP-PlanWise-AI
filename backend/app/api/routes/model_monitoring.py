@@ -243,7 +243,24 @@ def get_model_monitoring_summary(
         for r in training_runs
     ]
 
+    # Compare only immutable creation snapshots to independently entered outcomes.
+    # Skip legacy records without original project-level hours.
+    delivery = db.execute(text("""
+        SELECT COUNT(*) AS projects,
+               AVG(ABS((result->>'estimated_hours')::numeric -
+                       (result->'delivery'->>'hours')::numeric)) AS effort_mae,
+               AVG(ABS((result->'cost'->>'total_cost_pkr')::numeric -
+                       (result->'delivery'->>'cost_pkr')::numeric)) AS cost_mae,
+               AVG(ABS((result->>'estimated_days')::numeric -
+                       (result->'delivery'->>'working_days')::numeric)) AS days_mae
+          FROM workspace_estimates
+         WHERE result->'delivery'->>'revision' IS NOT NULL
+           AND result->>'estimated_hours' IS NOT NULL
+           AND result->'cost'->>'pricing_hours' IS NOT NULL
+           AND result->>'estimated_days' IS NOT NULL
+    """)).mappings().one()
     return {
+        "delivery_validation": {key: round(float(v), 2) if v is not None else None for key,v in delivery.items()},
         "metrics_by_model": metrics_by_model,
         "recent_inference_logs": formatted_logs,
         "latest_training_runs": formatted_runs,

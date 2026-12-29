@@ -1,6 +1,6 @@
 import {Page,Empty,Costs} from "./WorkspaceUI";
-import {Quote,ScheduleInfo,Team,Review} from "./EstimateView";
-import {useWorkspace,date} from "../../services/workspace";
+import {Quote,ScheduleInfo,Team,Review,Staffing} from "./EstimateView";
+import {useWorkspace,date,money} from "../../services/workspace";
 
 export default function ProjectDetails(){
  const {projects,requests}=useWorkspace();
@@ -20,6 +20,13 @@ export default function ProjectDetails(){
      <a className="primary" href={"/app/recommendations?project="+p.id}>Recommendations</a></footer></section>}
   </div>
   <aside className="ev-stack">
+   {r?.delivery&&<section className="lw-panel">
+     <h2>Completed delivery</h2>
+     <p>{r.delivery.hours} actual hours · {r.delivery.working_days} working days</p>
+     <strong>{money(r.delivery.cost_pkr)} final cost</strong>
+     <p>Recorded by admin · {date(r.delivery.recorded_at)}</p>
+   </section>}
+   {r&&<section className="lw-panel"><Staffing result={r}/></section>}
    <Team project={p}/>
    {r&&<section className="lw-panel"><h2>Cost breakdown</h2><Costs result={r}/>
     <p>Pricing category · {r.cost_category}</p><a href={"/app/reports?project="+p.id}>Preview report →</a></section>}

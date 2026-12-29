@@ -28,6 +28,22 @@ COMPLEXITY_SCORES: Dict[str, int] = {
 }
 
 
+# Review controls are independent of project names and ML classification.
+CONTROLS = (
+    (r"payment|invoice|bank|financ|reconcil|ledger", "Financial records can diverge across systems.", "Reconcile totals against source records and test duplicate postings and reversals."),
+    (r"multi[- ]?currency|exchange rates?|forex", "Currency conversion can introduce rounding differences.", "Define exchange-rate timestamps and test currency-specific rounding."),
+    (r"webhook|\berp\b|third[- ]party|external api", "External events can be delayed or replayed.", "Test integration contracts, idempotency, retries and out-of-order events."),
+    (r"\b(?:ml|ai)\b|machine learning|anomaly detection|predictive", "Model errors or drift may affect decisions.", "Validate against held-out historical data and monitor false positives and drift."),
+    (r"rbac|role[- ]based|maker[- ]checker|permission", "Incorrect privileges can bypass approval controls.", "Test least privilege, separation of duties and denied actions for every role."),
+    (r"audit log|immutable", "Incomplete logs weaken traceability.", "Verify append-only audit records, retention and access restrictions."),
+    (r"offline|mobile|android|\bios\b", "Interrupted connectivity can leave clients out of sync.", "Test network loss, conflict resolution and recovery on supported devices."),
+    (r"multi[- ]tenant|saas", "Tenant data may be exposed across accounts.", "Verify tenant isolation for queries, files and exports."),
+    (r"real[- ]time|streaming|concurren", "Concurrent updates can increase latency or lose events.", "Load test peak traffic and verify event ordering and recovery."),
+    (r"personal data|medical|patient|healthcare", "Sensitive data requires restricted handling.", "Review consent, data retention and access logging before release."),
+    (r"inventory|stock|checkout|e-?commerce", "Concurrent orders can oversell stock.", "Test atomic stock reservations, cancellations and concurrent checkouts."),
+)
+
+
 def _features_score(features_count: int) -> int:
     if features_count <= 15:
         return 10
@@ -75,7 +91,14 @@ def calculate_weighted_risk(
 ) -> Dict:
     c_score = COMPLEXITY_SCORES.get((complexity or "medium").strip().lower(), 50)
     f_score = _features_score(int(features_count))
-    t_score = TECH_SCORES.get((tech_type or "web").strip().lower(), 40)
+    tech = (tech_type or "web").lower()
+    context = tech + " " + description.lower()
+    matches = [(reason, action) for pattern, reason, action in CONTROLS if re.search(pattern, context)]
+    signals = [value for key, value in TECH_SCORES.items() if re.search(r"\b" + re.escape(key) + r"\b", tech)]
+    t_score = max(signals, default=TECH_SCORES["mobile"])
+    # Use the existing technical difficulty weight, avoiding duplicate per-keyword penalties.
+    if matches:
+        t_score = max(t_score, round(100 * len(matches) / (1 + len(matches))))
     d_score = _deadline_score(float(deadline_days), estimated_days)
     clarity = requirement_clarity(description, features_count)
     cl_score = clarity["score"]
@@ -116,6 +139,9 @@ def calculate_weighted_risk(
         reasons.append(f"Specify missing requirements: {missing}.")
         mitigations.append(f"Document {missing} or confirm they are out of scope.")
 
+    for reason, action in matches:
+        reasons.append(reason)
+        mitigations.append(action)
     if not reasons:
         reasons.append("No major delivery risks identified.")
         mitigations.append("Proceed with standard sprint tracking and assignment rules.")
@@ -213,29 +239,22 @@ def _payload_to_full_frame(payload: Dict):
 
     complexity = str(payload.get("complexity") or payload.get("complexity_level") or "Medium").strip()
     tech_type = str(payload.get("tech_type") or payload.get("project_type") or "Web").strip()
-    features_count = float(payload.get("features_count") or payload.get("team_size") or 20.0)
-    est_days = float(payload.get("estimated_days") or 30.0)
-    deadline_days = float(payload.get("deadline_days") or est_days or 30.0)
-
-    ratio = deadline_days / est_days
-    schedule_pressure = round(max(0.0, min(1.0, 1.0 - ratio)), 2)
-
-    row = {col: None for col in feature_cols}
+    # Leave unavailable observations to the fitted pipeline's training-set imputers.
+    est_days = payload.get("estimated_days")
+    deadline = payload.get("deadline_days")
+    row = {col: np.nan for col in feature_cols}
     defaults = {
         "Project_Type": tech_type,
         "Complexity_Level": complexity,
-        "Complexity_Score": float(COMPLEXITY_SCORES.get(complexity.lower(), 50)) / 10.0,
-        "Team_Size": float(payload.get("team_size") or 1),
-        "Estimated_Timeline_Months": est_days / 22.0,
-        "Stakeholder_Count": float(payload.get("stakeholder_count") or 6.0),
-        "Requirement_Stability": str(payload.get("requirement_stability") or "Moderate"),
-        "Schedule_Pressure": schedule_pressure,
-        "Project_Budget_USD": float(payload.get("budget_usd") or max(50000.0, features_count * 6000.0)),
-        "Budget_Utilization_Rate": float(payload.get("budget_utilization_rate") or 0.55),
-        "Historical_Risk_Incidents": float(payload.get("historical_risk_incidents") or 1.0),
-        "Technical_Debt_Level": float(payload.get("technical_debt_level") or 3.5),
-        "Integration_Complexity": float(payload.get("integration_complexity") or 3.5),
+        "Complexity_Score": COMPLEXITY_SCORES.get(complexity.lower(), np.nan) / 10,
+        "Team_Size": payload.get("team_size") or np.nan,
+        "Estimated_Timeline_Months": float(est_days) / 22 if est_days else np.nan,
+        "Schedule_Pressure": max(0, 1 - float(deadline)/float(est_days)) if est_days and deadline else np.nan,
     }
+    for column in feature_cols:
+        key = "budget_usd" if column == "Project_Budget_USD" else column.lower()
+        if payload.get(key) is not None:
+            defaults[column] = payload[key]
     for k, v in defaults.items():
         if k in row:
             row[k] = v
@@ -244,7 +263,10 @@ def _payload_to_full_frame(payload: Dict):
         if k in row and v is not None:
             row[k] = v
 
-    return pipe, pd.DataFrame([row], columns=feature_cols)
+    frame = pd.DataFrame([row], columns=feature_cols)
+    for column in bundle.get("cat_cols", []):
+        frame[column] = frame[column].astype(object)
+    return pipe, frame
 
 
 def predict_risk(payload: Dict) -> Dict:
@@ -281,7 +303,8 @@ def predict_risk(payload: Dict) -> Dict:
         }
 
     if not MODEL_PATH.exists():
-        train_risk_model()
+        return {**result, "model_engine":"rules_only", "model_predicted_level":None,
+                "class_probabilities":{}, "confidence":None}
 
     clf = joblib.load(MODEL_PATH)
     vec = np.array([result["feature_vector"]], dtype=float)
@@ -315,7 +338,7 @@ def train_risk_model_from_records(records: list[dict], fallback_samples: int = 1
     falling back to synthetic generation when records are empty.
     """
     if not records:
-        return train_risk_model(n_samples=fallback_samples)
+        raise ValueError("Supply verified risk labels before retraining")
 
     X = []
     y = []
@@ -326,7 +349,7 @@ def train_risk_model_from_records(records: list[dict], fallback_samples: int = 1
         y.append(LEVEL_TO_CLASS.get(result["risk_level"], 1))
 
     if len(set(y)) < 2:
-        return train_risk_model(n_samples=fallback_samples)
+        raise ValueError("Supply verified risk labels before retraining")
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, random_state=42
@@ -407,7 +430,7 @@ def train_risk_model_from_records_4class(
     from sklearn.metrics import f1_score
 
     if not records:
-        return train_risk_model(n_samples=fallback_samples)
+        raise ValueError("Supply verified risk labels before retraining")
 
     X: list[list[float]] = []
     y: list[int] = []
@@ -518,7 +541,11 @@ def train_risk_full_pipeline_from_records(
         raise ValueError("Insufficient valid labeled risk records to train 4-class full pipeline.")
 
     df = pd.DataFrame(rows)
-    y = np.array(labels)
+    df["_label"] = labels
+    df = df.drop_duplicates().reset_index(drop=True)
+    y = df.pop("_label").to_numpy()
+    if len(df) < 20 or len(set(y)) < 2:
+        raise ValueError("Insufficient independent labeled risk records")
 
     num_cols = df.select_dtypes(include=[np.number]).columns.tolist()
     cat_cols = [c for c in df.columns if c not in num_cols]

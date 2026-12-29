@@ -76,7 +76,7 @@ def _record_cost_inference_log(
     """
     total_cost = cost_result.get("estimated_total_cost")
     if total_cost is None:
-        total_cost = cost_result.get("total_cost", 0)
+        total_cost = cost_result.get("total_cost_pkr", cost_result.get("total_cost", 0))
 
     currency = cost_result.get("currency", "PKR")
     summary = f"{currency} {total_cost}"[:120]
@@ -348,7 +348,7 @@ def estimate_cost_endpoint(
         if not had_error:
             total_cost = cost_result.get("estimated_total_cost")
             if total_cost is None:
-                total_cost = cost_result.get("total_cost", 0)
+                total_cost = cost_result.get("total_cost_pkr", cost_result.get("total_cost", 0))
             currency = cost_result.get("currency", "PKR")
             project_label = (
                 f"project #{payload.project_id}"

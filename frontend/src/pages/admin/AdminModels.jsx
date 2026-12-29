@@ -140,7 +140,7 @@ const BASE_MODEL_REGISTRY = [
     confidence: "N/A",
     latency: "N/A",
     errorRate: "N/A",
-    drift: "Stable",
+    drift: "N/A",
     lastTrained: "Not trained yet",
     predictions: "0",
     dataset: "JOSSE SQLite",
@@ -162,7 +162,7 @@ const BASE_MODEL_REGISTRY = [
     confidence: "N/A",
     latency: "N/A",
     errorRate: "N/A",
-    drift: "Stable",
+    drift: "N/A",
     lastTrained: "Pretrained Artifact",
     predictions: "0",
     dataset: "JOSSE (23,186 records)",
@@ -184,7 +184,7 @@ const BASE_MODEL_REGISTRY = [
     confidence: "N/A",
     latency: "N/A",
     errorRate: "N/A",
-    drift: "Stable",
+    drift: "N/A",
     lastTrained: "Pretrained Artifact",
     predictions: "0",
     dataset: "JOSSE (23,186 records)",
@@ -206,7 +206,7 @@ const BASE_MODEL_REGISTRY = [
     confidence: "N/A",
     latency: "N/A",
     errorRate: "N/A",
-    drift: "Stable",
+    drift: "N/A",
     lastTrained: "Not trained yet",
     predictions: "0",
     dataset: "risk_training_records (4,000 rows)",
@@ -228,7 +228,7 @@ const BASE_MODEL_REGISTRY = [
     confidence: "N/A",
     latency: "N/A",
     errorRate: "N/A",
-    drift: "Stable",
+    drift: "N/A",
     lastTrained: "Not trained yet",
     predictions: "0",
     dataset: "cost_training_records (4,000 rows)",
@@ -373,7 +373,8 @@ function applyRun(model, run) {
     : run.r2 != null ? Number(run.r2).toFixed(3) + " R²" : formatAccuracy(run.accuracy);
   return {
     ...model,
-    status: lowScore(run) ? "Needs Review" : "Healthy",
+    status: lowScore(run) ? "Needs Review" : "Monitoring",
+    algorithm: run.model_type || model.algorithm,
     accuracy,
     macroF1: formatMacroF1(run.macro_f1),
     dataset: run.dataset_source ? run.dataset_source + (run.dataset_rows ? " (" + Number(run.dataset_rows).toLocaleString() + " rows)" : "") : model.dataset,
@@ -482,6 +483,9 @@ function SortableHeading({ field, sortBy, sortDirection, onSort, children }) {
 }
 
 function AdminModels() {
+  const [external,setExternal]=useState(null);
+  const [classifiers,setClassifiers]=useState({});
+  const [delivery,setDelivery]=useState(null);
   const [models, setModels] = useState(BASE_MODEL_REGISTRY);
   const [recentLogs, setRecentLogs] = useState([]);
   const [trainingRuns, setTrainingRuns] = useState([]);
@@ -576,6 +580,9 @@ function AdminModels() {
       if (!response.ok) throw new Error("Monitoring unavailable");
       const data = await response.json();
       if (signal?.aborted || generation !== syncVersion.current) return;
+      setExternal(data.external_validation??null);
+      setClassifiers(data.active_classifiers??{});
+      setDelivery(data.delivery_validation??null);
       let runs = newestRuns(data.latest_training_runs || []);
       // An older monitoring snapshot must not supersede a newer run or a final response.
       for (const [key, local] of Object.entries(tracked.current)) {
@@ -607,9 +614,20 @@ function AdminModels() {
           errorRate: count && rate != null ? Number(rate).toFixed(1) + "%" : "N/A",
           drift: live?.drift || model.drift,
         };
+        if ([3,4].includes(model.id) && !isTraining(run)) {
+          const active=data.active_classifiers?.[model.id];
+          const entry=run?applyRun(updated,run):updated;
+          return {...entry, accuracy:active?active.accuracy_pct.toFixed(2)+"%":"N/A",
+            dataset:active?.dataset_source?active.dataset_source+(active.dataset_rows?" ("+active.dataset_rows+" rows)":""):entry.dataset,
+            macroF1:formatMacroF1(active?.macro_f1),status:!active || isFailed(run) || Number(rate)>15 ? "Needs Review"
+              : active.accuracy_pct>=75 && active.macro_f1!=null &&
+                Number(active.macro_f1)>=(Number(active.macro_f1)<=1?0.75:75) &&
+                count>0 && count===live?.successful_predictions &&
+                ["N/A","Stable"].includes(updated.drift) ? "Healthy" : "Monitoring"};
+        }
         if (run) return applyRun(updated, run);
         if (model.status === "Retraining") return updated;
-        return { ...updated, status: live?.status || (count && rate != null ? (Number(rate) > 15 ? "Needs Review" : "Healthy") : "Monitoring") };
+        return { ...updated, status: Number(rate)>15 || live?.status==="Needs Review" ? "Needs Review" : "Monitoring" };
       }));
       setRecentLogs(data.recent_inference_logs || []);
       setTrainingRuns(runs);
@@ -762,23 +780,9 @@ function AdminModels() {
   ).length;
   const reviewModels = models.filter((m) => m.status === "Needs Review").length;
 
-  const modelsWithMetric = models
-    .filter((m) => !retrainingIds[m.id])
-    .map((m) => {
-      const parsed = parseScore(m.accuracy);
-      if (!parsed || !Number.isFinite(parsed.value)) return null;
-      const normalizedPct = parsed.isPercent
-        ? parsed.value
-        : Math.max(0, Math.min(100, parsed.value * 100));
-      return { model: m, scorePct: normalizedPct };
-    })
-    .filter(Boolean);
-
-  const pctModelsWithAccuracy = modelsWithMetric.map((x) => x.model);
-
-  const averageAccuracyPct = modelsWithMetric.length
-    ? modelsWithMetric.reduce((sum, x) => sum + x.scorePct, 0) / modelsWithMetric.length
-    : null;
+  const activeScores=Object.values(classifiers).map(m=>m.accuracy_pct).filter(Number.isFinite);
+  const averageAccuracyPct = dbSynced && activeScores.length
+    ? activeScores.reduce((a,b)=>a+b,0)/activeScores.length : null;
 
   const activeModelsWithConfidence = models.filter(
     (m) => !retrainingIds[m.id] && m.confidence !== "N/A"
@@ -1173,7 +1177,7 @@ function AdminModels() {
         <div className="admin-models-health-grid">
           <div className="admin-model-health-card">
             <div className="admin-model-health-top">
-              <span>Avg Quality Score (Mixed)</span>
+              <span>Mean classifier accuracy</span>
               <Gauge size={18} />
             </div>
             <strong>
@@ -1193,8 +1197,7 @@ function AdminModels() {
               />
             </div>
             <small>
-              {pctModelsWithAccuracy.length} of {models.length} % models (R²
-              shown per model; see per-row metric)
+              {activeScores.length} active classifiers · separate test sets · target 70–90%
             </small>
           </div>
 
@@ -1473,6 +1476,24 @@ function AdminModels() {
           </div>
         </div>
 
+        {delivery&&<section className="pw-audit pw-delivery-validation">
+          <h3>Estimate accuracy on completed projects</h3>
+          <p>Historical risk accuracy · {delivery.risk_pairs ? delivery.historical_risk_accuracy_pct.toFixed(2)+"% across "+delivery.risk_pairs+" comparable outcomes" : "Awaiting comparable outcomes"}. Verified risk labels recorded · {delivery.risk_labels??0}</p>
+          <p>Classifier health requires at least 75% accuracy and macro F1, error-free traffic and no reported drift alert. N/A means drift is unmeasured. Regression models stay under monitoring pending local validation.</p>
+          {delivery.projects>0?<><p>Mean absolute error across {delivery.projects} verified deliveries, measured against original estimates.</p>
+          <div><strong>{delivery.effort_mae} hours</strong><strong>{delivery.days_mae} working days</strong>
+          <strong>PKR {delivery.cost_mae.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</strong></div></>:
+          <p>No comparable deliveries yet. Enter verified hours, working days and final cost in the full details of an accepted project.</p>}
+        </section>}
+        {external&&<section className="pw-audit pw-delivery-validation pw-bench">
+          <h3>External project benchmarks</h3>
+          <p>Research models only. The percentages below count predictions within 25% of observed values. They are separate from classifier accuracy and live PKR quotes.</p>
+          <div>{external.models.map(m=><article key={m.name}><strong>{m.name}</strong>
+            <div>{m.within25}% within tolerance</div>
+            <small>R² {m.r2} · MAE {m.mae.toLocaleString()} · {m.n} projects</small>
+          </article>)}</div>
+          <p>SEERA · {external.organizations} organizations held apart across five folds. Dutch ICT expenditure · projects starting in {external.holdout_start} or later held out.</p>
+        </section>}
         <TrainingAudit runs={uniqueTrainingRuns} synced={dbSynced} />
       </section>
 

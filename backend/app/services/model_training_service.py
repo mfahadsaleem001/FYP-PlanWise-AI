@@ -100,7 +100,7 @@ def _normalize_effort_frame(df: pd.DataFrame, source_label: str) -> pd.DataFrame
         "sum time spent",
     )
     hours_col = pick("effort_hours", "hours", "actual_hours")
-    level_col = pick("custom field (level of effort)")
+
 
     if actual_col is not None:
         actual_sec = pd.to_numeric(frame[actual_col], errors="coerce")
@@ -111,10 +111,6 @@ def _normalize_effort_frame(df: pd.DataFrame, source_label: str) -> pd.DataFrame
         effort_hr = pd.to_numeric(frame[hours_col], errors="coerce")
         frame["effort_hours"] = effort_hr
         frame["actual_effort"] = effort_hr * 3600.0
-    elif level_col is not None:
-        level_num = pd.to_numeric(frame[level_col], errors="coerce")
-        frame["effort_hours"] = level_num
-        frame["actual_effort"] = level_num * 3600.0
     else:
         available = ", ".join(str(c) for c in frame.columns[:12])
         raise ValueError(
@@ -128,7 +124,7 @@ def _normalize_effort_frame(df: pd.DataFrame, source_label: str) -> pd.DataFrame
         groups = frame[group_col].fillna("").astype(str).str.strip()
         frame["project_group"] = groups.where(groups != "", "uploaded_project")
     elif "project_group" not in frame.columns:
-        frame["project_group"] = "uploaded_project"
+        frame["project_group"] = frame["id"].str.split("-", n=1).str[0]
 
     frame = frame[(frame["corpus"] != "") & (frame["actual_effort"] > 0)].copy()
     if frame.empty:
@@ -205,21 +201,13 @@ def run_effort_model_training(
     if "project_group" not in prepared_df.columns:
         prepared_df["project_group"] = "uploaded_project"
 
+    prepared_df = prepared_df[prepared_df.model_text.ne("") & np.isfinite(prepared_df.effort_hours) &
+                              (prepared_df.effort_hours > 0)].copy()
     if prepared_df["project_group"].nunique() < 2:
-        if len(prepared_df) < 10:
-            raise ValueError(
-                "Single-project dataset mein training/testing split ke liye kam az kam 10 valid rows chahiye."
-            )
-        split_idx = max(1, int(len(prepared_df) * (1.0 - test_size)))
-        shuffled = prepared_df.sample(frac=1.0, random_state=RANDOM_STATE).reset_index(drop=True)
-        training_df = shuffled.iloc[:split_idx].copy()
-        testing_df = shuffled.iloc[split_idx:].copy()
-        training_df = remove_text_overlap(training_df, testing_df).reset_index(drop=True)
-        testing_df = testing_df.reset_index(drop=True)
-    else:
-        training_df, testing_df = _split_projects_with_test_size(
-            prepared_df, test_size=test_size
-        )
+        raise ValueError("Evaluation requires at least two independent projects.")
+    training_df, testing_df = _split_projects_with_test_size(prepared_df, test_size=test_size)
+    training_df = training_df.drop_duplicates("model_text")
+    testing_df = testing_df[~testing_df.model_text.isin(training_df.model_text)].drop_duplicates("model_text")
 
     if training_df.empty or testing_df.empty:
         raise ValueError("Training or testing split is empty after overlap filtering.")

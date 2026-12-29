@@ -2381,3 +2381,8 @@
   .admin-projects .project-modal-actions button { font-size:12px; gap:4px; }
   .admin-projects .project-modal-actions { flex-wrap:wrap; }
 }
+
+.pw-delivery label {display:grid;gap:6px;min-width:0;font-size:13px;font-weight:600}
+.pw-delivery input {width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid #98818b80;background:transparent;color:inherit;border-radius:8px}
+.pw-delivery p {font-size:13px;line-height:1.55;margin:8px 0}
+.pw-delivery button {margin-top:12px}

@@ -1,12 +1,10 @@
 from app.services.estimate_planning import schedule
 from app.services.training_guard import schedule_training
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 import time
 from decimal import Decimal
-from sqlalchemy.orm import Session
-from app.database.connection import get_db
 from app.models.model_inference_log import ModelInferenceLog
 
 from app.core.dependencies import get_current_user, require_admin
@@ -14,7 +12,7 @@ from app.database.connection import SessionLocal, get_db
 from app.models.model_training_run import ModelTrainingRun
 from app.models.user import User
 from app.services.activity_log_service import create_activity_log
-from app.services.ml_models_service import _load_artifact, predict_effort_and_scope
+from app.services.ml_models_service import _load_artifact, estimate_tasks
 from app.services.model_training_service import (
     DEFAULT_TEST_SIZE,
     complete_training_run,
@@ -27,6 +25,21 @@ router = APIRouter(prefix="/api", tags=["Effort & Scope ML"])
 
 
 class EffortEstimateRequest(BaseModel):
+    work_items: list[str] = Field(default_factory=list, max_length=50)
+
+    @model_validator(mode="after")
+    def validate_items(self):
+        items = [item.strip() for item in self.work_items]
+        if any(not item or len(item)>500 for item in items):
+            raise ValueError("Use a description of 1 to 500 characters per task.")
+        if items and self.tasks is not None and self.tasks != len(items):
+            raise ValueError("Task count must match the work breakdown.")
+        self.work_items = items
+        return self
+
+    tasks: int | None = Field(default=None, ge=1, le=10000)
+    utilization_pct: float = Field(default=100, ge=1, le=100)
+    reserve_pct: float = Field(default=0, ge=0, le=100)
     description: str = Field(..., min_length=1)
     features_count: int = Field(default=1, ge=1, le=1000)
     team_size: int = Field(default=1, ge=1, le=100)
@@ -70,10 +83,10 @@ def estimate_effort(
         )
 
     try:
-        result = predict_effort_and_scope(text=cleaned, features_count=payload.features_count)
+        result = estimate_tasks(cleaned, payload.features_count, payload.work_items)
     except RuntimeError as exc:
         raise HTTPException(503, "Effort prediction unavailable.") from exc
-    result.update(schedule(result["raw_hours"], payload.features_count, payload.team_size, payload.available_days))
+    result.update(schedule(result["raw_hours"], payload.features_count, payload.team_size, payload.available_days, tasks=payload.tasks, utilization_pct=payload.utilization_pct, reserve_pct=payload.reserve_pct, task_estimates=result.get("task_estimates")))
     result["unit"] = "project_hours"
 
     _record_activity_safe(
@@ -90,7 +103,7 @@ def estimate_effort(
         elapsed_ms = Decimal(str(round(max((time.perf_counter() - t0) * 1000.0, 0.1), 2)))
         uid = int(getattr(current_user, "id", 0) or 0)
         pid = int(getattr(payload, "project_id", 0) or 0)
-        est_h = result.get("estimated_hours") if isinstance(result, dict) else None
+        est_h = result.get("model_1_baseline_hours") if isinstance(result, dict) else None
         sem_h = result.get("model_2_semantic_hours") if isinstance(result, dict) else None
         scope = result.get("model_3_scope_tier") if isinstance(result, dict) else None
         entries = [

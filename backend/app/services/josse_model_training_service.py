@@ -18,7 +18,12 @@ from sklearn.metrics import (
     mean_squared_error,
     r2_score,
 )
-from sklearn.model_selection import GroupShuffleSplit
+from sklearn.model_selection import GroupShuffleSplit, GroupKFold
+from sklearn.preprocessing import Normalizer
+from sklearn.compose import TransformedTargetRegressor
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import recall_score
+from threadpoolctl import threadpool_limits
 
 from app.models.model_training_run import ModelTrainingRun
 
@@ -99,10 +104,10 @@ def _normalize_loaded_frame(frame: pd.DataFrame, source_label: str) -> pd.DataFr
         )
 
     out = pd.DataFrame()
-    out["corpus"] = frame[corpus_col].astype(str).str.strip()
+    out["corpus"] = frame[corpus_col].fillna("").astype(str).str.strip()
 
     if id_col is not None:
-        out["id"] = frame[id_col].astype(str).str.strip()
+        out["id"] = frame[id_col].fillna("").astype(str).str.strip()
     else:
         out["id"] = [f"UPLOAD-{i + 1}" for i in range(len(frame))]
 
@@ -119,13 +124,14 @@ def _normalize_loaded_frame(frame: pd.DataFrame, source_label: str) -> pd.DataFr
         raise ValueError(f"Dataset '{source_label}' contains no usable text rows.")
 
     if "project_group" in frame.columns:
-        out["project_group"] = frame.loc[out.index, "project_group"].astype(str).str.strip()
+        out["project_group"] = frame.loc[out.index, "project_group"].fillna("").astype(str).str.strip()
     else:
         out["project_group"] = out["id"].astype(str).str.split("-", n=1).str[0]
 
-    # Agar project_group sirf 1 unique value hai to GroupShuffleSplit ke liye balanced groups
-    if out["project_group"].nunique() < 2 and len(out) >= 6:
-        out["project_group"] = [f"grp_{i % 10}" for i in range(len(out))]
+    if not id_col and "project_group" not in frame:
+        raise ValueError("Supply real project_group or project-prefixed task IDs for held-out validation.")
+    out = out[out.project_group.ne("")].copy()
+    out.loc[~np.isfinite(out.effort_hours) | (out.effort_hours <= 0), "effort_hours"] = np.nan
 
     derived_scope = np.select(
         [out["effort_hours"] <= 5, out["effort_hours"] <= 12],
@@ -136,11 +142,11 @@ def _normalize_loaded_frame(frame: pd.DataFrame, source_label: str) -> pd.DataFr
     if scope_col is not None:
         mapped = frame.loc[out.index, scope_col].map(_normalize_scope_value)
         out["scope_label"] = [
-            m if m is not None else d
-            for m, d in zip(mapped.tolist(), derived_scope.tolist())
+            m if m is not None else (d if pd.notna(h) else None)
+            for m, d, h in zip(mapped.tolist(), derived_scope.tolist(), out.effort_hours)
         ]
     else:
-        out["scope_label"] = derived_scope
+        out["scope_label"] = pd.Series(derived_scope, index=out.index).where(out.effort_hours.notna())
 
     return out.reset_index(drop=True)
 
@@ -214,6 +220,12 @@ def _load_josse_dataset(
 
 
 def _grouped_split(frame: pd.DataFrame, test_size: float, require_all_scopes: bool = False):
+    frame = frame.copy()
+    if require_all_scopes:
+        frame = frame[frame.scope_label.isin(SCOPE_LABELS)].copy()
+    frame["project_group"] = frame.project_group.str.strip().str.casefold()
+    frame["_text"] = frame.corpus.str.normalize("NFKC").str.casefold().str.replace(r"\s+", " ", regex=True).str.strip()
+    frame = frame[frame._text.ne("") & frame.project_group.ne("")].reset_index(drop=True)
     if frame["project_group"].nunique() < 2:
         raise ValueError("Dataset needs at least two project groups for held-out evaluation.")
 
@@ -223,21 +235,16 @@ def _grouped_split(frame: pd.DataFrame, test_size: float, require_all_scopes: bo
     for train_idx, test_idx in splitter.split(frame, groups=frame["project_group"]):
         train = frame.iloc[train_idx].copy()
         test = frame.iloc[test_idx].copy()
-        train_text = set(train["corpus"].str.casefold())
-        filtered_test = test[~test["corpus"].str.casefold().isin(train_text)].copy()
-        if not train.empty and not filtered_test.empty:
-            test = filtered_test
+        train = train.drop_duplicates("_text")
+        test = test[~test._text.isin(train._text)].drop_duplicates("_text")
         if train.empty or test.empty:
             continue
-        best_split = (train.reset_index(drop=True), test.reset_index(drop=True))
-        if not require_all_scopes:
-            break
-        present_scopes = set(train["scope_label"].unique())
-        if all(lbl in present_scopes for lbl in SCOPE_LABELS):
-            break
-
+        if require_all_scopes and not all(set(SCOPE_LABELS).issubset(set(d.scope_label)) for d in (train,test)):
+            continue
+        best_split = tuple(d.drop(columns="_text").reset_index(drop=True) for d in (train,test))
+        break
     if best_split is None:
-        raise ValueError("Grouped split left an empty training or evaluation set.")
+        raise ValueError("No disjoint evaluation set with required labels. Provide more independent project groups.")
     return best_split
 
 
@@ -260,6 +267,69 @@ def _embed(texts: list[str]) -> np.ndarray:
     return np.asarray(vectors, dtype=np.float32)
 
 
+def fit_grouped(x, y, groups, *, classification=False):
+    """Select on training projects only, keeping final holdout untouched."""
+    n = min(3, len(set(groups)))
+    if n < 2:
+        raise ValueError("Need multiple training projects plus disjoint holdout projects.")
+    x = np.asarray(x, dtype=float)
+    folds = list(GroupKFold(n_splits=n).split(x, groups=groups))
+
+    def estimator(param, target):
+        if classification:
+            freq = pd.Series(target).value_counts(normalize=True)
+            if set(freq.index) != set(SCOPE_LABELS):
+                raise ValueError("Each inner training fold must cover every scope.")
+            model = LogisticRegression(C=.25, class_weight=(freq ** -param).to_dict(), max_iter=500)
+        else:
+            model = TransformedTargetRegressor(regressor=Ridge(alpha=param), func=np.sqrt, inverse_func=np.square)
+        return make_pipeline(Normalizer(), model)
+
+    options = []
+    with threadpool_limits(limits=2):
+        for param in ((.8, .9, 1., 1.1) if classification else (1, 5, 20, 100)):
+            pred = np.empty_like(y)
+            for i, j in folds:
+                pred[j] = estimator(param, y[i]).fit(x[i], y[i]).predict(x[j])
+            if classification:
+                scale = 1.
+                loss = -f1_score(y, pred, average="macro")
+            else:
+                if not np.isfinite(pred).all() or not pred.sum():
+                    continue
+                scale = float(y.sum() / pred.sum())
+                residual = pd.Series(y - pred * scale).groupby(np.asarray(groups)).sum()
+                loss = residual.abs().mean()
+            options.append((loss, param, scale))
+        if not options:
+            raise ValueError("Unable to calibrate out-of-fold estimates")
+        _, best, scale = min(options)
+        model = estimator(best, y).fit(x, y)
+        if not classification:
+            model[-1].regressor_.coef_ *= np.sqrt(scale)
+            model[-1].regressor_.intercept_ *= np.sqrt(scale)
+    return model
+
+
+def check_release(path, x, y, pred, *, classification=False):
+    if not classification and (not np.isfinite(pred).all() or (pred <= 0).any()):
+        raise ValueError("Invalid effort predictions. Active model retained.")
+    if not path.exists():
+        return
+    current = joblib.load(path)
+    previous = current["classifier" if classification else "model"].predict(x)
+    if classification:
+        worse = (accuracy_score(y, pred) < accuracy_score(y, previous) or
+                 f1_score(y, pred, average="macro") < f1_score(y, previous, average="macro") or
+                 np.any(recall_score(y, pred, labels=["medium","large"], average=None) <
+                        recall_score(y, previous, labels=["medium","large"], average=None)))
+    else:
+        worse = (mean_absolute_error(y, pred) > mean_absolute_error(y, previous) or
+                 mean_squared_error(y, pred) > mean_squared_error(y, previous))
+    if worse:
+        raise ValueError("Candidate regressed on the same holdout. Active model retained.")
+
+
 def train_semantic_effort(
     test_size: float = 0.2,
     dataset_path: Path | str | None = None,
@@ -278,15 +348,15 @@ def train_semantic_effort(
     y_train = train["effort_hours"].to_numpy(dtype=float)
     y_test = test["effort_hours"].to_numpy(dtype=float)
 
-    model = Ridge(alpha=1.0)
-    model.fit(x_train, y_train)
-    predictions = np.maximum(model.predict(x_test), 0.0)
+    model = fit_grouped(x_train, y_train, train.project_group.to_numpy())
+    predictions = model.predict(x_test)
     metrics = {
         "mae_hours": float(mean_absolute_error(y_test, predictions)),
         "rmse_hours": float(np.sqrt(mean_squared_error(y_test, predictions))),
         "r2": float(r2_score(y_test, predictions)),
     }
     artifact_path = BACKEND_DIR / "models" / "semantic_effort_minilm_ridge.joblib"
+    check_release(artifact_path, x_test, y_test, predictions, classification=False)
     artifact_path.parent.mkdir(parents=True, exist_ok=True)
     temp_path = artifact_path.with_suffix(".joblib.tmp")
     joblib.dump(
@@ -295,8 +365,8 @@ def train_semantic_effort(
             "model": model,
             "target_unit": "hours",
             "dataset_source": dataset_source,
-            "evaluation_protocol": "Project-prefix grouped split with text-overlap check",
-            "dataset_rows": int(len(frame)),
+            "evaluation_protocol": "Project-disjoint grouped CV and normalized text deduplication",
+            "dataset_rows": int(len(train) + len(test)),
             "training_rows": int(len(train)),
             "testing_rows": int(len(test)),
             "training_projects": int(train["project_group"].nunique()),
@@ -311,7 +381,7 @@ def train_semantic_effort(
         "model_type": "MiniLM + Ridge Regression",
         "trained_at": datetime.now(timezone.utc),
         "dataset_source": dataset_source,
-        "dataset_rows": int(len(frame)),
+        "dataset_rows": int(len(train) + len(test)),
         "training_rows": int(len(train)),
         "testing_rows": int(len(test)),
         "training_projects": int(train["project_group"].nunique()),
@@ -334,21 +404,7 @@ def train_scope_classifier(
     y_train = train["scope_label"].to_numpy()
     y_test = test["scope_label"].to_numpy()
 
-    train_parts = []
-    label_parts = []
-    rng = np.random.default_rng(42)
-    counts = pd.Series(y_train).value_counts()
-    target_count = int(counts.max())
-    for label in SCOPE_LABELS:
-        indices = np.flatnonzero(y_train == label)
-        if not len(indices):
-            raise ValueError(f"Training split has no '{label}' scope examples.")
-        selected = rng.choice(indices, size=target_count, replace=len(indices) < target_count)
-        train_parts.append(x_train[selected])
-        label_parts.append(y_train[selected])
-
-    classifier = LogisticRegression(max_iter=1000, random_state=42)
-    classifier.fit(np.vstack(train_parts), np.concatenate(label_parts))
+    classifier = fit_grouped(x_train, y_train, train.project_group.to_numpy(), classification=True)
     predictions = classifier.predict(x_test)
     metrics = {
         "accuracy_pct": float(accuracy_score(y_test, predictions) * 100),
@@ -363,6 +419,7 @@ def train_scope_classifier(
         ),
     }
     artifact_path = BACKEND_DIR / "models" / "task_scope_minilm_logreg.joblib"
+    check_release(artifact_path, x_test, y_test, predictions, classification=True)
     artifact_path.parent.mkdir(parents=True, exist_ok=True)
     temp_path = artifact_path.with_suffix(".joblib.tmp")
     joblib.dump(
@@ -372,8 +429,8 @@ def train_scope_classifier(
             "labels": list(SCOPE_LABELS),
             "thresholds_hours": {"small_max": 5.0, "medium_max": 12.0},
             "dataset_source": dataset_source,
-            "evaluation_protocol": "Project-prefix grouped split with text-overlap check",
-            "dataset_rows": int(len(frame)),
+            "evaluation_protocol": "Project-disjoint grouped CV and normalized text deduplication",
+            "dataset_rows": int(len(train) + len(test)),
             "training_rows": int(len(train)),
             "testing_rows": int(len(test)),
             "training_projects": int(train["project_group"].nunique()),
@@ -388,7 +445,7 @@ def train_scope_classifier(
         "model_type": "MiniLM + Logistic Regression",
         "trained_at": datetime.now(timezone.utc),
         "dataset_source": dataset_source,
-        "dataset_rows": int(len(frame)),
+        "dataset_rows": int(len(train) + len(test)),
         "training_rows": int(len(train)),
         "testing_rows": int(len(test)),
         "training_projects": int(train["project_group"].nunique()),

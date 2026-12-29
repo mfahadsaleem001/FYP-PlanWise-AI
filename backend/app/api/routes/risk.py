@@ -30,6 +30,7 @@ router = APIRouter(prefix="/api", tags=["Risk Assessment"])
 
 
 class RiskRequest(BaseModel):
+    team_size: int | None = Field(default=None, ge=1, le=100)
     complexity: str = Field(default="Medium")
     features_count: int = Field(default=20, ge=1, le=500)
     tech_type: str = Field(default="Web")
