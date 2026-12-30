@@ -313,14 +313,7 @@ function Breakdown({ types, total }) {
 function Dashboard() {
   const { projects, user, settings } = useWorkspace();
 
-  const globalTheme =
-    settings.theme === "system"
-      ? window.matchMedia(
-          "(prefers-color-scheme: dark)"
-        ).matches
-        ? "dark"
-        : "light"
-      : settings.theme;
+  const globalTheme = settings.theme === "dark" ? "dark" : "light";
 
   const estimates = projects.filter(
     (project) => project.result

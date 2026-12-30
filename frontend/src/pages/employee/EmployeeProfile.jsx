@@ -1,516 +1,161 @@
-import {
-  UserRound,
-  Mail,
-  Phone,
-  MapPin,
-  BriefcaseBusiness,
-  ShieldCheck,
-  CalendarDays,
-  Pencil,
-  Save,
-  X,
-  CheckCircle2,
-} from "lucide-react";
-
 import { useState } from "react";
-
+import {
+  BadgeCheck, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2,
+  Code2, FileText, IdCard, LockKeyhole, Mail, MapPin, Pencil, Phone,
+  Save, UserRound, X,
+} from "lucide-react";
+import "./EmployeeDashboard.css";
+import "./PlannerHeader.css";
 import "./EmployeeProfile.css";
 
-function EmployeeProfile() {
-  const [isEditing, setIsEditing] = useState(false);
+const preview = {
+  firstName: "Fahad",
+  lastName: "Saleem",
+  email: "fahad@planwise.ai",
+  phone: "+92 300 1234567",
+  location: "Islamabad, Pakistan",
+  department: "Engineering",
+  role: "Backend Developer",
+  employeeId: "EMP-001",
+  joinedDate: "August 12, 2026",
+  bio: "Backend developer responsible for building and maintaining reliable project APIs, backend services, and system integrations.",
+};
 
-  const [profile, setProfile] = useState({
-    firstName: "Fahad",
-    lastName: "Saleem",
-    email: "fahad@planwise.ai",
-    phone: "+92 300 1234567",
-    location: "Islamabad, Pakistan",
-    department: "Engineering",
-    role: "Backend Developer",
-    employeeId: "EMP-001",
-    joinedDate: "August 12, 2026",
-    bio:
-      "Backend developer responsible for building and maintaining reliable project APIs, backend services, and system integrations.",
-  });
+const skills = [
+  "Python", "FastAPI", "Flask", "PostgreSQL", "REST APIs",
+  "SQLAlchemy", "Git", "Backend Development",
+];
 
-  const [formData, setFormData] = useState(profile);
+const personalFields = [
+  ["firstName", "First name", UserRound, "given-name"],
+  ["lastName", "Last name", UserRound, "family-name"],
+  ["phone", "Phone", Phone, "tel"],
+  ["location", "Location", MapPin, "off"],
+];
 
-  const skills = [
-    "Python",
-    "FastAPI",
-    "Flask",
-    "PostgreSQL",
-    "REST APIs",
-    "SQLAlchemy",
-    "Git",
-    "Backend Development",
-  ];
+const workFields = [
+  ["department", "Department", Building2],
+  ["role", "Position", BriefcaseBusiness],
+  ["employeeId", "Employee ID", IdCard],
+  ["joinedDate", "Joined", CalendarDays],
+];
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-
-    setFormData((current) => ({
-      ...current,
-      [name]: value,
-    }));
-  };
-
-  const handleEdit = () => {
-    setFormData(profile);
-    setIsEditing(true);
-  };
-
-  const handleCancel = () => {
-    setFormData(profile);
-    setIsEditing(false);
-  };
-
-  const handleSave = () => {
-    setProfile(formData);
-    setIsEditing(false);
-  };
-
+function Panel({ title, icon: Icon, tone, delay, children }) {
   return (
-    <section className="employee-profile-page">
-
-      {/* =====================================================
-          PAGE HEADER
-          ===================================================== */}
-
-      <header className="employee-profile-header">
-
-        <div>
-          <span className="employee-profile-eyebrow">
-            ACCOUNT
-          </span>
-
-          <h1>Profile</h1>
-
-          <p>
-            Manage your professional information and employee
-            profile details.
-          </p>
-        </div>
-
-        {!isEditing ? (
-          <button
-            type="button"
-            className="employee-profile-edit-button"
-            onClick={handleEdit}
-          >
-            <Pencil />
-            <span>Edit Profile</span>
-          </button>
-        ) : (
-          <div className="employee-profile-header-actions">
-
-            <button
-              type="button"
-              className="employee-profile-cancel-button"
-              onClick={handleCancel}
-            >
-              <X />
-              <span>Cancel</span>
-            </button>
-
-            <button
-              type="button"
-              className="employee-profile-save-button"
-              onClick={handleSave}
-            >
-              <Save />
-              <span>Save Changes</span>
-            </button>
-
-          </div>
-        )}
-
-      </header>
-
-
-      {/* =====================================================
-          PROFILE OVERVIEW
-          ===================================================== */}
-
-      <section className="employee-profile-overview">
-
-        <div className="employee-profile-avatar">
-          F
-        </div>
-
-        <div className="employee-profile-overview-info">
-
-          <div className="employee-profile-name-row">
-
-            <h2>
-              {profile.firstName} {profile.lastName}
-            </h2>
-
-            <span className="employee-profile-active-badge">
-              <CheckCircle2 />
-              Active
-            </span>
-
-          </div>
-
-          <p className="employee-profile-role">
-            {profile.role}
-          </p>
-
-          <div className="employee-profile-overview-meta">
-
-            <span>
-              <BriefcaseBusiness />
-              {profile.department}
-            </span>
-
-            <span>
-              <ShieldCheck />
-              Employee ID: {profile.employeeId}
-            </span>
-
-            <span>
-              <CalendarDays />
-              Joined {profile.joinedDate}
-            </span>
-
-          </div>
-
-        </div>
-
-      </section>
-
-
-      {/* =====================================================
-          MAIN GRID
-          ===================================================== */}
-
-      <div className="employee-profile-grid">
-
-        {/* ===================================================
-            PERSONAL INFORMATION
-            =================================================== */}
-
-        <section className="employee-profile-card">
-
-          <div className="employee-profile-card-header">
-
-            <div>
-              <span>
-                PERSONAL
-              </span>
-
-              <h2>
-                Personal Information
-              </h2>
-            </div>
-
-            <div className="employee-profile-card-icon">
-              <UserRound />
-            </div>
-
-          </div>
-
-
-          <div className="employee-profile-form-grid">
-
-            <div className="employee-profile-field">
-
-              <label htmlFor="firstName">
-                First Name
-              </label>
-
-              {isEditing ? (
-                <input
-                  id="firstName"
-                  name="firstName"
-                  type="text"
-                  value={formData.firstName}
-                  onChange={handleChange}
-                />
-              ) : (
-                <div className="employee-profile-field-value">
-                  {profile.firstName}
-                </div>
-              )}
-
-            </div>
-
-
-            <div className="employee-profile-field">
-
-              <label htmlFor="lastName">
-                Last Name
-              </label>
-
-              {isEditing ? (
-                <input
-                  id="lastName"
-                  name="lastName"
-                  type="text"
-                  value={formData.lastName}
-                  onChange={handleChange}
-                />
-              ) : (
-                <div className="employee-profile-field-value">
-                  {profile.lastName}
-                </div>
-              )}
-
-            </div>
-
-
-            <div className="employee-profile-field">
-
-              <label htmlFor="email">
-                Email Address
-              </label>
-
-              <div className="employee-profile-field-value employee-profile-readonly">
-                <Mail />
-                {profile.email}
-              </div>
-
-            </div>
-
-
-            <div className="employee-profile-field">
-
-              <label htmlFor="phone">
-                Phone Number
-              </label>
-
-              {isEditing ? (
-                <input
-                  id="phone"
-                  name="phone"
-                  type="text"
-                  value={formData.phone}
-                  onChange={handleChange}
-                />
-              ) : (
-                <div className="employee-profile-field-value">
-                  <Phone />
-                  {profile.phone}
-                </div>
-              )}
-
-            </div>
-
-
-            <div className="employee-profile-field employee-profile-field-full">
-
-              <label htmlFor="location">
-                Location
-              </label>
-
-              {isEditing ? (
-                <input
-                  id="location"
-                  name="location"
-                  type="text"
-                  value={formData.location}
-                  onChange={handleChange}
-                />
-              ) : (
-                <div className="employee-profile-field-value">
-                  <MapPin />
-                  {profile.location}
-                </div>
-              )}
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* ===================================================
-            EMPLOYMENT INFORMATION
-            =================================================== */}
-
-        <section className="employee-profile-card">
-
-          <div className="employee-profile-card-header">
-
-            <div>
-              <span>
-                EMPLOYMENT
-              </span>
-
-              <h2>
-                Work Information
-              </h2>
-            </div>
-
-            <div className="employee-profile-card-icon">
-              <BriefcaseBusiness />
-            </div>
-
-          </div>
-
-
-          <div className="employee-profile-work-list">
-
-            <div className="employee-profile-work-item">
-
-              <span>
-                Department
-              </span>
-
-              <strong>
-                {profile.department}
-              </strong>
-
-            </div>
-
-
-            <div className="employee-profile-work-item">
-
-              <span>
-                Position
-              </span>
-
-              <strong>
-                {profile.role}
-              </strong>
-
-            </div>
-
-
-            <div className="employee-profile-work-item">
-
-              <span>
-                Employee ID
-              </span>
-
-              <strong>
-                {profile.employeeId}
-              </strong>
-
-            </div>
-
-
-            <div className="employee-profile-work-item">
-
-              <span>
-                Joined
-              </span>
-
-              <strong>
-                {profile.joinedDate}
-              </strong>
-
-            </div>
-
-          </div>
-
-
-          <div className="employee-profile-managed-note">
-
-            <ShieldCheck />
-
-            <div>
-              <strong>
-                Managed by Admin
-              </strong>
-
-              <p>
-                Your role, department, employee ID, and
-                employment status are controlled by the
-                PlanWise administration team.
-              </p>
-            </div>
-
-          </div>
-
-        </section>
-
-
-        {/* ===================================================
-            ABOUT
-            =================================================== */}
-
-        <section className="employee-profile-card employee-profile-about-card">
-
-          <div className="employee-profile-card-header">
-
-            <div>
-              <span>
-                ABOUT
-              </span>
-
-              <h2>
-                Professional Summary
-              </h2>
-            </div>
-
-            <div className="employee-profile-card-icon">
-              <UserRound />
-            </div>
-
-          </div>
-
-
-          {isEditing ? (
-            <textarea
-              name="bio"
-              value={formData.bio}
-              onChange={handleChange}
-              rows="5"
-              className="employee-profile-bio-input"
-            />
-          ) : (
-            <p className="employee-profile-bio">
-              {profile.bio}
-            </p>
-          )}
-
-        </section>
-
-
-        {/* ===================================================
-            SKILLS
-            =================================================== */}
-
-        <section className="employee-profile-card">
-
-          <div className="employee-profile-card-header">
-
-            <div>
-              <span>
-                EXPERTISE
-              </span>
-
-              <h2>
-                Professional Skills
-              </h2>
-            </div>
-
-            <div className="employee-profile-card-icon">
-              <ShieldCheck />
-            </div>
-
-          </div>
-
-
-          <div className="employee-profile-skills">
-
-            {skills.map((skill) => (
-              <span key={skill}>
-                {skill}
-              </span>
-            ))}
-
-          </div>
-
-        </section>
-
-      </div>
-
+    <section className="ed-card epr-panel" style={{ "--tone": `var(--ed-${tone})`, "--delay": delay }}>
+      <h2><Icon size={19} aria-hidden="true" />{title}</h2>
+      {children}
     </section>
   );
 }
 
-export default EmployeeProfile;
+function Detail({ label, icon: Icon, children }) {
+  return (
+    <div className="epr-detail">
+      <dt><Icon size={15} aria-hidden="true" />{label}</dt>
+      <dd>{children || "Not provided"}</dd>
+    </div>
+  );
+}
+
+export default function EmployeeProfile() {
+  const [profile, setProfile] = useState(preview);
+  const [draft, setDraft] = useState(null);
+  const [saved, setSaved] = useState(false);
+  const initials = (profile.firstName[0] + profile.lastName[0]).toUpperCase();
+
+  function change(event) {
+    const { name, value } = event.target;
+    setDraft(current => ({ ...current, [name]: value }));
+  }
+
+  function save(event) {
+    event.preventDefault();
+    if (!draft) return;
+    const edited = { ...profile, bio: draft.bio.trim() };
+    for (const [name] of personalFields) edited[name] = draft[name].trim();
+    setProfile(edited);
+    setDraft(null);
+    setSaved(true);
+  }
+
+  return (
+    <div className="ed-page epr-page">
+      <header className="planner-header">
+        <div className="planner-date">
+          <span>Profile</span>
+          <strong>{initials}</strong>
+          <span>{profile.employeeId}</span>
+        </div>
+        <div className="planner-copy">
+          <span>Employee profile</span>
+          <h1>{profile.firstName} {profile.lastName}</h1>
+          <p>{profile.role} · {profile.department}</p>
+          <div className="epr-status"><CheckCircle2 size={14} /> Active</div>
+        </div>
+        <div className="epr-actions">
+          {!draft ? (
+            <button className="epr-edit" onClick={() => { setDraft(profile); setSaved(false); }}>
+              <Pencil size={16} /> Edit profile
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => setDraft(null)}><X size={16} /> Cancel</button>
+              <button className="epr-save" type="submit" form="employee-info"><Save size={16} /> Save changes</button>
+            </>
+          )}
+        </div>
+      </header>
+      {saved && <p className="epr-note" role="status"><BadgeCheck size={18} /> Changes saved for this preview only. Leaving or refreshing resets them.</p>}
+      <form id="employee-info" onSubmit={save} onKeyDown={event => {
+        if (event.key === "Escape") setDraft(null);
+      }}>
+        <Panel title="Personal information" icon={UserRound} tone="wine" delay="40ms">
+          <dl className="epr-fields">
+            {personalFields.map(([name, label, Icon, autocomplete]) => (
+              <Detail key={name} label={label} icon={Icon}>
+                {draft ? (
+                  <input name={name} aria-label={label} autoComplete={autocomplete}
+                    type={name === "phone" ? "tel" : "text"}
+                    required={name === "firstName" || name === "lastName"}
+                    pattern={name.endsWith("Name") ? ".*\\S.*" : undefined}
+                    maxLength={name === "phone" ? 30 : 90}
+                    value={draft[name]} onChange={change} />
+                ) : profile[name]}
+              </Detail>
+            ))}
+            <Detail label="Email address" icon={Mail}>{profile.email}</Detail>
+          </dl>
+        </Panel>
+        <Panel title="Employment details" icon={BriefcaseBusiness} tone="indigo" delay="90ms">
+          <dl className="epr-fields">
+            {workFields.map(([name, label, Icon]) => (
+              <Detail key={name} label={label} icon={Icon}>{profile[name]}</Detail>
+            ))}
+          </dl>
+          <p className="epr-note"><LockKeyhole size={15} /> Your admin manages your email, employment details and account status.</p>
+        </Panel>
+        <Panel title="Professional summary" icon={FileText} tone="teal" delay="140ms">
+          {draft ? (
+            <>
+              <textarea name="bio" aria-label="Professional summary" rows={4} maxLength={600}
+                value={draft.bio} onChange={change} />
+              <small>{draft.bio.length} / 600</small>
+            </>
+          ) : <p className="epr-bio">{profile.bio || "No summary added yet."}</p>}
+        </Panel>
+        <Panel title="Professional skills" icon={Code2} tone="gold" delay="190ms">
+          <ul className="epr-skills">
+            {skills.map(skill => <li key={skill}>{skill}</li>)}
+          </ul>
+        </Panel>
+        {draft && (
+          <div className="epr-actions">
+            <button type="button" onClick={() => setDraft(null)}><X size={16} /> Cancel</button>
+            <button className="epr-save" type="submit"><Save size={16} /> Save changes</button>
+          </div>
+        )}
+      </form>
+    </div>
+  );
+}

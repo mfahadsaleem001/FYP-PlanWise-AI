@@ -1,603 +1,169 @@
-
-import {
-  Bell,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  Moon,
-  Monitor,
-  Palette,
-  Save,
-  ShieldCheck,
-  Sun,
-} from "lucide-react";
-
 import { useEffect, useState } from "react";
-
+import {
+  ArrowUpRight, Bell, Check, Clock3, Eye, EyeOff, FolderKanban, LockKeyhole,
+  MessageSquare, Monitor, Moon, Palette, Save, Settings2, ShieldCheck, Sun,
+} from "lucide-react";
+import "./EmployeeDashboard.css";
+import "./PlannerHeader.css";
 import "./EmployeeSettings.css";
 
-function EmployeeSettings() {
-  const [theme, setTheme] = useState(
-    localStorage.getItem("planwise-theme") || "light"
-  );
+const themes = [["light", Sun], ["dark", Moon], ["system", Monitor]];
+const alerts = [
+  ["deadlineReminders", "Deadline reminders", Clock3],
+  ["projectUpdates", "Project updates", FolderKanban],
+  ["messages", "New messages", MessageSquare],
+];
+const preferenceKey = "planwise-employee-preview-alerts";
+const passwordFields = [
+  ["currentPassword", "Current password"],
+  ["newPassword", "New password"],
+  ["confirmPassword", "Confirm new password"],
+];
 
-  const [preferences, setPreferences] = useState({
-    deadlineReminders: true,
-    projectUpdates: true,
-    messages: true,
-  });
-
-  const [passwords, setPasswords] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-
-  const [passwordVisibility, setPasswordVisibility] =
-    useState({
-      currentPassword: false,
-      newPassword: false,
-      confirmPassword: false,
-    });
-
-  const [saveMessage, setSaveMessage] = useState("");
-
-  useEffect(() => {
-    if (savedTheme === "system") {
-    document.documentElement.setAttribute("data-theme", "light");
-    return;
-  }
-
-    document.documentElement.setAttribute(
-      "data-theme",
-      theme
-    );
-
-    localStorage.setItem("planwise-theme", theme);
-  }, [theme]);
-
-  const handlePreferenceChange = (name) => {
-    setPreferences((current) => ({
-      ...current,
-      [name]: !current[name],
-    }));
-  };
-
-  const handlePasswordChange = (event) => {
-    const { name, value } = event.target;
-
-    setPasswords((current) => ({
-      ...current,
-      [name]: value,
-    }));
-  };
-
-  const togglePasswordVisibility = (field) => {
-    setPasswordVisibility((current) => ({
-      ...current,
-      [field]: !current[field],
-    }));
-  };
-
-  const handleSavePreferences = () => {
-    setSaveMessage(
-      "Notification preferences saved successfully."
-    );
-
-    window.setTimeout(() => {
-      setSaveMessage("");
-    }, 3000);
-  };
-
-  const handlePasswordUpdate = (event) => {
-    event.preventDefault();
-
-    const {
-      currentPassword,
-      newPassword,
-      confirmPassword,
-    } = passwords;
-
-    if (
-      !currentPassword ||
-      !newPassword ||
-      !confirmPassword
-    ) {
-      setSaveMessage(
-        "Please complete all password fields."
-      );
-      return;
-    }
-
-    if (
-      newPassword.length < 4 ||
-      newPassword.length > 12
-    ) {
-      setSaveMessage(
-        "New password must be between 4 and 12 characters."
-      );
-      return;
-    }
-
-    if (
-      confirmPassword.length < 4 ||
-      confirmPassword.length > 12
-    ) {
-      setSaveMessage(
-        "Confirm password must be between 4 and 12 characters."
-      );
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setSaveMessage(
-        "New password and confirmation do not match."
-      );
-      return;
-    }
-
-    if (currentPassword === newPassword) {
-      setSaveMessage(
-        "New password must be different from your current password."
-      );
-      return;
-    }
-
-    setPasswords({
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    });
-
-    setPasswordVisibility({
-      currentPassword: false,
-      newPassword: false,
-      confirmPassword: false,
-    });
-
-    setSaveMessage("Password updated successfully.");
-
-    window.setTimeout(() => {
-      setSaveMessage("");
-    }, 3000);
-  };
-
+function Panel({ title, icon: Icon, tone, children }) {
   return (
-    <section className="employee-settings-page">
-      {/* PAGE HEADER */}
-
-      <header className="employee-settings-header">
-        <div>
-          <span className="employee-settings-eyebrow">
-            ACCOUNT
-          </span>
-
-          <h1>Settings</h1>
-
-          <p>
-            Manage your workspace preferences,
-            notifications, appearance, and account
-            security.
-          </p>
-        </div>
-      </header>
-
-      {/* SAVE MESSAGE */}
-
-      {saveMessage && (
-        <div className="employee-settings-feedback">
-          <ShieldCheck />
-          <span>{saveMessage}</span>
-        </div>
-      )}
-
-      {/* SETTINGS GRID */}
-
-      <div className="employee-settings-grid">
-        {/* APPEARANCE */}
-
-        <section className="employee-settings-card">
-          <div className="employee-settings-card-header">
-            <div>
-              <span>APPEARANCE</span>
-              <h2>Workspace Appearance</h2>
-            </div>
-
-            <div className="employee-settings-card-icon">
-              <Palette />
-            </div>
-          </div>
-
-          <p className="employee-settings-description">
-            Choose how the Employee Workspace should
-            appear across your account.
-          </p>
-
-          <div className="employee-settings-theme-options">
-            <button
-              type="button"
-              className={`employee-settings-theme-option ${
-                theme === "light" ? "active" : ""
-              }`}
-              onClick={() => setTheme("light")}
-            >
-              <Sun />
-
-              <div>
-                <strong>Light</strong>
-                <span>
-                  Use the standard light workspace.
-                </span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className={`employee-settings-theme-option ${
-                theme === "dark" ? "active" : ""
-              }`}
-              onClick={() => setTheme("dark")}
-            >
-              <Moon />
-
-              <div>
-                <strong>Dark</strong>
-                <span>
-                  Use a darker workspace appearance.
-                </span>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              className={`employee-settings-theme-option ${
-                theme === "system" ? "active" : ""
-              }`}
-              onClick={() => setTheme("system")}
-            >
-              <Monitor />
-
-              <div>
-                <strong>System</strong>
-                <span>
-                  Follow your device preference.
-                </span>
-              </div>
-            </button>
-          </div>
-        </section>
-
-        {/* NOTIFICATIONS */}
-
-        <section className="employee-settings-card">
-          <div className="employee-settings-card-header">
-            <div>
-              <span>NOTIFICATIONS</span>
-              <h2>Notification Preferences</h2>
-            </div>
-
-            <div className="employee-settings-card-icon">
-              <Bell />
-            </div>
-          </div>
-
-          <p className="employee-settings-description">
-            Choose which work-related notifications you
-            want to receive.
-          </p>
-
-          <div className="employee-settings-toggle-list">
-            <div className="employee-settings-toggle-row">
-              <div>
-                <strong>Deadline reminders</strong>
-                <span>
-                  Receive reminders about upcoming
-                  deadlines.
-                </span>
-              </div>
-
-              <button
-                type="button"
-                className={`employee-settings-toggle ${
-                  preferences.deadlineReminders
-                    ? "active"
-                    : ""
-                }`}
-                onClick={() =>
-                  handlePreferenceChange(
-                    "deadlineReminders"
-                  )
-                }
-                aria-label="Toggle deadline reminders"
-                aria-pressed={preferences.deadlineReminders}
-              >
-                <span></span>
-              </button>
-            </div>
-
-            <div className="employee-settings-toggle-row">
-              <div>
-                <strong>Project updates</strong>
-                <span>
-                  Receive important project activity
-                  updates.
-                </span>
-              </div>
-
-              <button
-                type="button"
-                className={`employee-settings-toggle ${
-                  preferences.projectUpdates
-                    ? "active"
-                    : ""
-                }`}
-                onClick={() =>
-                  handlePreferenceChange("projectUpdates")
-                }
-                aria-label="Toggle project updates"
-                aria-pressed={preferences.projectUpdates}
-              >
-                <span></span>
-              </button>
-            </div>
-
-            <div className="employee-settings-toggle-row">
-              <div>
-                <strong>Messages</strong>
-                <span>
-                  Get notified about new project
-                  messages.
-                </span>
-              </div>
-
-              <button
-                type="button"
-                className={`employee-settings-toggle ${
-                  preferences.messages ? "active" : ""
-                }`}
-                onClick={() =>
-                  handlePreferenceChange("messages")
-                }
-                aria-label="Toggle message notifications"
-                aria-pressed={preferences.messages}
-              >
-                <span></span>
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="employee-settings-save-button"
-            onClick={handleSavePreferences}
-          >
-            <Save />
-            <span>Save Preferences</span>
-          </button>
-        </section>
-
-        {/* SECURITY */}
-
-        <section className="employee-settings-card employee-settings-security-card">
-          <div className="employee-settings-card-header">
-            <div>
-              <span>SECURITY</span>
-              <h2>Password & Security</h2>
-            </div>
-
-            <div className="employee-settings-card-icon">
-              <LockKeyhole />
-            </div>
-          </div>
-
-          <p className="employee-settings-description">
-            Update your account password. Your employee
-            role and permissions are managed by Admin.
-          </p>
-
-          <form
-            className="employee-settings-password-form"
-            onSubmit={handlePasswordUpdate}
-          >
-            {/* CURRENT PASSWORD */}
-
-            <div className="employee-settings-field">
-              <label htmlFor="currentPassword">
-                Current Password
-              </label>
-
-              <div className="employee-settings-password-input">
-                <input
-                  id="currentPassword"
-                  name="currentPassword"
-                  type={
-                    passwordVisibility.currentPassword
-                      ? "text"
-                      : "password"
-                  }
-                  value={passwords.currentPassword}
-                  onChange={handlePasswordChange}
-                  placeholder="Enter current password"
-                  minLength={4}
-                  maxLength={12}
-                />
-
-                <button
-                  type="button"
-                  className="employee-settings-password-toggle"
-                  onClick={() =>
-                    togglePasswordVisibility(
-                      "currentPassword"
-                    )
-                  }
-                  aria-label={
-                    passwordVisibility.currentPassword
-                      ? "Hide current password"
-                      : "Show current password"
-                  }
-                >
-                  {passwordVisibility.currentPassword ? (
-                    <EyeOff />
-                  ) : (
-                    <Eye />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* NEW + CONFIRM PASSWORD */}
-
-            <div className="employee-settings-password-row">
-              <div className="employee-settings-field">
-                <label htmlFor="newPassword">
-                  New Password
-                </label>
-
-                <div className="employee-settings-password-input">
-                  <input
-                    id="newPassword"
-                    name="newPassword"
-                    type={
-                      passwordVisibility.newPassword
-                        ? "text"
-                        : "password"
-                    }
-                    value={passwords.newPassword}
-                    onChange={handlePasswordChange}
-                    placeholder="Enter new password"
-                    minLength={4}
-                    maxLength={12}
-                  />
-
-                  <button
-                    type="button"
-                    className="employee-settings-password-toggle"
-                    onClick={() =>
-                      togglePasswordVisibility("newPassword")
-                    }
-                    aria-label={
-                      passwordVisibility.newPassword
-                        ? "Hide new password"
-                        : "Show new password"
-                    }
-                  >
-                    {passwordVisibility.newPassword ? (
-                      <EyeOff />
-                    ) : (
-                      <Eye />
-                    )}
-                  </button>
-                </div>
-
-                <span className="employee-settings-password-hint">
-                  4–12 characters
-                </span>
-              </div>
-
-              <div className="employee-settings-field">
-                <label htmlFor="confirmPassword">
-                  Confirm Password
-                </label>
-
-                <div className="employee-settings-password-input">
-                  <input
-                    id="confirmPassword"
-                    name="confirmPassword"
-                    type={
-                      passwordVisibility.confirmPassword
-                        ? "text"
-                        : "password"
-                    }
-                    value={passwords.confirmPassword}
-                    onChange={handlePasswordChange}
-                    placeholder="Confirm new password"
-                    minLength={4}
-                    maxLength={12}
-                  />
-
-                  <button
-                    type="button"
-                    className="employee-settings-password-toggle"
-                    onClick={() =>
-                      togglePasswordVisibility(
-                        "confirmPassword"
-                      )
-                    }
-                    aria-label={
-                      passwordVisibility.confirmPassword
-                        ? "Hide confirm password"
-                        : "Show confirm password"
-                    }
-                  >
-                    {passwordVisibility.confirmPassword ? (
-                      <EyeOff />
-                    ) : (
-                      <Eye />
-                    )}
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="employee-settings-save-button"
-            >
-              <LockKeyhole />
-              <span>Update Password</span>
-            </button>
-          </form>
-        </section>
-
-        {/* ACCOUNT ACCESS */}
-
-        <section className="employee-settings-card">
-          <div className="employee-settings-card-header">
-            <div>
-              <span>ACCOUNT ACCESS</span>
-              <h2>Employee Access</h2>
-            </div>
-
-            <div className="employee-settings-card-icon">
-              <ShieldCheck />
-            </div>
-          </div>
-
-          <div className="employee-settings-access-list">
-            <div>
-              <span>Account Type</span>
-              <strong>Employee</strong>
-            </div>
-
-            <div>
-              <span>Workspace</span>
-              <strong>Employee Workspace</strong>
-            </div>
-
-            <div>
-              <span>Project Access</span>
-              <strong>Assigned Projects Only</strong>
-            </div>
-
-            <div>
-              <span>Administrative Access</span>
-              <strong>Not Available</strong>
-            </div>
-          </div>
-
-          <div className="employee-settings-access-note">
-            <ShieldCheck />
-
-            <p>
-              Access permissions are controlled by
-              PlanWise administration and cannot be
-              changed from the employee workspace.
-            </p>
-          </div>
-        </section>
-      </div>
+    <section className="ed-card es-panel" style={{ "--tone": `var(--ed-${tone})` }}>
+      <h2><Icon size={19} />{title}</h2>
+      {children}
     </section>
   );
 }
 
-export default EmployeeSettings;
+function Appearance() {
+  const [theme, setTheme] = useState(() => localStorage.getItem("planwise-theme") || "light");
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+  }, [theme]);
+
+  return (
+    <Panel title="Workspace appearance" icon={Palette} tone="wine">
+      <div className="es-themes" role="group" aria-label="Theme">
+        {themes.map(([value, Icon]) => (
+          <button key={value} data-mode={value} aria-pressed={theme === value}
+            onClick={() => {
+              setTheme(value);
+              localStorage.setItem("planwise-theme", value);
+            }}>
+            <span className="es-preview" aria-hidden="true"><i /><i /><i /></span>
+            <span><Icon size={16} />{value}{theme === value && <Check size={15} />}</span>
+          </button>
+        ))}
+      </div>
+      <p>System uses the light theme, regardless of device settings.</p>
+    </Panel>
+  );
+}
+
+function readPreferences() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(preferenceKey));
+    return Object.fromEntries(alerts.map(([key]) => [key, saved?.[key] !== false]));
+  } catch {
+    return Object.fromEntries(alerts.map(([key]) => [key, true]));
+  }
+}
+
+function Notifications() {
+  const [values, setValues] = useState(readPreferences);
+  const [notice, setNotice] = useState("");
+  function save() {
+    try {
+      localStorage.setItem(preferenceKey, JSON.stringify(values));
+      setNotice("Preferences saved in this browser.");
+    } catch {
+      setNotice("Browser storage is unavailable. Preferences were not saved.");
+    }
+  }
+
+  return (
+    <Panel title="Notification preferences" icon={Bell} tone="indigo">
+      <div>
+        {alerts.map(([key, label, Icon]) => (
+          <button className="es-choice" role="switch" key={key} aria-checked={values[key]}
+            onClick={() => {
+              setValues({ ...values, [key]: !values[key] });
+              setNotice("");
+            }}>
+            <Icon size={17} />{label}<span aria-hidden="true" />
+          </button>
+        ))}
+      </div>
+      <p role="status">{notice || "Preview settings only. These switches do not control live alerts."}</p>
+      <button className="es-primary" onClick={save}><Save size={16} /> Save preferences</button>
+    </Panel>
+  );
+}
+
+function PasswordPreview() {
+  const [shown, setShown] = useState({});
+  const [notice, setNotice] = useState("");
+  function validate(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const { currentPassword, newPassword, confirmPassword } = Object.fromEntries(new FormData(form));
+    if (newPassword !== confirmPassword) return setNotice("The new passwords do not match.");
+    if (currentPassword === newPassword) return setNotice("Choose a different new password.");
+    form.reset();
+    setShown({});
+    setNotice("Preview passed. Your account password has not changed.");
+  }
+
+  return (
+    <Panel title="Password & security" icon={LockKeyhole} tone="gold">
+      <p>Preview only. Use sample passwords. Nothing is sent or stored.</p>
+      <form onSubmit={validate} onChange={() => setNotice("")} autoComplete="off">
+        {passwordFields.map(([key, label]) => (
+          <div key={key}>
+            <label htmlFor={key}>{label}</label>
+            <div className="es-input">
+              <input id={key} name={key} type={shown[key] ? "text" : "password"}
+                minLength={key === "currentPassword" ? 1 : 4}
+                maxLength={key === "currentPassword" ? undefined : 12} required />
+              <button type="button" aria-label={(shown[key] ? "Hide " : "Show ") + label.toLowerCase()}
+                onClick={() => setShown({ ...shown, [key]: !shown[key] })}>
+                {shown[key] ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+            </div>
+          </div>
+        ))}
+        <p role="status">{notice || "Use 4–12 characters for the new sample password."}</p>
+        <button type="submit" className="es-primary"><ShieldCheck size={16} /> Check password form</button>
+      </form>
+    </Panel>
+  );
+}
+
+function Access() {
+  return (
+    <Panel title="Employee access" icon={ShieldCheck} tone="teal">
+      <dl>
+        <div><dt>Account type</dt><dd>Employee</dd></div>
+        <div><dt>Workspace</dt><dd>Employee workspace</dd></div>
+        <div><dt>Project access</dt><dd>Assigned projects only</dd></div>
+        <div><dt>Administrative access</dt><dd>Not available</dd></div>
+      </dl>
+      <p>Your administrator manages these permissions.</p>
+    </Panel>
+  );
+}
+
+export default function EmployeeSettings() {
+  return (
+    <div className="ed-page es-page">
+      <header className="planner-header">
+        <div className="planner-date"><Settings2 size={38} /><span>Preferences</span></div>
+        <div className="planner-copy">
+          <span>Employee workspace</span>
+          <h1>Settings</h1>
+          <p>Choose your theme, manage alerts and review your account access.</p>
+        </div>
+        <a href="/employee/profile">View profile <ArrowUpRight size={16} /></a>
+      </header>
+      <div className="es-columns">
+        <div><Appearance /><Notifications /></div>
+        <div><PasswordPreview /><Access /></div>
+      </div>
+    </div>
+  );
+}

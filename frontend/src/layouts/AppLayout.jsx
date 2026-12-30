@@ -31,10 +31,8 @@ export default function AppLayout({children}){
   const theme=data?.settings.theme;
   useEffect(()=>{
     if(!theme)return;
-    const m=window.matchMedia("(prefers-color-scheme: dark)");
-    const apply=()=>{document.documentElement.dataset.theme=theme==="system"?(m.matches?"dark":"light"):theme;};
-    apply();m.addEventListener("change",apply);
-    return ()=>m.removeEventListener("change",apply);
+    document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
+    localStorage.setItem("planwise-theme", theme);
   },[theme]);
   const warning=error&&<div className="lw-error" role="alert">{error} <button onClick={refresh}>Retry</button></div>;
   if(!data)return <main className="lw-loading">{warning||"Loading your workspace…"}</main>;

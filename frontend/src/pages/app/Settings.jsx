@@ -142,7 +142,7 @@ export default function Settings() {
                 <div className="settings-control-row">
                   <div className="settings-control-copy">
                     <label htmlFor="settings-theme-select">Interface theme</label>
-                    <span>Choose light, dark, or match your system theme.</span>
+                    <span>System uses the light theme, regardless of device settings.</span>
                   </div>
                   <select
                     id="settings-theme-select"
@@ -153,7 +153,7 @@ export default function Settings() {
                   >
                     <option value="light">Light</option>
                     <option value="dark">Dark</option>
-                    <option value="system">System</option>
+                    <option value="system">System (Light)</option>
                   </select>
                 </div>
 

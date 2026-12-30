@@ -34,6 +34,9 @@
   --color-info: #496B7A;
 
 
+  --color-text-primary: var(--color-dark);
+  --color-text-secondary: var(--color-text-muted);
+
   /* Typography */
   --font-body: "DM Sans", sans-serif;
   --font-heading: "Playfair Display", serif;
@@ -84,9 +87,12 @@
   --color-accent: #C9A66B;
   --color-accent-light: #DFC28E;
 
-  --color-dark: #F7F0E5;
+  color-scheme: dark;
+  --color-dark: #FFF8F3;
+  --color-text-primary: #FFF8F3;
+  --color-text-secondary: #DCCFD1;
   --color-text: #E9DFD5;
-  --color-text-muted: #B8AAA3;
+  --color-text-muted: #D3C6C8;
 
   --color-border: #493B3B;
 
@@ -117,7 +123,8 @@
 
 :root[data-theme="dark"] input::placeholder,
 :root[data-theme="dark"] textarea::placeholder {
-  color: #8F817D;
+  color: #CBBFC4;
+  opacity: 1;
 }
 
 :root[data-theme="dark"] input:focus,
@@ -142,13 +149,11 @@
   border-color: var(--color-border);
 }
 
-:root[data-theme="dark"] a {
-  color: var(--color-accent);
-}
+
 
 :root[data-theme="dark"] ::selection {
   background: var(--color-primary);
-  color: var(--color-surface);
+  color: #fff;
 }
 
 /* =========================================================
@@ -390,9 +395,7 @@ button:disabled {
   color: var(--color-dark);
 }
 
-:root[data-theme="dark"] button {
-  color: inherit;
-}
+
 
 :root[data-theme="dark"] .settings-select option {
   background: var(--color-surface);

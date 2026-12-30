@@ -16,23 +16,8 @@
 
     <script>
       (function () {
-        const savedTheme =
-          localStorage.getItem("planwise-admin-theme") || "light";
-
-        let theme = savedTheme;
-
-        if (savedTheme === "system") {
-          theme = window.matchMedia(
-            "(prefers-color-scheme: dark)"
-          ).matches
-            ? "dark"
-            : "light";
-        }
-
-        document.documentElement.setAttribute(
-          "data-theme",
-          theme
-        );
+        const key = location.pathname.startsWith("/admin") ? "planwise-admin-theme" : "planwise-theme";
+        document.documentElement.dataset.theme = localStorage.getItem(key) === "dark" ? "dark" : "light";
       })();
     </script>
 
