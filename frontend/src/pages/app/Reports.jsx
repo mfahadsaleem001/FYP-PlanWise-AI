@@ -1,83 +1,453 @@
-import BrandMark from "../../components/common/BrandMark";
-import {ScheduleInfo,Review,Quote,Staffing} from "./EstimateView";
-import {Costs} from "./WorkspaceUI";
-import {useState} from "react";
-import {FileText,Clock,Wallet} from "lucide-react";
-import {useWorkspace,query,date,money} from "../../services/workspace";
-import {Page,Stats,Modal,Empty} from "./WorkspaceUI";
-function report(p){
- const r=p.result;
- return [p.name,"Project #"+p.id+" · "+date(p.created),p.type,p.description,
- "Scope: "+r.scope,...(r.effort?.task_estimates?.map((row,i)=>(i+1)+". "+row.task+" - "+row.hours+" h")??["Raw model hours per task: "+r.raw_hours]),
- "Project effort: "+r.estimated_hours+" h ("+r.person_days+" person-days)",
- "Planning basis: "+r.task_count+" tasks, "+r.utilization_pct+"% productive time, "+r.reserve_pct+"% schedule reserve. Eight hours per person-day.",
- "Estimated working days: "+(r.estimated_days??"No capacity"),"Available working days: "+(r.available_days??"Not set"),
- "Daily capacity: "+r.capacity_hours_per_day+" h","Schedule: "+r.schedule_flags.join(", "),
- "Quote: "+(r.tentative?"Tentative":"Staffed")+" · "+r.cost_category+" pricing, "+r.pricing_hours+" project hours",
- r.cost.model_weight?"Model and rate blend":"Rate-based only. No applicable model coverage.",
- "Task model accuracy is limited. Validate assumptions before committing.",
- ...(r.original_quote_pkr!=null?["Previous quote: "+money(r.original_quote_pkr)+". Recalculated for planning only."]:[]),
- "Recommended team: "+r.recommended_team+" people. Capacity minimum: "+r.minimum_team,
- ...r.team_plan.map(t=>t.count+" x "+t.role),
- "Planned team size: "+p.inputs.team,"Assigned: "+(p.team.map(m=>m.name).join(", ")||"None"),
- "Quoted budget: "+money(r.cost.total_cost_pkr),...Object.entries(r.cost.breakdown).map(([k,v])=>k+" · "+money(v)),
- ...(r.delivery?["Delivered: "+r.delivery.hours+" h, "+r.delivery.working_days+" working days, "+money(r.delivery.cost_pkr)]:[]),
- "Risk planning index: "+r.risk.risk_level+" ("+r.risk.risk_score+"/100)",...r.risk.reasons,
- "Recommended actions",...r.risk.mitigations.map((t,i)=>(p.completed.includes(i)?"[x] ":"[ ] ")+t)].join("\n\n");
+import { useMemo, useState } from "react";
+import {
+  Eye,
+  FileText,
+  Download,
+  X,
+  CalendarDays,
+  Wallet,
+  Clock3,
+} from "lucide-react";
+
+import { Page, Modal, Empty, Costs } from "./WorkspaceUI";
+import { useWorkspace, money, date } from "../../services/workspace";
+import "./Reports.css";
+
+/* =========================================
+   HELPER FUNCTIONS
+========================================= */
+
+function requirementBullets(description) {
+  if (!description || typeof description !== "string") return [];
+
+  return description
+    .split(/\n|•/)
+    .map((item) => item.trim().replace(/^[-*]\s*/, ""))
+    .filter(Boolean);
 }
-export default function Reports(){
- const {projects,settings}=useWorkspace();
- const rows=projects.filter(p=>p.result);
- const [id,setId]=useState(Number(query("project"))),[term,setTerm]=useState(""),[type,setType]=useState(""),[error,setError]=useState("");
- const active=rows.find(p=>p.id===id);
- const filtered=rows.filter(p=>p.name.toLowerCase().includes(term.toLowerCase())&&(!type||p.type===type));
- async function download(p,format){
-  setError("");
-  try{
-   const name="PlanWise-"+p.id;
-   if(format==="TXT"){
-    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([report(p)],{type:"text/plain;charset=utf-8"}));a.download=name+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
-   }
-   const {jsPDF}=await import("jspdf");
-   const doc=new jsPDF();
-   let titleX=16;
-   try {
-    const logo=new Image();
-    logo.src="/planwise.svg";
-    await logo.decode();
-    const canvas=document.createElement("canvas");
-    canvas.width=canvas.height=192;
-    canvas.getContext("2d").drawImage(logo,0,0,192,192);
-    doc.addImage(canvas.toDataURL("image/png"),"PNG",16,10,10,10);
-    titleX=30;
-   } catch {
-    // Preserve the text header if the logo cannot load.
-   }
-   doc.setTextColor(113,29,60);doc.text("PlanWise AI   /   Estimate report",titleX,18);doc.setFontSize(11);doc.setTextColor(40,34,40);
-   let y=32;
-   for(const line of doc.splitTextToSize(report(p),175)){
-     if(y>278){doc.addPage();y=18;}
-     doc.text(line,16,y);y+=5;
-   }
-   doc.save(name+".pdf");
-  }catch{setError("Download failed. Retry or use TXT.");}
- }
- return <Page title="Reports" label="Project reports" description="Preview estimates and download your project reports.">
- <Stats items={[["Reports",rows.length,FileText],["Total effort",Number(rows.reduce((n,p)=>n+p.result.hours,0).toFixed(2))+" h",Clock],["Estimated cost",money(rows.reduce((n,p)=>n+p.result.cost.total_cost_pkr,0)),Wallet]]}/>
- <section className="lw-panel"><div className="lw-tools"><input type="search" aria-label="Search reports" placeholder="Search reports…" value={term} onChange={e=>setTerm(e.target.value)}/><select aria-label="Report category" value={type} onChange={e=>setType(e.target.value)}><option value="">All project types</option>{[...new Set(rows.map(p=>p.type))].map(t=><option key={t}>{t}</option>)}</select></div>
- {!filtered.length&&<Empty>{rows.length?"No matching reports.":null}</Empty>}{!active&&error}
- {filtered.map(p=><footer key={p.id}><div><strong>{p.name}</strong><small>{date(p.created)} · {p.type}</small></div><div className="lw-tools"><button onClick={()=>setId(p.id)}>Preview</button><button className="primary" onClick={()=>download(p,settings.format)}>Download {settings.format}</button></div></footer>)}</section>
- {active&&<Modal title="Estimate report" variant="ev-report" close={()=>setId(null)}>
-   <div className="ev-scroll">
-    <div className="ev-cover"><small><BrandMark/>PLANWISE AI · #{active.id} · {date(active.created)}</small>
-    <h2>{active.name}</h2><span>{active.type} · {active.result.scope} scope</span></div>
-    <Quote project={active}/><Staffing result={active.result}/>
-    {active.result.delivery&&<p>Delivered · {active.result.delivery.hours} h · {active.result.delivery.working_days} working days · {money(active.result.delivery.cost_pkr)}</p>}<ScheduleInfo result={active.result}/>
-    <h3>Requirements</h3><p>{active.description}</p>
-    <h3>Cost breakdown</h3><Costs result={active.result}/>
-    <p>Assigned team · {active.team.map(m=>m.name+" ("+m.role+")").join(", ")||"Unassigned"}</p>
-    <Review project={active}/>{error&&<p role="alert">{error}</p>}
-   </div>
-   <footer><button onClick={()=>setId(null)}>Close</button><div className="lw-tools"><button onClick={()=>download(active,"TXT")}>TXT</button><button className="primary" onClick={()=>download(active,"PDF")}>Download PDF</button></div></footer></Modal>}
- </Page>
+
+function safeValue(value, fallback = "Not available") {
+  return value !== undefined && value !== null && value !== ""
+    ? value
+    : fallback;
+}
+
+function getTotalCost(result) {
+  return (
+    result?.cost?.total_cost_pkr ??
+    result?.cost?.total ??
+    result?.total_cost ??
+    null
+  );
+}
+
+function mitigationText(item) {
+  return typeof item === "string"
+    ? item
+    : item.title || item.description || "Recommendation";
+}
+
+function escapeHtml(text) {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function download(project, format) {
+  const result = project?.result || {};
+  const risk = result.risk || {};
+  const breakdown = result.cost?.breakdown || {};
+  const requirements = requirementBullets(project.description || "");
+
+  const content = [
+    "PROJECT ESTIMATE REPORT",
+    "=======================",
+    "",
+    `Project: ${safeValue(project.name)}`,
+    `Type: ${safeValue(project.type)}`,
+    `Date: ${date(project.created)}`,
+    "",
+    "PROJECT OVERVIEW",
+    "----------------",
+    `Estimated Cost: ${money(getTotalCost(result))}`,
+    `Estimated Duration: ${safeValue(result.estimated_days)} days`,
+    `Available Duration: ${safeValue(result.available_days)} days`,
+    `Team Members: ${project.team?.length || 0}`,
+    `Status: ${safeValue(project.status)}`,
+    "",
+    "PROJECT REQUIREMENTS",
+    "--------------------",
+    ...(requirements.length
+      ? requirements.map((item) => `- ${item}`)
+      : ["No requirements available"]),
+    "",
+    "COST BREAKDOWN",
+    "--------------",
+    ...Object.entries(breakdown).map(
+      ([key, amount]) => `${key.replaceAll("_", " ")}: ${money(amount)}`
+    ),
+    "",
+    "RISK ASSESSMENT",
+    "---------------",
+    `Risk Level: ${safeValue(risk.risk_level)}`,
+    `Risk Score: ${safeValue(risk.risk_score)}`,
+    "",
+    "Risk Factors:",
+    ...(risk.reasons?.length
+      ? risk.reasons.map((item) => `- ${item}`)
+      : ["- No risk factors available"]),
+    "",
+    "RECOMMENDATIONS",
+    "---------------",
+    ...(risk.mitigations?.length
+      ? risk.mitigations.map((item) => `- ${mitigationText(item)}`)
+      : ["No recommendations available"]),
+  ].join("\n");
+
+  const filename = `${project.name || "project"}-report`;
+
+  if (format === "TXT") {
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `${filename}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    return;
+  }
+
+  if (format === "PDF") {
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+      alert("Please allow pop-ups to download the PDF report.");
+      return;
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>${escapeHtml(filename)}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 40px; color: #252831; line-height: 1.65; }
+            h1 { font-size: 23px; color: #8b2635; border-bottom: 2px solid #8b2635; padding-bottom: 12px; }
+            pre { font-family: Arial, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
+            @media print { body { padding: 15px; } }
+          </style>
+        </head>
+        <body>
+          <h1>Project Estimate Report</h1>
+          <pre>${escapeHtml(content)}</pre>
+          <script>window.onload = () => window.print();</script>
+        </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+  }
+}
+
+/* =========================================
+   REPORTS COMPONENT
+========================================= */
+
+export default function Reports() {
+  const { projects = [] } = useWorkspace();
+
+  const [id, setId] = useState(null);
+  const [search, setSearch] = useState("");
+
+  // Only projects with generated estimates
+  const reports = projects.filter((project) => project?.result);
+
+  const active = reports.find((project) => String(project.id) === String(id));
+
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
+
+    if (!term) return reports;
+
+    return reports.filter((project) =>
+      `${project.name || ""} ${project.type || ""} ${project.status || ""} ${project.description || ""}`
+        .toLowerCase()
+        .includes(term)
+    );
+  }, [reports, search]);
+
+  const result = active?.result || {};
+  const risk = result.risk || {};
+  const requirements = requirementBullets(active?.description || "");
+  const costBreakdown = result.cost?.breakdown || {};
+
+  return (
+    <Page
+      title="Reports"
+      label="PROJECT MANAGEMENT"
+      description="Review project estimates and assessment reports."
+    >
+      <div className="lw-panel reports-page">
+        <div className="reports-toolbar">
+          <div>
+            <h2>Project reports</h2>
+            <p>Review project estimates and download reports.</p>
+          </div>
+
+          <input
+            type="search"
+            placeholder="Search reports..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </div>
+
+        {filtered.length === 0 ? (
+          <Empty>
+            {reports.length === 0
+              ? "No saved estimates found. Create an estimate to generate a report."
+              : "No matching reports found. Try another search."}
+          </Empty>
+        ) : (
+          <div className="reports-list">
+            {filtered.map((project) => (
+              <div className="reports-list-item" key={project.id}>
+                <div className="reports-list-info">
+                  <div className="reports-list-icon">
+                    <FileText size={20} />
+                  </div>
+
+                  <div>
+                    <h3>{project.name || "Untitled project"}</h3>
+                    <p>
+                      {project.type || "Project estimate"}
+                      {" · "}
+                      {date(project.created)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="reports-list-actions">
+                  <span className="reports-status">
+                    {project.status || "Completed"}
+                  </span>
+
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={() => setId(project.id)}
+                  >
+                    <Eye size={16} />
+                    Preview
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* PREVIEW POPUP */}
+      {active && (
+        <Modal
+          title="Estimate report"
+          variant="ev-report"
+          close={() => setId(null)}
+        >
+          <div className="ev-scroll ev-report-modal">
+            <section className="ev-report-hero">
+              <div className="ev-report-hero-top">
+                <div>
+                  <span className="ev-report-eyebrow">
+                    PROJECT ESTIMATE REPORT
+                  </span>
+                  <h2>{active.name || "Untitled project"}</h2>
+                  <p>{active.type || "Project estimate"}</p>
+                </div>
+              </div>
+
+              <div className="ev-report-meta">
+                <span>
+                  <FileText size={14} />
+                  Project report
+                </span>
+                <span>
+                  <CalendarDays size={14} />
+                  {date(active.created)}
+                </span>
+              </div>
+            </section>
+
+            <section className="ev-report-kpi-row">
+              <div className="ev-report-kpi">
+                <span>Estimated cost</span>
+                <strong>{money(getTotalCost(result))}</strong>
+              </div>
+              <div className="ev-report-kpi">
+                <span>Project duration</span>
+                <strong>{safeValue(result.estimated_days)} days</strong>
+              </div>
+              <div className="ev-report-kpi">
+                <span>Team members</span>
+                <strong>{active.team?.length || 0}</strong>
+              </div>
+              <div className="ev-report-kpi">
+                <span>Risk level</span>
+                <strong>{safeValue(risk.risk_level, "Not assessed")}</strong>
+              </div>
+            </section>
+
+            <section className="ev-report-panel">
+              <div className="ev-report-panel-heading">
+                <div className="ev-report-panel-icon">
+                  <Wallet size={17} />
+                </div>
+                <div>
+                  <h3>Cost breakdown</h3>
+                  <p>Detailed breakdown of estimated project costs</p>
+                </div>
+              </div>
+
+              {Object.keys(costBreakdown).length > 0 ? (
+                <Costs result={result} />
+              ) : (
+                <p className="ev-report-muted">
+                  No detailed cost breakdown available.
+                </p>
+              )}
+            </section>
+
+            {result.estimated_days !== undefined && (
+              <section className="ev-report-delivery">
+                <div className="ev-report-delivery-icon">
+                  <Clock3 size={18} />
+                </div>
+                <div>
+                  <span className="ev-report-eyebrow">
+                    DELIVERY INFORMATION
+                  </span>
+                  <h3>Estimated delivery</h3>
+                  <p>
+                    {result.estimated_days === null
+                      ? "No available delivery capacity"
+                      : `${result.estimated_days} days`}
+                  </p>
+                </div>
+              </section>
+            )}
+
+            <div className="ev-report-sections">
+              <section className="ev-report-block">
+                <div className="ev-report-block-head">
+                  <span className="ev-report-eyebrow">PROJECT DETAILS</span>
+                  <h3>Project requirements</h3>
+                  <p>Overview of the requirements provided for this project.</p>
+                </div>
+
+                {requirements.length > 0 ? (
+                  <ul className="ev-report-list">
+                    {requirements.map((item, index) => (
+                      <li key={index}>{item}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="ev-report-muted">
+                    No project requirements have been provided.
+                  </p>
+                )}
+              </section>
+
+              <section className="ev-report-block">
+                <div className="ev-report-block-head">
+                  <span className="ev-report-eyebrow">PROJECT ASSESSMENT</span>
+                  <h3>Risk review and recommendations</h3>
+                  <p>Review of potential project risks and suggested actions.</p>
+                </div>
+
+                <div className="ev-report-subblock">
+                  <h4>
+                    Risk assessment
+                    {risk.risk_level ? ` · ${risk.risk_level}` : ""}
+                    {risk.risk_score !== undefined
+                      ? ` (${risk.risk_score}/100)`
+                      : ""}
+                  </h4>
+
+                  <p className="ev-report-note">
+                    Planning index based on requirements, schedule and
+                    staffing. This score is not a probability.
+                  </p>
+
+                  {risk.reasons?.length > 0 ? (
+                    <ul className="ev-report-list">
+                      {risk.reasons.map((reason, index) => (
+                        <li key={index}>{reason}</li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="ev-report-muted">
+                      No specific risk factors available.
+                    </p>
+                  )}
+                </div>
+
+                <div className="ev-report-subblock">
+                  <h4>Recommendations</h4>
+
+                  {risk.mitigations?.length > 0 ? (
+                    <ul className="ev-report-list">
+                      {risk.mitigations.map((item, index) => (
+                        <li key={index}>
+                          {mitigationText(item)}
+                          {typeof item === "object" && item?.completed && (
+                            <span className="ev-report-completed">
+                              Completed
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="ev-report-muted">
+                      No recommendations available.
+                    </p>
+                  )}
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <footer className="ev-report-footer">
+            <button
+              type="button"
+              className="ev-report-close"
+              onClick={() => setId(null)}
+            >
+              <X size={16} />
+              Close
+            </button>
+
+            <div className="lw-tools">
+              <button type="button" onClick={() => download(active, "TXT")}>
+                <FileText size={15} />
+                TXT
+              </button>
+              <button
+                type="button"
+                className="primary"
+                onClick={() => download(active, "PDF")}
+              >
+                <Download size={15} />
+                Download PDF
+              </button>
+            </div>
+          </footer>
+        </Modal>
+      )}
+    </Page>
+  );
 }

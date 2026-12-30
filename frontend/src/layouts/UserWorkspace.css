@@ -318,3 +318,379 @@
   .app-layout .app-content :is(.projects-search,.projects-filter,.reports-search-box,.risk-search-box):focus-within,
   .app-layout .app-content select:not(.projects-filter select):focus {outline:2px solid Highlight}
 }
+
+/* User workspace only. Dashboard keeps its own layout. */
+.app-layout {
+  --uw-paper:#fff;
+  --uw-waves:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20540%20180%22%20preserveAspectRatio%3D%22none%22%20fill%3D%22none%22%20stroke%3D%22%23ffdaa1%22%20stroke-opacity%3D%22.5%22%20stroke-width%3D%22.8%22%3E%3Cpath%20d%3D%22M0%20170%20C180%20150%20238%20305%20560%20-90%22%2F%3E%3Cpath%20d%3D%22M0%20174%20C180%20139%20238%20299%20560%20-80%22%2F%3E%3Cpath%20d%3D%22M0%20178%20C180%20128%20238%20293%20560%20-70%22%2F%3E%3Cpath%20d%3D%22M0%20182%20C180%20117%20238%20287%20560%20-60%22%2F%3E%3Cpath%20d%3D%22M0%20186%20C180%20106%20238%20281%20560%20-50%22%2F%3E%3Cpath%20d%3D%22M0%20190%20C180%2095%20238%20275%20560%20-40%22%2F%3E%3Cpath%20d%3D%22M0%20194%20C180%2084%20238%20269%20560%20-30%22%2F%3E%3Cpath%20d%3D%22M0%20198%20C180%2073%20238%20263%20560%20-20%22%2F%3E%3Cpath%20d%3D%22M0%20202%20C180%2062%20238%20257%20560%20-10%22%2F%3E%3Cpath%20d%3D%22M0%20206%20C180%2051%20238%20251%20560%200%22%2F%3E%3Cpath%20d%3D%22M0%20210%20C180%2040%20238%20245%20560%2010%22%2F%3E%3Cpath%20d%3D%22M0%20214%20C180%2029%20238%20239%20560%2020%22%2F%3E%3Cpath%20d%3D%22M0%20218%20C180%2018%20238%20233%20560%2030%22%2F%3E%3Cpath%20d%3D%22M0%20222%20C180%207%20238%20227%20560%2040%22%2F%3E%3Cpath%20d%3D%22M0%20226%20C180%20-4%20238%20221%20560%2050%22%2F%3E%3Cpath%20d%3D%22M0%20230%20C180%20-15%20238%20215%20560%2060%22%2F%3E%3Cpath%20d%3D%22M0%20234%20C180%20-26%20238%20209%20560%2070%22%2F%3E%3Cpath%20d%3D%22M0%20238%20C180%20-37%20238%20203%20560%2080%22%2F%3E%3Cpath%20d%3D%22M0%20242%20C180%20-48%20238%20197%20560%2090%20%22%2F%3E%3Cpath%20d%3D%22M0%20246%20C180%20-59%20238%20191%20560%20100%22%2F%3E%3Cpath%20d%3D%22M0%20250%20C180%20-70%20238%20185%20560%20110%22%2F%3E%3Cpath%20d%3D%22M0%20254%20C180%20-81%20238%20179%20560%20120%22%2F%3E%3Cpath%20d%3D%22M0%20258%20C180%20-92%20238%20173%20560%20130%22%2F%3E%3Cpath%20d%3D%22M0%20262%20C180%20-103%20238%20167%20560%20140%22%2F%3E%3Cpath%20d%3D%22M0%20266%20C180%20-114%20238%20161%20560%20150%22%2F%3E%3C%2Fsvg%3E");
+  --uw-ink:#2e222b;
+  --uw-muted:#716572;
+  --uw-line:#eae3e5;
+  --uw-wine:#831d40;
+  --uw-soft:#f9eef2;
+  --uw-ease:cubic-bezier(.22,1,.36,1);
+}
+:root[data-theme="dark"] .app-layout,
+.app-layout .theme-dark {
+  --uw-paper:#251f28;
+  --uw-ink:#fff5f6;
+  --uw-muted:#c7bac5;
+  --uw-line:#453845;
+  --uw-wine:#ffa1bb;
+  --uw-soft:#442938;
+}
+.app-layout .app-content:has(.uw-hero) { padding:clamp(14px,2vw,30px) }
+.app-layout .app-content > :has(> .uw-hero) {
+  min-height:0;
+  color:var(--uw-ink);
+  width:100%;
+  max-width:none;
+}
+.app-layout .app-content .uw-hero {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin:0 0 16px;
+  padding:23px 28px;
+  border:0;
+  border-radius:19px;
+  background:linear-gradient(108deg,#451024,#751735 55%,#932e49);
+  color:#fff;
+  position:relative;
+  isolation:isolate;
+  z-index:30;
+}
+.app-layout .uw-hero::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  border-radius:inherit;
+  background:var(--uw-waves) right center / 65% 100% no-repeat;
+  mask-image:linear-gradient(90deg,transparent 35%,black);
+}
+.app-layout .uw-hero>div:first-child {min-width:0; flex:1 1 auto}
+.app-layout .uw-hero>div:first-child>span {
+  display:block;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:2px;
+  color:#f7d49c;
+  margin:0;
+}
+.app-layout .app-content .uw-hero h1 {
+  font:500 clamp(29px,3vw,40px)/1.15 Georgia,serif;
+  letter-spacing:-1px;
+  color:white;
+  margin:6px 0;
+  overflow-wrap:anywhere;
+}
+.app-layout .app-content .uw-hero p {
+  max-width:65ch;
+  color:#f5e3eb;
+  font-size:13px;
+  line-height:1.55;
+  margin:0;
+}
+.app-layout .uw-hero :is(.rec-project-selector label,.project-id,.back-to-projects) {color:#fff2d9}
+.app-layout .uw-hero :is(.rec-project-selector,.settings-header-actions,.risk-header-actions) {flex-shrink:0;max-width:100%}
+.app-layout .uw-hero .rec-project-selector select {width:100%;max-width:100%;min-width:0}
+.app-layout .app-content .uw-hero :is(.projects-new-btn,.new-estimate-back-link,.profile-edit-btn,.mark-all-btn,.settings-save-btn,.risk-export-button,.settings-reset-btn,.risk-filter-button) {
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:7px;
+  padding:0 16px;
+  min-height:43px;
+  white-space:nowrap;
+  border:1px solid #fff6e8;
+  background:#fff8ec;
+  color:#651630;
+  line-height:1.3;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:650;
+  border-radius:11px;
+  box-shadow:0 5px 18px #31011a22;
+  transition:background .2s,transform .2s;
+}
+.app-layout .app-content .uw-hero :is(.settings-reset-btn,.risk-filter-button) {background:#51132a99;color:#fff;border-color:#ffffff66}
+.app-layout .app-content .uw-hero :is(.projects-new-btn,.new-estimate-back-link,.profile-edit-btn,.mark-all-btn,.settings-save-btn,.risk-export-button,.settings-reset-btn,.risk-filter-button):hover:not(:disabled) {
+  background:#f4cf96;color:#501027;transform:translateY(-2px)
+}
+.app-layout .uw-hero .risk-filter-panel {color:var(--uw-ink);max-width:calc(100vw - 110px)}
+.app-layout .app-content :is(.projects-summary,.risk-overview,.recommendation-summary,.reports-summary-grid,.notifications-summary,.estimate-summary-grid,.profile-stats-grid) {
+  display:grid;
+  grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));
+  gap:16px;
+  margin:0 0 16px;
+}
+.app-layout :is(.risk-overview,.estimate-summary-grid) {--cols:4}
+.app-layout .app-content .uw-stat {
+  display:flex;
+  align-items:center;
+  gap:13px;
+  min-height:92px;
+  padding:16px;
+  margin:0;
+}
+.app-layout .app-content .uw-stat>div:last-child {min-width:0}
+.app-layout .app-content .uw-stat>div>span {color:var(--uw-muted);font-size:13px;font-weight:550;letter-spacing:0}
+.app-layout .app-content .uw-stat strong {display:block;font-size:clamp(21px,1.85vw,27px);line-height:1.2;letter-spacing:-.7px;color:var(--uw-ink);margin:4px 0;overflow-wrap:anywhere}
+.app-layout .app-content .uw-stat small {font-size:12px;color:var(--uw-muted)}
+.app-layout .app-content :is(.uw-stat,.uw-tile) {
+  --edge:var(--uw-wine);
+  --chip:var(--uw-soft);
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  min-width:0;
+  border-radius:16px;
+  background:var(--uw-paper);
+  border:1px solid var(--uw-line);
+  box-shadow:0 4px 16px #49152b06;
+}
+.app-layout .app-content :is(.uw-stat,.uw-tile):nth-child(4n+2) {--edge:#4f46e5;--chip:#efebff}
+.app-layout .app-content :is(.uw-stat,.uw-tile):nth-child(4n+3) {--edge:#0d9488;--chip:#def5ef}
+.app-layout .app-content :is(.uw-stat,.uw-tile):nth-child(4n+4) {--edge:#d97706;--chip:#fff1d9}
+.app-layout .app-content .uw-stat.high {--edge:#bb294d;--chip:#ffe8ef}
+.app-layout .app-content .uw-stat.medium {--edge:#b6620c;--chip:#fff1d9}
+.app-layout .app-content .uw-stat.low {--edge:#087565;--chip:#def5ef}
+.app-layout .app-content .uw-stat>div:first-child {
+  display:grid;
+  place-items:center;
+  flex:0 0 43px;
+  width:43px;height:43px;
+  border-radius:13px;
+  color:var(--edge);background:var(--chip);
+}
+.app-layout .app-content .uw-stat>div:first-child svg {width:21px;height:21px;color:inherit}
+.app-layout .app-content :is(.uw-stat,.uw-tile)::before {
+  content:"";
+  position:absolute;
+  inset:0 0 auto;
+  height:2px;
+  width:100%;
+  background:var(--edge);
+  transform:scaleX(0);
+  transform-origin:left;
+  pointer-events:none;
+}
+.app-layout .app-content :is(.uw-stat,.uw-tile)::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:radial-gradient(circle at top right,var(--edge),transparent 70%);
+  opacity:0;
+  pointer-events:none;
+}
+@keyframes uwRise {from{opacity:0;translate:0 15px}to{opacity:1;translate:0 0}}
+@keyframes uwWave {to{background-size:70% 108%}}
+@media (prefers-reduced-motion:no-preference) {
+  .app-layout .uw-hero::before {animation:uwWave 9s ease-in-out infinite alternate}
+  .app-layout .app-content :is(.uw-stat,.uw-tile) {
+    animation:uwRise .5s var(--uw-ease) var(--card-delay,100ms) backwards;
+    transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease;
+  }
+  .app-layout .app-content :is(.uw-stat,.uw-tile)::before {transition:transform .32s ease}
+  .app-layout .app-content :is(.uw-stat,.uw-tile)::after {transition:opacity .25s ease}
+  .app-layout .app-content :is(.uw-stat>div:first-child,.uw-stat strong,.uw-tile>svg,.uw-tile>div[class$="-icon"]) {transition:transform .22s ease,box-shadow .22s ease}
+  @media (hover:hover) {
+    .app-layout .app-content :is(.uw-stat,.uw-tile):hover {
+      border-color:color-mix(in srgb,var(--edge) 30%,var(--uw-line));
+      box-shadow:0 9px 23px #30152814;
+      transform:translateY(-4px);
+    }
+    .app-layout .app-content :is(.uw-stat,.uw-tile):hover::before {transform:scaleX(1)}
+    .app-layout .app-content :is(.uw-stat,.uw-tile):hover::after {opacity:.09}
+    .app-layout .app-content :is(.uw-stat:hover>div:first-child,.uw-tile:hover>div[class$="-icon"],.uw-tile:hover>svg) {transform:translateY(-1px) scale(1.08);box-shadow:0 4px 10px #711d3c18}
+    .app-layout .app-content .uw-stat:hover strong {transform:translateX(2px)}
+  }
+}
+.app-layout .profile-stats-grid {--cols:4}
+.app-layout .app-content :is(.projects-card,.reports-table-card,.notifications-section,.risk-list-section,.profile-section,.settings-options-card,.estimate-templates-card,.estimate-form-card,.estimate-snapshot-card,.estimate-result-card,.project-info-card,.cost-planning-card,.architecture-card,.profile-overview-card,.recommendations-project-context){
+  padding:clamp(15px,1.5vw,22px);
+  border:1px solid var(--uw-line);
+  background:var(--uw-paper);
+  border-radius:16px;
+  box-shadow:0 4px 16px #49152b06;
+  min-width:0;
+}
+.app-layout .app-content :is(.settings-section,.recommendation-section,.details-section,.profile-section,.profile-overview-card,.estimate-templates-card,.recommendations-project-context,.resource-risk-banner,.risk-list-section,.projects-card,.reports-table-card,.project-info-card) {
+  margin:0 0 16px;
+}
+.app-layout .app-content :is(.section-heading,.details-section-heading,.profile-section-header,.projects-card-header,.reports-card-top,.estimate-form-heading,.risk-list-header,.estimate-templates-header) {
+  margin-bottom:15px;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.app-layout .app-content :is(.section-heading,.details-section-heading,.profile-section-header,.projects-card-header,.reports-card-top,.estimate-form-heading,.risk-list-header,.estimate-templates-header,.estimate-snapshot-head,.project-info-heading,.planning-card-header) :is(h2,h3){
+  color:var(--uw-ink);font:600 21px/1.25 Georgia,serif;letter-spacing:-.45px;
+}
+.app-layout .app-content :is(.section-eyebrow,.profile-section-label,.reports-section-label,.section-step,.section-label,.form-step){
+  font-weight:700;letter-spacing:1.4px;font-size:10px;color:var(--uw-wine)
+}
+.app-layout .app-content :is(.estimate-templates-grid,.estimate-workspace-grid,.planning-grid,.team-requirement-grid,.technology-grid,.rec-phases-grid,.profile-info-grid,.profile-prefs-grid,.settings-security-grid) {gap:14px}
+.app-layout .app-content :is(.projects-table-wrapper,.reports-table-scroll,.resource-table-wrapper){
+  overflow-x:auto;max-width:100%;border:1px solid var(--uw-line);border-radius:12px;
+}
+.app-layout .app-content :is(.projects-table,.reports-table,.resource-table) th {
+  font-size:11px;letter-spacing:.5px;background:var(--uw-soft);color:var(--uw-wine);padding:13px 14px;
+}
+.app-layout .app-content :is(.projects-table,.reports-table,.resource-table) td {
+  padding:14px;font-size:13px;border-color:var(--uw-line)
+}
+.app-layout .app-content tbody tr {transition:background-color .22s}
+.app-layout .app-content tbody tr:hover {background:color-mix(in srgb,var(--uw-soft) 62%,var(--uw-paper))}
+.app-layout .app-content :is(.project-detail-modal,.report-modal-card,.notification-modal,.risk-modal,.request-modal,.profile-modal,.settings-modal,.admin-chat-modal){
+  box-sizing:border-box;
+  width:min(100%,calc(100vw - 28px));
+  max-height:min(88dvh,calc(100dvh - 32px));
+  overflow-y:auto;
+  overflow-wrap:anywhere;
+  overscroll-behavior:contain;
+  border-radius:19px;box-shadow:0 22px 70px #2108183b;border:1px solid var(--uw-line);
+}
+.app-layout .app-content :is(.profile-modal-footer,.request-modal-actions,.report-modal-foot,.project-detail-footer,.risk-modal-footer,.settings-modal-footer){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.app-layout .app-content :is(.estimate-template-card,.planning-card).is-active {border-color:var(--uw-wine);background:var(--uw-soft)}
+.app-layout .app-content :is(.form-field,.profile-form-field,.request-field-group) :is(input,textarea,select){
+  border-radius:10px;border-color:var(--uw-line);color:var(--uw-ink);background:var(--uw-paper);
+}
+.app-layout .app-content :is(button,a,input,textarea):focus-visible,.app-layout .sidebar-link:focus-visible {outline:2px solid #ca8d37;outline-offset:3px}
+.app-layout .app-content :is(.estimate-submit-btn,.request-confirm-button,.profile-modal-save,.development-request-button,.risk-filter-apply,.notification-modal-close-btn,.project-detail-close-btn) {
+  background:#821d40;color:#fff;border-radius:10px;transition:background .2s,box-shadow .2s,transform .2s;
+}
+.app-layout .app-content :is(.estimate-submit-btn,.request-confirm-button,.profile-modal-save,.development-request-button,.risk-filter-apply,.notification-modal-close-btn,.project-detail-close-btn):hover:not(:disabled) {
+  background:#60142f;box-shadow:0 5px 16px #711d3c24;transform:translateY(-2px)
+}
+.app-layout .app-topbar :is(.topbar-user,.topbar-icon-btn){text-decoration:none;color:var(--uw-ink);transition:color .2s,background .2s}
+.app-layout .app-topbar .topbar-icon-btn {display:grid;place-items:center;color:var(--uw-wine)}
+.app-layout .app-topbar .topbar-icon-btn:hover{background:var(--uw-wine);color:var(--uw-paper)}
+.app-layout .app-sidebar .sidebar-link {border-radius:11px;transition:background .2s,color .2s,box-shadow .2s}
+.app-layout .app-sidebar .sidebar-link.active {background:linear-gradient(110deg,#681735,#90294a);box-shadow:0 5px 13px #23071127}
+.app-layout .app-sidebar .sidebar-group-title{color:#ccbac2;letter-spacing:1.6px}
+@media(prefers-reduced-motion:no-preference){
+  .app-layout .sidebar-link-icon{transition:transform .22s}
+  .app-layout .sidebar-link:hover .sidebar-link-icon{transform:translateX(2px) scale(1.08)}
+  .app-layout .app-content [class*="-anim-enter"] {animation:uwRise .48s var(--uw-ease) var(--section-delay,0ms) backwards}
+  .app-layout .app-content :is(.project-detail-modal,.profile-modal,.report-modal-card,.risk-modal,.notification-modal,.settings-modal,.request-modal,.admin-chat-modal){animation:uwRise .3s var(--uw-ease) backwards}
+}
+@media(max-width:1150px){
+  .app-layout .app-content :is(.risk-overview,.estimate-summary-grid,.profile-stats-grid){--cols:2}
+  .app-layout .app-content .uw-stat {padding:12px;gap:9px}
+  .app-layout .app-content .uw-hero {padding:20px;flex-wrap:wrap}
+  .app-layout .uw-hero>div:first-child{flex-basis:310px}
+}
+@media(max-width:960px){
+  .app-layout .app-content :is(.projects-summary,.reports-summary-grid,.notifications-summary,.recommendation-summary){gap:10px}
+  .app-layout .app-content .uw-stat{flex-direction:column;align-items:flex-start}
+  .app-layout .app-content .uw-stat>div:first-child{width:35px;height:35px;flex-basis:35px}
+}
+@media(max-width:760px){
+  .app-layout .app-content .uw-hero {align-items:flex-start;flex-direction:column;gap:14px;padding:19px}
+  .app-layout .uw-hero>div:first-child {flex-basis:auto;width:100%}
+  .app-layout .uw-hero :is(.settings-header-actions,.risk-header-actions){display:flex;flex-wrap:wrap;gap:8px;width:100%}
+  .app-layout .app-content .uw-hero :is(.settings-reset-btn,.settings-save-btn,.risk-filter-button,.risk-export-button){padding:0 10px;font-size:12px;min-width:0}
+  .app-layout .app-content :is(.estimate-workspace-grid,.technology-grid,.planning-grid,.profile-info-grid,.profile-prefs-grid,.settings-security-grid,.rec-phases-grid,.team-requirement-grid){grid-template-columns:minmax(0,1fr)}
+  .app-layout .app-content :is(.projects-summary,.reports-summary-grid,.notifications-summary,.recommendation-summary,.risk-overview,.profile-stats-grid,.estimate-summary-grid){--cols:2;gap:10px}
+  .app-layout .app-content .uw-stat:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center}
+  .app-layout .app-content .uw-stat>div>span{font-size:12px;white-space:normal}
+  .app-layout .app-content .uw-stat strong{font-size:20px}
+  .app-layout .app-content .uw-hero h1{font-size:clamp(21px,6.4vw,29px)}
+  .app-layout .app-content .uw-hero::before{background-size:95% 100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-layout *,.app-layout *::before,.app-layout *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+.app-layout .app-content :is(.projects-card-header,.reports-card-top) {padding:0 0 15px}
+.app-layout .app-content :is(.projects-toolbar,.reports-toolbar) {
+  background:transparent;
+  border:0;
+  padding:0 0 14px;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.app-layout .app-content :is(.projects-search,.projects-filter,.reports-search-box,.reports-type-select) {
+  max-width:100%;
+  min-width:0;
+}
+.app-layout .app-content :is(.project-name-cell strong,.report-name-cell strong,.estimate-value,.risk-title-area h3) {font-size:14px}
+.app-layout .app-content :is(.projects-card-header p,.reports-card-top p,.report-project-text,.project-type,.project-name-cell small,.view-project-btn,.risk-meta,.projects-search input,.projects-filter select) {font-size:12px}
+.app-layout .app-content :is(.complexity-badge,.status-badge,.report-status-badge) {font-size:11px}
+
+/* Keep the focus indicator on the complete search or filter control. */
+.app-layout .app-content :is(.projects-search,.projects-filter,.reports-search-box,.risk-search-box) :is(input,select):focus {
+  outline:none;
+  border:none;
+  box-shadow:none;
+}
+.app-layout .app-content :is(.projects-search,.projects-filter,.reports-search-box,.risk-search-box):focus-within,
+.app-layout .app-content select:not(.projects-filter select):focus {
+  outline:none;
+  border-color:var(--uw-wine);
+  box-shadow:inset 0 0 0 1px var(--uw-wine);
+}
+@media (forced-colors:active) {
+  .app-layout .app-content :is(.projects-search,.projects-filter,.reports-search-box,.risk-search-box):focus-within,
+  .app-layout .app-content select:not(.projects-filter select):focus {outline:2px solid Highlight}
+}
+
+/* Segmented filter bar for All / Unread / Read in workspace panels */
+.app-layout .app-content .lw .lw-panel:has(> .lw-tools > button[aria-pressed]) > .lw-tools {
+  display:inline-flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  align-self:flex-start !important;
+  gap:4px !important;
+  width:max-content !important;
+  max-width:100% !important;
+  padding:4px !important;
+  margin:0 0 12px !important;
+  background:var(--uw-soft) !important;
+  border:1px solid var(--uw-line) !important;
+  border-radius:12px !important;
+}
+.app-layout .app-content .lw .lw-panel:has(> .lw-tools > button[aria-pressed]) > .lw-tools > button {
+  flex:0 0 auto !important;
+  width:auto !important;
+  margin:0 !important;
+  padding:8px 16px !important;
+  border:1px solid transparent !important;
+  border-radius:9px !important;
+  background:transparent !important;
+  color:var(--uw-muted) !important;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:650;
+  line-height:1.2;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background-color .18s var(--uw-ease),color .18s var(--uw-ease),border-color .18s var(--uw-ease),box-shadow .18s var(--uw-ease);
+}
+.app-layout .app-content .lw .lw-panel:has(> .lw-tools > button[aria-pressed]) > .lw-tools > button:hover:not([aria-pressed="true"]) {
+  color:var(--uw-ink) !important;
+  background:color-mix(in srgb,var(--uw-paper) 75%,transparent) !important;
+}
+.app-layout .app-content .lw .lw-panel:has(> .lw-tools > button[aria-pressed]) > .lw-tools > button[aria-pressed="true"] {
+  background:var(--uw-wine) !important;
+  color:#fff !important;
+  border-color:var(--uw-wine) !important;
+  box-shadow:0 3px 10px color-mix(in srgb,var(--uw-wine) 28%,transparent);
+}
+@media (max-width:640px) {
+  .app-layout .app-content .lw .lw-panel:has(> .lw-tools > button[aria-pressed]) > .lw-tools {
+    display:grid !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    width:100% !important;
+  }
+  .app-layout .app-content .lw .lw-panel:has(> .lw-tools > button[aria-pressed]) > .lw-tools > button {
+    width:100% !important;
+    padding:8px 10px !important;
+  }
+}

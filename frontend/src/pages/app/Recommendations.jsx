@@ -1,113 +1,588 @@
-import {Staffing} from "./EstimateView";
-import {useState,useEffect,useRef} from "react";
-import {Users,Clock,Wallet} from "lucide-react";
-import {Page,Stats,Empty,Modal} from "./WorkspaceUI";
-import {useSave} from "../../services/workspace";
-import {api,useWorkspace,money,query} from "../../services/workspace";
+import { useEffect, useRef, useState } from "react";
+import { Users, Clock, Wallet } from "lucide-react";
 
-function Chat({request,close}){
- const {user}=useWorkspace();
- const [messages,setMessages]=useState([]),[text,setText]=useState(""),[sending,setSending]=useState(false);
- const [error,setError]=useState(""),[loaded,setLoaded]=useState(false);
- const box=useRef(null);
- const path="/project-requests/"+request.id+"/messages";
- useEffect(()=>{
-   const ctrl=new AbortController();
-   let timer;
-   async function read(){
-     try{
-       const list=await api(path,"GET",undefined,ctrl.signal);
-       setMessages(prev=>list.length>=prev.length?list:prev);
-       setLoaded(true);
-     }catch(e){if(!ctrl.signal.aborted)setError(e.message);}
-     if(!ctrl.signal.aborted)timer=setTimeout(read,5000);
-   }
-   read();
-   return ()=>{ctrl.abort();clearTimeout(timer);};
- },[path]);
- useEffect(()=>{if(box.current)box.current.scrollTop=box.current.scrollHeight;},[messages.length]);
- async function send(e){
-   e.preventDefault();
-   if(!text.trim()||sending)return;
-   setSending(true);setError("");
-   try{
-     const message=await api(path,"POST",{message:text.trim()});
-     setMessages(prev=>prev.some(m=>m.id===message.id)?prev:[...prev,message]);
-     setText("");
-   }catch(ex){setError(ex.message);}finally{setSending(false);}
- }
- return <Modal title={request.name} close={close}>
- <div ref={box} className="lw-chat" role="log">
- {!messages.length&&<p>{loaded?"No messages yet.":"Loading conversation…"}</p>}
- {messages.map(m=><div key={m.id} className={m.sender_id===user.id?"mine":""}><small>{m.sender_id===user.id?"You":m.sender_name} · {new Date(m.created_at+"Z").toLocaleString()}</small><p>{m.message}</p></div>)}</div>
- <form onSubmit={send}><textarea aria-label="Message" placeholder="Write a message…" value={text} onChange={e=>setText(e.target.value)} maxLength={5000} disabled={sending} required/>
- {error&&<p role="alert">{error}</p>}<footer><button type="button" onClick={close}>Close</button><button className="primary" disabled={!loaded||sending||!text.trim()}>Send</button></footer></form>
- </Modal>
+import { Staffing } from "./EstimateView";
+import { Page, Empty, Modal } from "./WorkspaceUI";
+import {
+  api,
+  money,
+  query,
+  useSave,
+  useWorkspace,
+} from "../../services/workspace";
+import "./Recommendations.css";
+
+/* =========================================
+   CONSTANTS
+========================================= */
+
+const CHAT_REFRESH_MS = 5000;
+
+const TECHNOLOGIES = {
+  AI: [
+    "Python for data processing",
+    "A versioned model registry",
+    "PostgreSQL for reconciliation history",
+  ],
+  Web: [
+    "React for the interface",
+    "FastAPI for service endpoints",
+    "PostgreSQL for transactions",
+  ],
+  Mobile: [
+    "Flutter for mobile screens",
+    "REST for synchronization",
+    "SQLite for offline data",
+  ],
+  "E-commerce": [
+    "A hosted payment gateway",
+    "Transactional SQL storage",
+    "An idempotent order API",
+  ],
+};
+
+const DELIVERY_PHASES = [
+  "Confirm scope and acceptance criteria",
+  "Implement the core workflow",
+  "Verify integrations and run acceptance tests",
+  "Release and monitor",
+];
+
+const PRIORITIES = ["Standard", "High", "Flexible"];
+
+/* =========================================
+   CHAT
+========================================= */
+
+function useMessages(path) {
+  const [messages, setMessages] = useState([]);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let timer;
+
+    async function poll() {
+      try {
+        const list = await api(path, "GET", undefined, controller.signal);
+        setMessages((prev) => (list.length >= prev.length ? list : prev));
+        setLoaded(true);
+        setLoadError("");
+      } catch (error) {
+        if (!controller.signal.aborted) setLoadError(error.message);
+      }
+
+      if (!controller.signal.aborted) {
+        timer = setTimeout(poll, CHAT_REFRESH_MS);
+      }
+    }
+
+    poll();
+
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
+  }, [path]);
+
+  return { messages, setMessages, loaded, loadError };
 }
 
-function Planning({project:p}){
- const r=p.result;
- const technologies={
-  AI:["Python for data processing","A versioned model registry","PostgreSQL for reconciliation history"],
-  Web:["React for the interface","FastAPI for service endpoints","PostgreSQL for transactions"],
-  Mobile:["Flutter for mobile screens","REST for synchronization","SQLite for offline data"],
-  "E-commerce":["A hosted payment gateway","Transactional SQL storage","An idempotent order API"]
- };
- const phases=["Confirm scope and acceptance criteria","Implement the core workflow","Verify integrations and run acceptance tests","Release and monitor"];
- return <div className="ev-stack">
-  <section className="lw-panel"><Staffing result={r}/><h3>Skill coverage</h3>
-   
-   <div className="lw-list">{r.required_roles.map(role=><div key={role}><strong>{role}</strong><span>{r.missing_roles.includes(role)?"Coverage needed":"Covered"}</span></div>)}</div>
-   <h3>Resource assignments</h3>
-   {p.team.length?p.team.map((m,i)=><p key={i}>{m.name} · {m.role} · {m.weekly_hours} h/week available</p>):<p>Unassigned. Ask the admin to confirm staffing before committing to the schedule.</p>}
-  </section>
-  <div className="lw-grid"><section className="lw-panel"><h2>Technology recommendations</h2>
-   <p>Suggested starting points for {p.type}</p>
-   <ul>{technologies[r.cost_category]?.map(t=><li key={t}>{t}</li>)}</ul>
-   <h3>Suggested system architecture</h3><div className="ev-flow">{r.architecture.map(t=><span key={t}>{t}</span>)}</div>
-  </section>
-  <section className="lw-panel"><h2>Delivery phases</h2>
-   <ol>{phases.map(t=><li key={t}>{t}</li>)}</ol>
-   <h3>Planning review</h3>{r.review_risks.map(t=><p key={t}>{t}</p>)}
-  </section></div>
- </div>
+function Chat({ request, close }) {
+  const { user } = useWorkspace();
+  const path = `/project-requests/${request.id}/messages`;
+  const { messages, setMessages, loaded, loadError } = useMessages(path);
+
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
+  const logRef = useRef(null);
+
+  const error = sendError || loadError;
+
+  useEffect(() => {
+    const log = logRef.current;
+    if (log) log.scrollTop = log.scrollHeight;
+  }, [messages.length]);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+
+    const body = text.trim();
+    if (!body || sending) return;
+
+    setSending(true);
+    setSendError("");
+
+    try {
+      const sent = await api(path, "POST", { message: body });
+      setMessages((prev) =>
+        prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]
+      );
+      setText("");
+    } catch (err) {
+      setSendError(err.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <Modal title={request.name} close={close}>
+      <div ref={logRef} className="lw-chat" role="log">
+        {messages.length === 0 && (
+          <p>{loaded ? "No messages yet." : "Loading conversation…"}</p>
+        )}
+
+        {messages.map((m) => {
+          const isMine = m.sender_id === user.id;
+
+          return (
+            <div key={m.id} className={isMine ? "mine" : ""}>
+              <small>
+                {isMine ? "You" : m.sender_name} ·{" "}
+                {new Date(`${m.created_at}Z`).toLocaleString()}
+              </small>
+              <p>{m.message}</p>
+            </div>
+          );
+        })}
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        <textarea
+          aria-label="Message"
+          placeholder="Write a message…"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={5000}
+          disabled={sending}
+          required
+        />
+
+        {error && <p role="alert">{error}</p>}
+
+        <footer>
+          <button type="button" onClick={close}>
+            Close
+          </button>
+          <button
+            type="submit"
+            className="primary"
+            disabled={!loaded || sending || !text.trim()}
+          >
+            {sending ? "Sending…" : "Send"}
+          </button>
+        </footer>
+      </form>
+    </Modal>
+  );
 }
 
-export default function Recommendations(){
- const {projects,requests}=useWorkspace();
- const choices=projects.filter(p=>p.result);
- const [id,setId]=useState(Number(query("project"))||choices[0]?.id);
- const [editing,setEditing]=useState(()=>query("assign")==="1"&&!choices.find(x=>x.id===id)?.request_id);
- const [chat,setChat]=useState(Number(query("request"))||(query("assign")==="1"?choices.find(x=>x.id===id)?.request_id:null));
- const {busy,notice,save}=useSave();
- const p=choices.find(item=>item.id===id),r=p?.result;
- const active=requests.find(x=>x.id===chat),req=requests.find(x=>x.id===p?.request_id);
- return <Page title="Recommendations" label="Project planning" description="Review delivery needs and work with your administrator.">
- {choices.length>0&&<div className="lw-tools"><select aria-label="Project" value={id||""} onChange={e=>setId(Number(e.target.value))}>{choices.map(item=><option value={item.id} key={item.id}>{item.name} · #{item.id}</option>)}</select></div>}
- {notice}
- {!p?<Empty/>:<>
- <Stats items={[["Recommended team",r.recommended_team,Users],["Estimated / available days",(r.estimated_days??"Blocked")+" / "+(r.available_days??"—"),Clock], [r.tentative?"Tentative quote":"Estimated cost",money(r.cost.total_cost_pkr),Wallet]]}/>
- <div className="lw-grid"><section className="lw-panel"><h2>Mitigation plan</h2><p>{r.risk.assignment_policy}</p>
- {r.risk.mitigations.map((item,i)=><label className="lw-check" key={item}><input type="checkbox" checked={p.completed.includes(i)} disabled={busy} onChange={e=>save("/projects/"+id+"/plan","PATCH",{index:i,applied:e.target.checked},"Plan updated")}/>{item}</label>)}
- <p>{p.completed.length} of {r.risk.mitigations.length} applied</p></section>
- <section className="lw-panel"><h2>Development request</h2>
- <p>Planned team · {p.inputs.team} · Assigned · {p.team.length}</p>
- <p>{r.available_days==null?"Timeline based on estimated workload and team capacity.":r.reserve_pct+"% reserve over "+r.available_days+" available working days."}</p>
- {req?<><p>Status · {req.status}</p><p>{p.inputs.priority} priority · {p.inputs.note}</p>
- {req.status==="pending"&&<button disabled={busy} onClick={()=>setEditing(true)}>Edit / Withdraw</button>} <button onClick={()=>setChat(req.id)}>Chat with admin</button></>:<><p>Send this project to the admin for review and team assignment.</p><button className="primary" disabled={busy} onClick={()=>setEditing(true)}>Request development</button></>}
- </section></div></>}
- {p&&<Planning project={p}/>}
- {requests.length>0&&<section className="lw-panel"><h2>My requests</h2>{requests.map(item=><footer key={item.id}><span>{item.name} · {item.status}</span>{item.status!=="withdrawn"&&<button onClick={()=>setChat(item.id)}>Messages</button>}</footer>)}</section>}
- {editing&&p&&<Modal title={req?"Edit request":"Request development"} close={()=>setEditing(false)}>
- <form onSubmit={e=>{
-   e.preventDefault();
-   save("/projects/"+id+"/request",req?"PATCH":"POST",Object.fromEntries(new FormData(e.currentTarget)),req?"Request updated":"Request sent",()=>setEditing(false));
- }}>
- <strong>{p.name}</strong><label>Priority<select name="priority" defaultValue={p.inputs.priority||"Standard"}><option>Standard</option><option>High</option><option>Flexible</option></select></label>
- <label>Note for admin<textarea rows={4} name="note" maxLength={1000} defaultValue={p.inputs.note||(query("assign")==="1"?"Please assign a team and confirm weekly capacity.":"")}/></label>{notice}
- <footer><button type="button" onClick={()=>setEditing(false)}>Close</button>
- {req&&<button type="button" disabled={busy} onClick={()=>{if(window.confirm("Withdraw this pending request?"))save("/projects/"+id+"/request","PATCH",{withdraw:true},"Request withdrawn",()=>setEditing(false));}}>Withdraw</button>}
- <button disabled={busy} className="primary">{req?"Save changes":"Submit request"}</button></footer></form></Modal>}
- {active&&<Chat key={chat} request={active} close={()=>setChat(null)}/>}
- </Page>
+/* =========================================
+   PAGE SECTIONS
+========================================= */
+
+function MitigationPlan({ project, busy, onToggle }) {
+  const { risk } = project.result;
+  const completed = project.completed ?? [];
+
+  return (
+    <section className="rp-card">
+      <h2>Mitigation plan</h2>
+      <p>{risk.assignment_policy}</p>
+
+      {risk.mitigations.map((item, index) => (
+        <label className="lw-check" key={item}>
+          <input
+            type="checkbox"
+            checked={completed.includes(index)}
+            disabled={busy}
+            onChange={(e) => onToggle(index, e.target.checked)}
+          />
+          {item}
+        </label>
+      ))}
+
+      <p>
+        {completed.length} of {risk.mitigations.length} applied
+      </p>
+      <progress
+        aria-label="Mitigation progress"
+        value={completed.length}
+        max={risk.mitigations.length || 1}
+      />
+    </section>
+  );
+}
+
+function DevelopmentRequest({ project, request, busy, onEdit, onChat }) {
+  const { result, inputs, team = [] } = project;
+
+  return (
+    <section className="rp-card">
+      <h2>Development request</h2>
+      <p>
+        Planned team · {inputs.team} · Assigned · {team.length}
+      </p>
+      <p>
+        {result.available_days == null
+          ? "Timeline based on estimated workload and team capacity."
+          : `${result.reserve_pct}% reserve over ${result.available_days} available working days.`}
+      </p>
+
+      {request ? (
+        <>
+          <p>
+            Status <span className="rp-badge">{request.status}</span>
+          </p>
+          <p>
+            {inputs.priority} priority · {inputs.note}
+          </p>
+
+          <div className="lw-tools">
+            {request.status === "pending" && (
+              <button type="button" disabled={busy} onClick={onEdit}>
+                Edit / Withdraw
+              </button>
+            )}
+            <button type="button" onClick={() => onChat(request.id)}>
+              Chat with admin
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>Send this project to the admin for review and team assignment.</p>
+          <button
+            type="button"
+            className="primary"
+            disabled={busy}
+            onClick={onEdit}
+          >
+            Request development
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Planning({ project }) {
+  const result = project.result;
+  const team = project.team ?? [];
+  const technologies = TECHNOLOGIES[result.cost_category] ?? [];
+
+  return (
+    <div className="rp-stack">
+      <section className="rp-card">
+        <Staffing result={result} />
+
+        <h3>Skill coverage</h3>
+        <div className="rp-list">
+          {result.required_roles.map((role) => (
+            <div key={role}>
+              <strong>{role}</strong>
+              <span>
+                {result.missing_roles.includes(role)
+                  ? "Coverage needed"
+                  : "Covered"}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <h3>Resource assignments</h3>
+        {team.length > 0 ? (
+          team.map((member, index) => (
+            <p key={index}>
+              {member.name} · {member.role} · {member.weekly_hours} h/week
+              available
+            </p>
+          ))
+        ) : (
+          <p>
+            Unassigned. Ask the admin to confirm staffing before committing to
+            the schedule.
+          </p>
+        )}
+      </section>
+
+      <div className="rp-grid">
+        <section className="rp-card">
+          <h2>Technology recommendations</h2>
+          <p>Suggested starting points for {project.type}</p>
+          <ul>
+            {technologies.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+
+          <h3>Suggested system architecture</h3>
+          <div className="rp-flow">
+            {result.architecture.map((layer) => (
+              <span key={layer}>{layer}</span>
+            ))}
+          </div>
+        </section>
+
+        <section className="rp-card">
+          <h2>Delivery phases</h2>
+          <ol className="rp-steps">
+            {DELIVERY_PHASES.map((phase) => (
+              <li key={phase}>{phase}</li>
+            ))}
+          </ol>
+
+          <h3>Planning review</h3>
+          {result.review_risks.map((risk) => (
+            <p key={risk}>{risk}</p>
+          ))}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function RequestList({ requests, onChat }) {
+  return (
+    <section className="rp-card">
+      <h2>My requests</h2>
+      {requests.map((item) => (
+        <footer key={item.id}>
+          <span>
+            {item.name} · {item.status}
+          </span>
+          {item.status !== "withdrawn" && (
+            <button type="button" onClick={() => onChat(item.id)}>
+              Messages
+            </button>
+          )}
+        </footer>
+      ))}
+    </section>
+  );
+}
+
+function RequestModal({ project, request, busy, notice, save, close }) {
+  const url = `/projects/${project.id}/request`;
+  const defaultNote =
+    project.inputs.note ||
+    (query("assign") === "1"
+      ? "Please assign a team and confirm weekly capacity."
+      : "");
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(event.currentTarget));
+
+    save(
+      url,
+      request ? "PATCH" : "POST",
+      data,
+      request ? "Request updated" : "Request sent",
+      close
+    );
+  }
+
+  function handleWithdraw() {
+    if (!window.confirm("Withdraw this pending request?")) return;
+    save(url, "PATCH", { withdraw: true }, "Request withdrawn", close);
+  }
+
+  return (
+    <Modal title={request ? "Edit request" : "Request development"} close={close}>
+      <form onSubmit={handleSubmit}>
+        <strong>{project.name}</strong>
+
+        <label>
+          Priority
+          <select
+            name="priority"
+            defaultValue={project.inputs.priority || "Standard"}
+          >
+            {PRIORITIES.map((priority) => (
+              <option key={priority}>{priority}</option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Note for admin
+          <textarea
+            name="note"
+            rows={4}
+            maxLength={1000}
+            defaultValue={defaultNote}
+          />
+        </label>
+
+        {notice}
+
+        <footer>
+          <button type="button" onClick={close}>
+            Close
+          </button>
+          {request && (
+            <button type="button" disabled={busy} onClick={handleWithdraw}>
+              Withdraw
+            </button>
+          )}
+          <button type="submit" className="primary" disabled={busy}>
+            {request ? "Save changes" : "Submit request"}
+          </button>
+        </footer>
+      </form>
+    </Modal>
+  );
+}
+
+/* =========================================
+   PAGE
+========================================= */
+
+export default function Recommendations() {
+  const { projects, requests } = useWorkspace();
+  const { busy, notice, save } = useSave();
+
+  const choices = projects.filter((p) => p.result);
+
+  const [selectedId, setSelectedId] = useState(
+    () => Number(query("project")) || null
+  );
+  const projectId = selectedId ?? choices[0]?.id;
+  const project = choices.find((p) => p.id === projectId) ?? choices[0];
+  const request = requests.find((r) => r.id === project?.request_id);
+
+  const [editing, setEditing] = useState(
+    () => query("assign") === "1" && !project?.request_id
+  );
+  const [chatId, setChatId] = useState(
+    () =>
+      Number(query("request")) ||
+      (query("assign") === "1" ? project?.request_id : null)
+  );
+  const activeChat = requests.find((r) => r.id === chatId);
+
+  function toggleMitigation(index, applied) {
+    save(
+      `/projects/${project.id}/plan`,
+      "PATCH",
+      { index, applied },
+      "Plan updated"
+    );
+  }
+
+  function renderProject() {
+    const result = project.result;
+    const metrics = [
+      ["Recommended team", result.recommended_team, Users],
+      [
+        "Estimated / available days",
+        `${result.estimated_days ?? "Blocked"} / ${result.available_days ?? "—"}`,
+        Clock,
+      ],
+      [
+        result.tentative ? "Tentative quote" : "Estimated cost",
+        money(result.cost.total_cost_pkr),
+        Wallet,
+      ],
+    ];
+
+    return (
+      <>
+        <section className="rp-hero">
+          <div className="rp-hero-head">
+            <div>
+              <h2>{project.name}</h2>
+              <p>{project.type}</p>
+            </div>
+            <select
+              aria-label="Project"
+              value={project.id}
+              onChange={(e) => setSelectedId(Number(e.target.value))}
+            >
+              {choices.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} · #{item.id}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="rp-metrics">
+            {metrics.map(([label, value, Icon]) => (
+              <div key={label}>
+                <Icon size={20} />
+                <span>{label}</span>
+                <strong>{value}</strong>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="rp-layout">
+          <div className="rp-stack">
+            <MitigationPlan
+              project={project}
+              busy={busy}
+              onToggle={toggleMitigation}
+            />
+            <Planning project={project} />
+          </div>
+
+          <aside className="rp-stack rp-side">
+            <DevelopmentRequest
+              project={project}
+              request={request}
+              busy={busy}
+              onEdit={() => setEditing(true)}
+              onChat={setChatId}
+            />
+            {requests.length > 0 && (
+              <RequestList requests={requests} onChat={setChatId} />
+            )}
+          </aside>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <Page
+      title="Recommendations"
+      label="Project planning"
+      description="Review delivery needs and work with your administrator."
+    >
+      <div className="rec-page">
+        {notice}
+
+        {project ? renderProject() : <Empty />}
+
+        {!project && requests.length > 0 && (
+          <RequestList requests={requests} onChat={setChatId} />
+        )}
+
+        {editing && project && (
+          <RequestModal
+            project={project}
+            request={request}
+            busy={busy}
+            notice={notice}
+            save={save}
+            close={() => setEditing(false)}
+          />
+        )}
+
+        {activeChat && (
+          <Chat
+            key={chatId}
+            request={activeChat}
+            close={() => setChatId(null)}
+          />
+        )}
+      </div>
+    </Page>
+  );
 }

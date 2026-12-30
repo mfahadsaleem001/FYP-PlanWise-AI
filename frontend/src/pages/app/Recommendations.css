@@ -1,1589 +1,207 @@
-/* ============================================================
-   PLANWISE AI - RECOMMENDATIONS PAGE
-   ============================================================ */
-
-.recommendations-page {
-  --pw-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --burgundy-accent: #7a1c34;
-
-  width: 100%;
-  max-width: 1400px;
-
-  margin: 0 auto;
-  padding: 0;
-
-  color: var(--color-text);
-  background: transparent;
-
-  transition:
-    background-color var(--transition),
-    color var(--transition);
-}
-
-.recommendations-page.theme-dark,
-:root[data-theme="dark"] .recommendations-page {
-  --burgundy-accent: #b83b5e;
-}
-
-
-/* ============================================================
-   ANIMATIONS (NO ICON ROTATION)
-   ============================================================ */
-
-@keyframes pwReveal {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes modalFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.rec-anim-enter,
-.rec-anim-card {
-  animation: pwReveal 0.52s var(--pw-ease) both;
-}
-
-.rec-anim-enter {
-  animation-delay: var(--section-delay, 0ms);
-}
-
-.rec-anim-card {
-  animation-delay: var(--card-delay, 0ms);
-}
-
-.recommendations-page svg,
-.recommendations-page .project-context-icon,
-.recommendations-page .recommendation-summary-icon,
-.recommendations-page .team-requirement-icon,
-.recommendations-page .technology-icon,
-.recommendations-page .planning-icon,
-.recommendations-page .architecture-node-icon {
-  transform: none;
-}
-
-.recommendations-page *:hover svg,
-.recommendations-page *:focus-visible svg,
-.recommendations-page *:active svg {
-  transform: none;
-}
-
-
-/* ============================================================
-   PAGE HEADER & PROJECT SELECTOR
-   ============================================================ */
-
-.recommendations-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.5rem;
-  margin-bottom: 1.5rem;
-}
-
-.page-eyebrow {
-  display: block;
-  margin-bottom: 0.45rem;
-  color: var(--color-accent);
-  font-size: 0.65rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-}
-
-.recommendations-header h1 {
-  margin: 0;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 2.15rem;
-  line-height: 1.15;
-}
-
-.recommendations-header p {
-  max-width: 660px;
-  margin: 0.5rem 0 0;
-  color: var(--color-text-muted);
-  font-size: 0.78rem;
-  line-height: 1.65;
-}
-
-.rec-project-selector {
+.rec-page {
+  --accent: #7a1c34;
+  --soft: #f8eef0;
+  --surface: #ffffff;
+  --border: #eadfdc;
+  --text: #2b2024;
+  --muted: #6f6469;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  min-width: 245px;
-  flex-shrink: 0;
-}
-
-.rec-project-selector label {
-  color: var(--color-text-muted);
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.rec-project-selector select {
-  height: 38px;
-  padding: 0 0.75rem;
-  color: var(--color-text);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 0.68rem;
-  cursor: pointer;
-  outline: none;
-  transition: border-color var(--transition);
-}
-
-.rec-project-selector select:hover,
-.rec-project-selector select:focus {
-  border-color: var(--burgundy-accent);
-}
-
-
-/* ============================================================
-   CARD SURFACE & BURGUNDY TOP ACCENT
-   ============================================================ */
-
-.recommendations-project-context,
-.recommendation-summary-card,
-.team-requirement-card,
-.resource-table-wrapper,
-.resource-admin-note,
-.technology-card,
-.architecture-card,
-.rec-phase-card,
-.planning-card,
-.admin-contact-card,
-.development-request-section {
-  position: relative;
-  overflow: hidden;
-
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-
-  transition:
-    transform 0.25s var(--pw-ease),
-    border-color var(--transition),
-    box-shadow 0.25s var(--pw-ease),
-    background-color var(--transition);
-}
-
-.recommendations-project-context::before,
-.recommendation-summary-card::before,
-.team-requirement-card::before,
-.resource-admin-note::before,
-.technology-card::before,
-.architecture-card::before,
-.rec-phase-card::before,
-.planning-card::before,
-.admin-contact-card::before,
-.development-request-section::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3.5px;
-  background: var(--burgundy-accent);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.3s var(--pw-ease);
-}
-
-.recommendations-project-context:hover,
-.recommendation-summary-card:hover,
-.team-requirement-card:hover,
-.resource-admin-note:hover,
-.technology-card:hover,
-.architecture-card:hover,
-.rec-phase-card:hover,
-.planning-card:hover,
-.admin-contact-card:hover,
-.development-request-section:hover {
-  transform: translateY(-3px);
-  border-color: var(--burgundy-accent);
-  box-shadow: var(--shadow-md);
-}
-
-.recommendations-project-context:hover::before,
-.recommendation-summary-card:hover::before,
-.team-requirement-card:hover::before,
-.resource-admin-note:hover::before,
-.technology-card:hover::before,
-.architecture-card:hover::before,
-.rec-phase-card:hover::before,
-.planning-card:hover::before,
-.admin-contact-card:hover::before,
-.development-request-section:hover::before {
-  transform: scaleX(1);
-}
-
-
-/* ============================================================
-   PROJECT CONTEXT & SUMMARY
-   ============================================================ */
-
-.recommendations-project-context {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 1.15rem 1.3rem;
-  margin-bottom: 1.5rem;
-}
-
-.project-context-main {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-}
-
-.project-context-icon {
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.08);
-  border-radius: var(--radius-md);
-}
-
-.project-context-main span {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: 0.6rem;
-  font-weight: 700;
-}
-
-.project-context-main h2 {
-  margin: 0.15rem 0 0.2rem;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 1.25rem;
-}
-
-.project-context-main p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.68rem;
-}
-
-.project-context-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.38rem 0.75rem;
-  border-radius: 999px;
-  background: rgba(63, 115, 85, 0.12);
-  color: var(--color-success);
-  font-size: 0.64rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.recommendation-summary {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
-  margin-bottom: 1.85rem;
-}
-
-.recommendation-summary-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-  padding: 1.05rem 1.15rem;
-}
-
-.recommendation-summary-icon {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.08);
-  border-radius: var(--radius-md);
-}
-
-.recommendation-summary-card span {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: 0.64rem;
-  font-weight: 600;
-}
-
-.recommendation-summary-card strong {
-  display: block;
-  margin: 0.2rem 0;
-  color: var(--color-dark);
-  font-size: 1.25rem;
-  line-height: 1.1;
-}
-
-.recommendation-summary-card small {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: 0.58rem;
-}
-
-
-/* ============================================================
-   SECTIONS, TEAM & RESOURCE TABLE
-   ============================================================ */
-
-.recommendation-section {
-  margin-bottom: 1.85rem;
-}
-
-.section-heading {
-  margin-bottom: 0.95rem;
-}
-
-.rec-heading-split {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.section-eyebrow {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: var(--color-accent);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-}
-
-.section-heading h2 {
-  margin: 0;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 1.22rem;
-}
-
-.section-heading p {
-  max-width: 720px;
-  margin: 0.35rem 0 0;
-  color: var(--color-text-muted);
-  font-size: 0.68rem;
+  gap: 16px;
+  color: var(--text);
+  font-size: 14px;
   line-height: 1.55;
 }
+.rec-page * { box-sizing: border-box; }
+.rec-page :is(h2, h3, p, ul, ol) { margin: 0; }
 
-.rec-progress-pill {
-  padding: 0.32rem 0.7rem;
-  border-radius: 999px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--burgundy-accent);
-  font-size: 0.62rem;
-  font-weight: 700;
-  white-space: nowrap;
+/* Hero banner */
+.rec-page .rp-hero {
+  padding: 24px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid #c99a5b;
+  border-radius: 16px;
 }
-
-.team-requirement-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-}
-
-.team-requirement-card {
-  padding: 1.15rem 1.2rem;
-}
-
-.team-requirement-top {
+.rec-page .rp-hero-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.85rem;
-}
-
-.team-requirement-icon {
-  width: 38px;
-  height: 38px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.08);
-  border-radius: var(--radius-md);
-}
-
-.team-required-badge {
-  padding: 0.25rem 0.55rem;
-  border-radius: 999px;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  color: var(--color-dark);
-  font-size: 0.58rem;
-  font-weight: 700;
-}
-
-.team-requirement-card h3 {
-  margin: 0 0 0.4rem;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 1.02rem;
-}
-
-.team-requirement-card p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.66rem;
-  line-height: 1.55;
-}
-
-.resource-table-wrapper {
-  overflow-x: auto;
-}
-
-.resource-table {
-  width: 100%;
-  min-width: 760px;
-  border-collapse: collapse;
-}
-
-.resource-table th {
-  padding: 0.75rem 1rem;
-  color: var(--color-text-muted);
-  background: var(--color-surface-muted);
-  border-bottom: 1px solid var(--color-border);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-align: left;
-}
-
-.resource-table td {
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid var(--color-border);
-  font-size: 0.68rem;
-}
-
-.resource-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.resource-role {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.resource-role-icon {
-  width: 30px;
-  height: 30px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.08);
-  border-radius: 7px;
-}
-
-.resource-role strong {
-  color: var(--color-dark);
-  font-size: 0.7rem;
-}
-
-.resource-quantity {
-  font-weight: 700;
-  color: var(--color-dark);
-}
-
-.resource-purpose {
-  display: block;
-  max-width: 440px;
-  color: var(--color-text-muted);
-  font-size: 0.64rem;
-  line-height: 1.5;
-}
-
-.assignment-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.28rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.58rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.assignment-status.pending {
-  color: var(--color-warning);
-  background: rgba(168, 117, 42, 0.12);
-}
-
-.resource-admin-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.9rem;
-  padding: 1.2rem 1.3rem;
-  margin-bottom: 1.85rem;
-}
-
-.resource-admin-note-icon {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.09);
-  border-radius: var(--radius-md);
-}
-
-.resource-admin-note h3 {
-  margin: 0 0 0.35rem;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 1.05rem;
-}
-
-.resource-admin-note p {
-  margin: 0 0 0.75rem;
-  color: var(--color-text-muted);
-  font-size: 0.68rem;
-  line-height: 1.58;
-}
-
-.assignment-flow {
-  display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 0.45rem;
-  font-size: 0.62rem;
-  font-weight: 700;
-  color: var(--burgundy-accent);
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
 }
-
-.assignment-flow span:not(.flow-arrow) {
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-}
-
-
-/* ============================================================
-   TECHNOLOGY, ARCHITECTURE, PHASES & PLANNING
-   ============================================================ */
-
-.technology-grid {
+.rec-page .rp-hero h2 { color: var(--text); font-size: 24px; }
+.rec-page .rp-hero p { color: var(--muted); }
+.rec-page .rp-hero select { width: min(100%, 320px); }
+.rec-page .rp-metrics {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
 }
-
-.technology-card {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
-  padding: 1.1rem 1.15rem;
-}
-
-.technology-icon {
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.08);
-  border-radius: var(--radius-md);
-}
-
-.technology-category {
-  display: block;
-  color: var(--color-accent);
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-.technology-content h3 {
-  margin: 0.2rem 0 0.35rem;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 1rem;
-}
-
-.technology-content p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.65rem;
-  line-height: 1.55;
-}
-
-.architecture-card {
-  padding: 1.25rem 1.3rem;
-}
-
-.architecture-flow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-}
-
-.architecture-node {
-  flex: 1 1 160px;
-  padding: 0.9rem;
-  text-align: center;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.architecture-node-icon {
-  width: 34px;
-  height: 34px;
-  margin: 0 auto 0.45rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.architecture-node strong {
-  display: block;
-  color: var(--color-dark);
-  font-size: 0.72rem;
-}
-
-.architecture-node span {
-  display: block;
-  margin-top: 0.15rem;
-  color: var(--color-text-muted);
-  font-size: 0.6rem;
-}
-
-.architecture-arrow {
-  color: var(--burgundy-accent);
-  font-size: 1rem;
-  font-weight: 700;
-}
-
-.rec-phases-grid {
+.rec-page .rp-metrics > div {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1rem;
-}
-
-.rec-phase-card {
-  padding: 1.1rem 1.15rem;
-}
-
-.rec-phase-top {
-  display: flex;
+  grid-template-columns: auto 1fr;
+  column-gap: 12px;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.45rem;
+  padding: 14px 16px;
+  background: #faf7f2;
+  border: 1px solid var(--border);
+  border-radius: 12px;
 }
+.rec-page .rp-metrics svg { grid-row: span 2; color: var(--accent); }
+.rec-page .rp-metrics span { color: var(--muted); font-size: 12px; }
+.rec-page .rp-metrics strong { font-size: 20px; overflow-wrap: anywhere; }
 
-.rec-phase-top span {
-  color: var(--color-accent);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-.rec-phase-top strong {
-  color: var(--burgundy-accent);
-  font-size: 0.62rem;
-}
-
-.rec-phase-card h3 {
-  margin: 0 0 0.35rem;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 0.98rem;
-}
-
-.rec-phase-card p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.65rem;
-  line-height: 1.5;
-}
-
-.planning-grid {
+/* Layout */
+.rec-page .rp-layout {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  align-items: start;
+  gap: 16px;
+}
+.rec-page .rp-stack { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.rec-page .rp-side { position: sticky; top: 16px; }
+.rec-page .rp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
 }
 
-.planning-card {
-  padding: 1.15rem 1.25rem;
-}
-
-.planning-card.is-adopted {
-  border-color: rgba(63, 115, 85, 0.45);
-}
-
-.planning-card-top {
+/* Cards */
+.rec-page .rp-card {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+.rec-page .rp-card h2 { font-size: 18px; }
+.rec-page .rp-card h3 { padding-top: 8px; font-size: 15px; }
+.rec-page .rp-card p { color: var(--muted); }
+.rec-page .rp-card ul { padding-left: 18px; }
+.rec-page li::marker { color: var(--accent); }
+
+/* Checklist and progress */
+.rec-page .lw-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.rec-page .lw-check:has(input:checked) { background: var(--soft); }
+.rec-page .lw-check input { flex: none; margin: 3px 0 0; accent-color: var(--accent); }
+.rec-page progress { width: 100%; height: 8px; accent-color: var(--accent); }
+
+/* Skills, architecture, phases */
+.rec-page .rp-list > div {
+  display: flex;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
 }
-
-.planning-icon {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.08);
-  border-radius: var(--radius-md);
-}
-
-.rec-adopt-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.34rem 0.65rem;
+.rec-page :is(.rp-list span, .rp-badge) {
+  padding: 2px 10px;
+  color: var(--accent);
+  background: var(--soft);
   border-radius: 999px;
-  background: var(--color-surface-muted);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  font-family: var(--font-body);
-  font-size: 0.6rem;
+  font-size: 12px;
   font-weight: 700;
-  cursor: pointer;
-  transition: border-color var(--transition), color var(--transition), background-color var(--transition);
+  text-transform: capitalize;
 }
-
-.rec-adopt-btn:hover {
-  border-color: var(--burgundy-accent);
-  color: var(--burgundy-accent);
+.rec-page .rp-flow { display: flex; flex-direction: column; gap: 6px; }
+.rec-page .rp-flow span {
+  padding: 9px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--soft);
+  border-radius: 6px;
 }
-
-.rec-adopt-btn.is-applied {
-  background: rgba(63, 115, 85, 0.14);
-  border-color: rgba(63, 115, 85, 0.35);
-  color: var(--color-success);
-}
-
-.planning-card h3 {
-  margin: 0 0 0.35rem;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 1rem;
-}
-
-.planning-card p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.66rem;
-  line-height: 1.55;
-}
-
-
-/* ============================================================
-   INFO NOTE, ADMIN CONTACT & DEV REQUEST
-   ============================================================ */
-
-.recommendations-info {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
-  padding: 1rem 1.15rem;
-  margin-bottom: 1.85rem;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.recommendations-info-icon {
-  color: var(--burgundy-accent);
-  flex-shrink: 0;
-  margin-top: 0.1rem;
-}
-
-.recommendations-info strong {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--color-dark);
-  font-size: 0.7rem;
-}
-
-.recommendations-info p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 0.64rem;
-  line-height: 1.6;
-}
-
-.admin-contact-card {
+.rec-page .rp-steps { list-style: none; padding: 0; counter-reset: step; }
+.rec-page .rp-steps li {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  padding: 1.25rem 1.35rem;
+  gap: 10px;
+  padding: 6px 0;
+  counter-increment: step;
 }
-
-.admin-contact-main {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.85rem;
-}
-
-.admin-contact-icon {
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.08);
-  border-radius: var(--radius-md);
-}
-
-.admin-contact-main h3 {
-  margin: 0 0 0.3rem;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 1.05rem;
-}
-
-.admin-contact-main p {
-  margin: 0;
-  max-width: 620px;
-  color: var(--color-text-muted);
-  font-size: 0.66rem;
-  line-height: 1.55;
-}
-
-.admin-contact-button,
-.development-request-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.68rem 1.05rem;
-  color: #ffffff;
-  background: var(--burgundy-accent);
-  border: 1px solid var(--burgundy-accent);
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 0.7rem;
-  font-weight: 700;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    background-color var(--transition),
-    border-color var(--transition),
-    transform 0.2s var(--pw-ease);
-}
-
-.admin-contact-button:hover,
-.admin-contact-button:focus-visible,
-.development-request-button:hover,
-.development-request-button:focus-visible {
-  background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-  transform: translateY(-1px);
-}
-
-.development-request-section {
-  padding: 1.35rem 1.4rem;
-}
-
-.development-request-content {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.9rem;
-}
-
-.development-request-icon {
-  width: 42px;
-  height: 42px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.08);
-  border-radius: var(--radius-md);
-}
-
-.development-request-text h2 {
-  margin: 0 0 0.35rem;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 1.2rem;
-}
-
-.development-request-text > p {
-  margin: 0 0 1rem;
-  max-width: 680px;
-  color: var(--color-text-muted);
-  font-size: 0.68rem;
-  line-height: 1.6;
-}
-
-.development-request-status {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.8rem;
-  padding: 0.9rem 1rem;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.development-request-status > svg {
-  color: var(--color-success);
-  flex-shrink: 0;
-}
-
-.development-request-status strong {
-  display: block;
-  color: var(--color-dark);
-  font-size: 0.72rem;
-}
-
-.development-request-status span {
-  display: block;
-  margin-top: 0.15rem;
-  color: var(--color-text-muted);
-  font-size: 0.62rem;
-}
-
-.request-status-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-left: auto;
-}
-
-.request-status-badge {
-  padding: 0.28rem 0.65rem;
-  border-radius: 999px;
-  background: rgba(168, 117, 42, 0.14);
-  color: var(--color-warning) !important;
-  font-size: 0.6rem !important;
-  font-weight: 700;
-}
-
-.request-withdraw-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.34rem 0.65rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 0.6rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.request-withdraw-btn:hover {
-  border-color: var(--burgundy-accent);
-  color: var(--burgundy-accent);
-}
-
-
-/* ============================================================
-   MODALS (REQUEST BUTTONS & READABLE ADMIN CHAT)
-   ============================================================ */
-
-.request-modal-overlay,
-.admin-chat-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  background: rgba(20, 12, 16, 0.56);
-}
-
-.request-modal,
-.admin-chat-modal {
-  position: relative;
-  width: 100%;
-  max-width: 540px;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 1.35rem 1.4rem;
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  animation: modalFadeIn 0.2s var(--pw-ease) both;
-}
-
-.request-modal-close,
-.admin-chat-close {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.request-modal-close:hover,
-.admin-chat-close:hover {
-  color: #ffffff;
-  background: var(--burgundy-accent);
-  border-color: var(--burgundy-accent);
-}
-
-.request-modal-icon {
-  width: 38px;
-  height: 38px;
-  margin-bottom: 0.65rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.08);
-  border-radius: var(--radius-md);
-}
-
-.request-modal h2 {
-  margin: 0 0 0.35rem;
-  color: var(--color-dark);
-  font-family: var(--font-heading);
-  font-size: 1.2rem;
-}
-
-.request-modal-description {
-  margin: 0 0 0.9rem;
-  color: var(--color-text-muted);
-  font-size: 0.68rem;
-}
-
-.request-project-summary {
-  padding: 0.75rem 0.85rem;
-  margin-bottom: 0.85rem;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.request-summary-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.3rem 0;
-  font-size: 0.66rem;
-}
-
-.request-summary-row span {
-  color: var(--color-text-muted);
-}
-
-.request-summary-row strong {
-  color: var(--color-dark);
-}
-
-.request-field-group {
-  margin-bottom: 0.75rem;
-}
-
-.request-field-group label {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--color-text-muted);
-  font-size: 0.62rem;
-  font-weight: 700;
-}
-
-.request-field-group select,
-.request-field-group textarea {
-  width: 100%;
-  padding: 0.55rem 0.7rem;
-  color: var(--color-text);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 0.68rem;
-  outline: none;
-}
-
-.request-field-group select:focus,
-.request-field-group textarea:focus {
-  border-color: var(--burgundy-accent);
-}
-
-.request-modal-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.55rem;
-  padding: 0.7rem 0.8rem;
-  margin-bottom: 1rem;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-muted);
-  font-size: 0.62rem;
-  line-height: 1.5;
-}
-
-.request-modal-note svg {
-  color: var(--burgundy-accent);
-  flex-shrink: 0;
-  margin-top: 0.1rem;
-}
-
-.request-modal-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-}
-
-/* Submit / secondary action button -> White background with burgundy border & text */
-.request-confirm-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.55rem 0.95rem;
-  color: var(--burgundy-accent);
-  background: #ffffff;
-  border: 1.5px solid var(--burgundy-accent);
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 0.66rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.2s var(--pw-ease), color 0.2s var(--pw-ease);
-}
-
-.request-confirm-button:hover {
-  background: rgba(122, 28, 52, 0.08);
-}
-
-/* Close button -> Burgundy background with white text */
-.request-cancel-button {
-  margin-left: auto;
-  padding: 0.55rem 0.95rem;
-  color: #ffffff;
-  background: var(--burgundy-accent);
-  border: 1.5px solid var(--burgundy-accent);
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 0.66rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.2s var(--pw-ease), border-color 0.2s var(--pw-ease);
-}
-
-.request-cancel-button:hover {
-  background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
-}
-
-.admin-chat-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-right: 2.25rem;
-  padding-bottom: 0.7rem;
-  border-bottom: 1px solid var(--color-border);
-}
-
-.admin-chat-header-info {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.admin-chat-avatar {
-  width: 34px;
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--burgundy-accent);
-  background: rgba(122, 28, 52, 0.1);
+.rec-page .rp-steps li::before {
+  content: counter(step);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: #fff;
+  background: var(--accent);
   border-radius: 50%;
+  font-size: 12px;
 }
 
-.admin-chat-header-info strong {
-  display: block;
-  color: var(--color-dark);
-  font-size: 0.76rem;
+/* Controls */
+.rec-page :is(select, textarea) {
+  width: 100%;
+  padding: 9px 12px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font: inherit;
 }
-
-.admin-chat-header-info span {
-  display: block;
-  color: var(--color-text-muted);
-  font-size: 0.6rem;
-}
-
-.admin-chat-project-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.65rem;
-  margin: 0.6rem 0 0.5rem;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-muted);
-  font-size: 0.6rem;
-}
-
-.admin-chat-prompts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-bottom: 0.55rem;
-}
-
-.admin-quick-prompt-btn {
-  padding: 0.26rem 0.55rem;
-  border-radius: 999px;
-  background: var(--color-surface-muted);
-  color: var(--burgundy-accent);
-  border: 1px solid var(--color-border);
-  font-family: var(--font-body);
-  font-size: 0.58rem;
+.rec-page button {
+  padding: 8px 14px;
+  color: var(--accent);
+  background: #fff;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font: inherit;
   font-weight: 700;
   cursor: pointer;
 }
-
-.admin-quick-prompt-btn:hover {
-  border-color: var(--burgundy-accent);
+.rec-page button.primary { color: #fff; background: var(--accent); }
+.rec-page button:disabled { opacity: 0.55; cursor: not-allowed; }
+.rec-page .lw-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.rec-page .rp-card > footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 
-.admin-chat-messages {
+/* Modals and chat */
+.rec-page form, .rec-page form label { display: flex; flex-direction: column; gap: 8px; }
+.rec-page form footer { display: flex; justify-content: flex-end; gap: 8px; }
+.rec-page .lw-chat {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  max-height: 225px;
+  gap: 8px;
+  max-height: 320px;
+  margin-bottom: 12px;
   overflow-y: auto;
-  padding: 0.65rem;
-  margin-bottom: 0.65rem;
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
 }
-
-.chat-message {
-  display: flex;
-}
-
-.chat-message-user {
-  justify-content: flex-end;
-}
-
-.chat-message-admin {
-  justify-content: flex-start;
-}
-
-.chat-message-bubble {
+.rec-page .lw-chat > div {
+  align-self: flex-start;
   max-width: 82%;
-  padding: 0.55rem 0.75rem;
-  border-radius: var(--radius-md);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  padding: 8px 12px;
+  background: var(--soft);
+  border-radius: 10px;
 }
+.rec-page .lw-chat > div.mine { align-self: flex-end; color: #fff; background: var(--accent); }
 
-.chat-message-admin .chat-message-bubble {
-  background: #ffffff;
-  border: 1px solid rgba(122, 28, 52, 0.24);
-  color: #1f1619;
+@media (max-width: 1000px) {
+  .rec-page .rp-layout { grid-template-columns: minmax(0, 1fr); }
+  .rec-page .rp-side { position: static; }
 }
-
-.chat-message-admin .chat-message-bubble p {
-  color: #1f1619;
-}
-
-.chat-message-admin .chat-message-bubble span {
-  color: #5c4d52;
-}
-
-.chat-message-user .chat-message-bubble {
-  background: var(--burgundy-accent);
-  border: 1px solid var(--burgundy-accent);
-  color: #ffffff;
-}
-
-.chat-message-user .chat-message-bubble p,
-.chat-message-user .chat-message-bubble span {
-  color: #ffffff;
-}
-
-.chat-message-bubble p {
-  margin: 0;
-  font-size: 0.68rem;
-  line-height: 1.45;
-  font-weight: 500;
-}
-
-.chat-message-bubble span {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.55rem;
-  opacity: 0.85;
-}
-
-/* Compact, clean chat input area */
-.admin-chat-input-area {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.admin-chat-input-area textarea {
-  flex: 1;
-  height: 34px;
-  min-height: 34px;
-  max-height: 54px;
-  padding: 0.42rem 0.65rem;
-  color: var(--color-text);
-  background: var(--color-surface-muted);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-family: var(--font-body);
-  font-size: 0.66rem;
-  line-height: 1.35;
-  resize: none;
-  outline: none;
-}
-
-.admin-chat-input-area textarea:focus {
-  border-color: var(--burgundy-accent);
-}
-
-.admin-chat-send {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-  background: var(--burgundy-accent);
-  border: 1px solid var(--burgundy-accent);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-}
-
-.admin-chat-send:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.admin-chat-footer {
-  margin-top: 0.4rem;
-  color: var(--color-text-muted);
-  font-size: 0.55rem;
-}
-
-
-/* ============================================================
-   RESPONSIVE & REDUCED MOTION
-   ============================================================ */
-
-@media (max-width: 1120px) {
-  .team-requirement-grid,
-  .technology-grid,
-  .rec-phases-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 900px) {
-  .recommendation-summary,
-  .planning-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .recommendations-header,
-  .recommendations-project-context,
-  .admin-contact-card,
-  .rec-heading-split {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .rec-project-selector {
-    width: 100%;
-  }
-
-  .admin-contact-button,
-  .development-request-button {
-    width: 100%;
-    justify-content: center;
-  }
-}
-
-@media (max-width: 600px) {
-  .team-requirement-grid,
-  .technology-grid,
-  .rec-phases-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .recommendations-header h1 {
-    font-size: 1.65rem;
-  }
-
-  .recommendations-header p {
-    font-size: 0.75rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rec-anim-enter,
-  .rec-anim-card,
-  .request-modal,
-  .admin-chat-modal {
-    animation: none;
-  }
-
-  .recommendations-project-context,
-  .recommendation-summary-card,
-  .team-requirement-card,
-  .resource-admin-note,
-  .technology-card,
-  .architecture-card,
-  .rec-phase-card,
-  .planning-card,
-  .admin-contact-card,
-  .development-request-section {
-    transition: none;
-  }
-}
-
-
-/* ============================================================
-   PLANWISE AI - RECOMMENDATIONS DARK THEME
-   ============================================================ */
-
-:root[data-theme="dark"] .recommendations-page,
-.recommendations-page.theme-dark {
-  color: var(--color-text);
-}
-
-:root[data-theme="dark"] .recommendations-header h1,
-:root[data-theme="dark"] .project-context-main h2,
-:root[data-theme="dark"] .recommendation-summary-card strong,
-:root[data-theme="dark"] .section-heading h2,
-:root[data-theme="dark"] .team-requirement-card h3,
-:root[data-theme="dark"] .resource-role strong,
-:root[data-theme="dark"] .resource-quantity,
-:root[data-theme="dark"] .resource-admin-note h3,
-:root[data-theme="dark"] .technology-content h3,
-:root[data-theme="dark"] .architecture-node strong,
-:root[data-theme="dark"] .rec-phase-card h3,
-:root[data-theme="dark"] .planning-card h3,
-:root[data-theme="dark"] .admin-contact-main h3,
-:root[data-theme="dark"] .development-request-text h2,
-:root[data-theme="dark"] .request-modal h2,
-:root[data-theme="dark"] .request-summary-row strong,
-:root[data-theme="dark"] .admin-chat-header-info strong,
-:root[data-theme="dark"] .recommendations-info strong {
-  color: var(--color-dark);
-}
-
-:root[data-theme="dark"] .recommendations-project-context,
-:root[data-theme="dark"] .recommendation-summary-card,
-:root[data-theme="dark"] .team-requirement-card,
-:root[data-theme="dark"] .resource-table-wrapper,
-:root[data-theme="dark"] .resource-admin-note,
-:root[data-theme="dark"] .technology-card,
-:root[data-theme="dark"] .architecture-card,
-:root[data-theme="dark"] .rec-phase-card,
-:root[data-theme="dark"] .planning-card,
-:root[data-theme="dark"] .admin-contact-card,
-:root[data-theme="dark"] .development-request-section,
-:root[data-theme="dark"] .rec-project-selector select,
-:root[data-theme="dark"] .request-modal,
-:root[data-theme="dark"] .admin-chat-modal {
-  background: var(--color-surface);
-  border-color: var(--color-border);
-  color: var(--color-text);
-}
-
-:root[data-theme="dark"] .chat-message-admin .chat-message-bubble {
-  background: #24181d;
-  border-color: rgba(184, 59, 94, 0.35);
-  color: #f6eef1;
-}
-
-:root[data-theme="dark"] .chat-message-admin .chat-message-bubble p {
-  color: #f6eef1;
-}
-
-:root[data-theme="dark"] .chat-message-admin .chat-message-bubble span {
-  color: #c8b4bc;
-}
-
-:root[data-theme="dark"] .request-confirm-button {
-  background: #ffffff;
-  color: #7a1c34;
-  border-color: #ffffff;
-}
-
-:root[data-theme="dark"] .resource-table th,
-:root[data-theme="dark"] .architecture-node,
-:root[data-theme="dark"] .recommendations-info,
-:root[data-theme="dark"] .development-request-status,
-:root[data-theme="dark"] .request-project-summary,
-:root[data-theme="dark"] .request-modal-note,
-:root[data-theme="dark"] .admin-chat-project-bar,
-:root[data-theme="dark"] .admin-chat-messages,
-:root[data-theme="dark"] .rec-adopt-btn,
-:root[data-theme="dark"] .admin-quick-prompt-btn,
-:root[data-theme="dark"] .request-modal-close,
-:root[data-theme="dark"] .admin-chat-close,
-:root[data-theme="dark"] .request-withdraw-btn {
-  background: var(--color-surface-muted);
-  border-color: var(--color-border);
-}
-
-:root[data-theme="dark"] .rec-progress-pill,
-:root[data-theme="dark"] .admin-quick-prompt-btn {
-  color: var(--color-accent);
+@media (max-width: 700px) {
+  .rec-page :is(.rp-grid, .rp-metrics) { grid-template-columns: minmax(0, 1fr); }
 }
