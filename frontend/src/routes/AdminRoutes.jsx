@@ -1,3 +1,4 @@
+import Messages from "../components/common/Messages";
 import AdminLayout from "../layouts/AdminLayout";
 
 import AdminLogin from "../pages/admin/AdminLogin";
@@ -15,10 +16,15 @@ import { useEffect, useState } from "react";
 import { watchAdminSession, sessionDue } from "../services/adminSession";
 import "./AdminPolish.css";
 
+function AdminInbox() {
+  return <Messages admin />;
+}
+
 const pages = {
   "/admin/dashboard": AdminDashboard,
   "/admin/users": AdminUsers,
   "/admin/employees": AdminEmployees,
+  "/admin/messages": AdminInbox,
   "/admin/projects": AdminProjects,
   "/admin/project-requests": AdminProjectRequests,
   "/admin/models": AdminModels,

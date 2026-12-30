@@ -1,3 +1,4 @@
+import Messages from "./components/common/Messages";
 import React, { useEffect, useState } from "react";
 import "./App.css";
 
@@ -341,6 +342,11 @@ function AppContent() {
         <Risks />
       </AppLayout>
     );
+  }
+
+  if (path === "/app/messages" ||
+      (path === "/app/recommendations" && new URLSearchParams(search).has("request"))) {
+    return <AppLayout><Messages /></AppLayout>;
   }
 
   if (path === "/app/recommendations") {

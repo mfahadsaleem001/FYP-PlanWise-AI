@@ -1,770 +1,195 @@
+import { useEffect, useState } from "react";
 import {
-  CalendarDays,
-  ChevronDown,
-  Clock3,
-  Flag,
+  ArrowUpRight, CalendarDays, CalendarCheck, ChevronLeft, ChevronRight,
+  Flag, ListTodo, Milestone,
 } from "lucide-react";
-
-import { useState } from "react";
-
+import "./EmployeeDashboard.css";
+import "./PlannerHeader.css";
 import "./EmployeeCalendar.css";
 
-function EmployeeCalendar() {
-  const today = new Date();
-
-  const [viewDate, setViewDate] = useState(
-    new Date(2026, 8, 1)
-  );
-
-  const [selectedDate, setSelectedDate] = useState(
-    new Date(2026, 8, 18)
-  );
-
-  const currentMonth = viewDate.getMonth();
-  const currentYear = viewDate.getFullYear();
-
-  const monthName = viewDate.toLocaleString(
-    "en-US",
-    {
-      month: "long",
-    }
-  );
-
-  const daysInMonth = new Date(
-    currentYear,
-    currentMonth + 1,
-    0
-  ).getDate();
-
-  const firstDay = new Date(
-    currentYear,
-    currentMonth,
-    1
-  ).getDay();
-
-  const startOffset =
-    firstDay === 0 ? 6 : firstDay - 1;
-
-  /* =========================================================
-     CALENDAR EVENTS
-     ========================================================= */
-
-  const events = {
-    "2026-09-04": [
-      {
-        title: "API Integration",
-        type: "task",
-      },
-    ],
-
-    "2026-09-08": [
-      {
-        title: "Database Integration",
-        type: "task",
-      },
-    ],
-
-    "2026-09-11": [
-      {
-        title: "Sprint Review",
-        type: "milestone",
-      },
-    ],
-
-    "2026-09-15": [
-      {
-        title: "Testing Preparation",
-        type: "task",
-      },
-    ],
-
-    "2026-09-18": [
-      {
-        title: "Project Deadline",
-        type: "deadline",
-      },
-    ],
-
-    "2026-09-22": [
-      {
-        title: "API Milestone",
-        type: "milestone",
-      },
-    ],
-
-    "2026-09-25": [
-      {
-        title: "QA Review",
-        type: "task",
-      },
-    ],
-
-    "2026-09-30": [
-      {
-        title: "Testing Milestone",
-        type: "milestone",
-      },
-    ],
-  };
-
-  /* =========================================================
-     MONTH / YEAR OPTIONS
-     ========================================================= */
-
-  const monthOptions = [];
-
-  for (
-    let year = 2026;
-    year <= 2027;
-    year++
-  ) {
-    for (
-      let month = 0;
-      month < 12;
-      month++
-    ) {
-      const date = new Date(
-        year,
-        month,
-        1
-      );
-
-      monthOptions.push({
-        value: `${year}-${String(
-          month
-        ).padStart(2, "0")}`,
-        label: date.toLocaleString(
-          "en-US",
-          {
-            month: "long",
-            year: "numeric",
-          }
-        ),
-      });
-    }
-  }
-
-  /* =========================================================
-     HELPERS
-     ========================================================= */
-
-  const formatDateKey = (date) => {
-    const year = date.getFullYear();
-
-    const month = String(
-      date.getMonth() + 1
-    ).padStart(2, "0");
-
-    const day = String(
-      date.getDate()
-    ).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
-  };
-
-  const isSameDate = (
-    dateOne,
-    dateTwo
-  ) => {
-    return (
-      dateOne.getDate() ===
-        dateTwo.getDate() &&
-      dateOne.getMonth() ===
-        dateTwo.getMonth() &&
-      dateOne.getFullYear() ===
-        dateTwo.getFullYear()
-    );
-  };
-
-  const isToday = (day) => {
-    if (!day) {
-      return false;
-    }
-
-    const calendarDate = new Date(
-      currentYear,
-      currentMonth,
-      day
-    );
-
-    return isSameDate(
-      calendarDate,
-      today
-    );
-  };
-
-  const isSelected = (day) => {
-    if (!day) {
-      return false;
-    }
-
-    const calendarDate = new Date(
-      currentYear,
-      currentMonth,
-      day
-    );
-
-    return isSameDate(
-      calendarDate,
-      selectedDate
-    );
-  };
-
-  /* =========================================================
-     MONTH CHANGE
-     ========================================================= */
-
-  const handleMonthChange = (event) => {
-    const value = event.target.value;
-
-    const [yearValue, monthValue] =
-      value.split("-");
-
-    const year = Number(yearValue);
-    const month = Number(monthValue);
-
-    const newViewDate = new Date(
-      year,
-      month,
-      1
-    );
-
-    setViewDate(newViewDate);
-
-    /*
-      Preserve the selected day where possible.
-      Example:
-      Selected = 31 December
-      New month = February
-      February has only 28/29 days,
-      so select the last valid day.
-    */
-
-    const selectedDay =
-      selectedDate.getDate();
-
-    const maximumDay = new Date(
-      year,
-      month + 1,
-      0
-    ).getDate();
-
-    const validDay = Math.min(
-      selectedDay,
-      maximumDay
-    );
-
-    setSelectedDate(
-      new Date(
-        year,
-        month,
-        validDay
-      )
-    );
-  };
-
-  /* =========================================================
-     TODAY
-     ========================================================= */
-
-  const handleToday = () => {
-    const todayDate = new Date();
-
-    setSelectedDate(todayDate);
-
-    setViewDate(
-      new Date(
-        todayDate.getFullYear(),
-        todayDate.getMonth(),
-        1
-      )
-    );
-  };
-
-  /* =========================================================
-     DAY SELECTION
-     ========================================================= */
-
-  const handleDaySelect = (day) => {
-    if (!day) {
-      return;
-    }
-
-    const clickedDate = new Date(
-      currentYear,
-      currentMonth,
-      day
-    );
-
-    setSelectedDate(clickedDate);
-  };
-
-  /* =========================================================
-     CALENDAR DAYS
-     ========================================================= */
-
-  const calendarDays = [];
-
-  for (
-    let index = 0;
-    index < startOffset;
-    index++
-  ) {
-    calendarDays.push(null);
-  }
-
-  for (
-    let day = 1;
-    day <= daysInMonth;
-    day++
-  ) {
-    calendarDays.push(day);
-  }
-
-  /* =========================================================
-     SELECTED DAY INFORMATION
-     ========================================================= */
-
-  const selectedDateLabel =
-    selectedDate.toLocaleDateString(
-      "en-US",
-      {
-        weekday: "long",
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }
-    );
-
-  const selectedDateKey =
-    formatDateKey(selectedDate);
-
-  const selectedDayEvents =
-    events[selectedDateKey] || [];
-
-  /* =========================================================
-     TODAY LABEL
-     ========================================================= */
-
-  const todayLabel =
-    today.toLocaleDateString(
-      "en-US",
-      {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      }
-    );
-
-  /* =========================================================
-     CURRENT MONTH VALUE
-     ========================================================= */
-
-  const currentMonthValue = `${currentYear}-${String(
-    currentMonth
-  ).padStart(2, "0")}`;
-
-  /* =========================================================
-     UPCOMING EVENTS
-     ========================================================= */
-
-  const upcomingEvents = [
-    {
-      date: "18 Sep",
-      title: "Project Deadline",
-      project: "AI Learning Platform",
-      type: "deadline",
-    },
-
-    {
-      date: "22 Sep",
-      title: "API Milestone",
-      project: "AI Learning Platform",
-      type: "milestone",
-    },
-
-    {
-      date: "25 Sep",
-      title: "QA Review",
-      project: "E-Commerce Marketplace",
-      type: "task",
-    },
-
-    {
-      date: "30 Sep",
-      title: "Testing Milestone",
-      project:
-        "Company Management Portal",
-      type: "milestone",
-    },
+const types = {
+  task: { label: "Tasks", icon: ListTodo, color: "var(--ed-indigo)" },
+  milestone: { label: "Milestones", icon: Milestone, color: "var(--ed-teal)" },
+  deadline: { label: "Deadlines", icon: Flag, color: "var(--ed-gold)" },
+};
+const projectNames = ["AI Learning Platform", "E-Commerce Marketplace", "Company Management Portal"];
+const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const format = (date, options) => date.toLocaleDateString("en-US", options);
+const fullDate = date => format(date, { dateStyle: "full" });
+
+function shiftMonth(date, offset) {
+  const year = date.getFullYear();
+  const month = date.getMonth() + offset;
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return new Date(year, month, Math.min(date.getDate(), lastDay));
+}
+
+// Local preview only. Keep the original schedule and mirror the dashboard tasks.
+function previewSchedule(today) {
+  const relative = days => new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+  const september = day => new Date(2026, 8, day);
+  const events = [
+    [september(4), "API Integration", "task", 1],
+    [september(8), "Database Integration", "task", 2],
+    [september(11), "Sprint Review", "milestone", 1],
+    [september(15), "Testing Preparation", "task", 3],
+    [september(18), "Project Deadline", "deadline", 1],
+    [september(22), "API Milestone", "milestone", 1],
+    [september(25), "QA Review", "task", 2],
+    [september(30), "Testing Milestone", "milestone", 3],
+    [new Date(2026, 9, 18), "Project deadline", "deadline", 1],
+    [new Date(2026, 10, 4), "Project deadline", "deadline", 2],
+    [new Date(2026, 11, 12), "Project deadline", "deadline", 3],
+    [relative(0), "Review sprint progress", "milestone", 1],
+    [relative(1), "Implement authentication API", "task", 1],
+    [relative(3), "Integrate the database", "task", 2],
+    [relative(5), "Review API documentation", "task", 3],
+    [relative(7), "Submit test report", "deadline", 2],
   ];
+  return events.map(([date, title, type, project]) => ({ date, title, type, project }))
+    .sort((a, b) => a.date - b.date);
+}
 
+function MonthStats({ events }) {
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    let frame;
+    function tick(now) {
+      const t = reduced ? 1 : Math.min(1, Math.max(0, now - start) / 700);
+      setProgress(1 - (1 - t) ** 3);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  const cards = [
+    { label: "Total events", icon: CalendarDays, color: "var(--ed-wine)", count: events.length },
+    ...Object.entries(types).map(([type, info]) => ({
+      ...info, count: events.filter(event => event.type === type).length,
+    })),
+  ];
   return (
-    <section className="employee-calendar-page">
-
-      {/* =====================================================
-          PAGE HEADER
-          ===================================================== */}
-
-      <div className="employee-calendar-header">
-        <div>
-          <span className="employee-calendar-eyebrow">
-            WORK SCHEDULE
-          </span>
-
-          <h1>Calendar</h1>
-
-          <p>
-            Keep track of your assigned tasks,
-            milestones, and important project
-            deadlines.
-          </p>
+    <section className="ed-stats" aria-label="Monthly schedule summary">
+      {cards.map(({ label, icon: Icon, color, count }, i) => (
+        <div key={label} className="ed-card ed-stat" style={{ "--tone": color, "--delay": i * 55 + "ms" }}>
+          <Icon size={21} />
+          <div><span>{label}</span><strong>{Math.round(count * progress)}</strong></div>
         </div>
-      </div>
-
-      {/* =====================================================
-          CALENDAR TOOLBAR
-          ===================================================== */}
-
-      <div className="employee-calendar-toolbar">
-
-        {/* MONTH SELECTOR */}
-
-        <div className="employee-calendar-month-selector">
-
-          <div className="employee-calendar-month-icon">
-            <CalendarDays />
-          </div>
-
-          <div className="employee-calendar-month-content">
-
-            <span className="employee-calendar-control-label">
-              MONTH
-            </span>
-
-            <div className="employee-calendar-select-wrapper">
-
-              <select
-                value={currentMonthValue}
-                onChange={
-                  handleMonthChange
-                }
-                aria-label="Select calendar month"
-              >
-                {monthOptions.map(
-                  (month) => (
-                    <option
-                      key={month.value}
-                      value={month.value}
-                    >
-                      {month.label}
-                    </option>
-                  )
-                )}
-              </select>
-
-              <ChevronDown />
-
-            </div>
-
-          </div>
-
-        </div>
-
-        {/* TODAY */}
-
-        <button
-          type="button"
-          className="employee-calendar-today-control"
-          onClick={handleToday}
-        >
-          <span className="employee-calendar-today-label">
-            TODAY
-          </span>
-
-          <span className="employee-calendar-today-date">
-            {todayLabel}
-          </span>
-        </button>
-
-      </div>
-
-      {/* =====================================================
-          SELECTED DAY BAR
-          ===================================================== */}
-
-      <div className="employee-calendar-selected-day">
-
-        <div className="employee-calendar-selected-day-info">
-
-          <span>
-            SELECTED DAY
-          </span>
-
-          <strong>
-            {selectedDateLabel}
-          </strong>
-
-        </div>
-
-        <div className="employee-calendar-selected-day-events">
-
-          {selectedDayEvents.length > 0 ? (
-            <span>
-              {selectedDayEvents.length} scheduled{" "}
-              {selectedDayEvents.length === 1
-                ? "event"
-                : "events"}
-            </span>
-          ) : (
-            <span>
-              No scheduled events
-            </span>
-          )}
-
-        </div>
-
-      </div>
-
-      {/* =====================================================
-          CALENDAR
-          ===================================================== */}
-
-      <div className="employee-calendar-card">
-
-        <div className="employee-calendar-weekdays">
-
-          {[
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday",
-            "Sunday",
-          ].map((day) => (
-            <div key={day}>
-              {day}
-            </div>
-          ))}
-
-        </div>
-
-        <div className="employee-calendar-grid">
-
-          {calendarDays.map(
-            (day, index) => {
-
-              const calendarDate = day
-                ? new Date(
-                    currentYear,
-                    currentMonth,
-                    day
-                  )
-                : null;
-
-              const dayKey =
-                calendarDate
-                  ? formatDateKey(
-                      calendarDate
-                    )
-                  : null;
-
-              const dayEvents =
-                dayKey
-                  ? events[dayKey] || []
-                  : [];
-
-              return (
-                <div
-                  key={`${day}-${index}`}
-                  className={`
-                    employee-calendar-day
-                    ${day === null ? "empty" : ""}
-                    ${isToday(day) ? "today" : ""}
-                    ${isSelected(day) ? "selected" : ""}
-                  `}
-                  onClick={() =>
-                    handleDaySelect(day)
-                  }
-                >
-
-                  {day && (
-                    <>
-
-                      <div className="employee-calendar-day-number">
-
-                        <span>
-                          {day}
-                        </span>
-
-                        {isToday(day) && (
-                          <small>
-                            Today
-                          </small>
-                        )}
-
-                      </div>
-
-                      <div className="employee-calendar-events">
-
-                        {dayEvents.map(
-                          (
-                            event,
-                            eventIndex
-                          ) => (
-                            <div
-                              key={`${event.title}-${eventIndex}`}
-                              className={`
-                                employee-calendar-event
-                                ${event.type}
-                              `}
-                              title={event.title}
-                            >
-
-                              <span className="employee-calendar-event-dot"></span>
-
-                              <span>
-                                {event.title}
-                              </span>
-
-                            </div>
-                          )
-                        )}
-
-                      </div>
-
-                    </>
-                  )}
-
-                </div>
-              );
-            }
-          )}
-
-        </div>
-
-      </div>
-
-      {/* =====================================================
-          LEGEND
-          ===================================================== */}
-
-      <div className="employee-calendar-legend">
-
-        <div>
-          <span className="legend-dot task"></span>
-          <span>Task</span>
-        </div>
-
-        <div>
-          <span className="legend-dot milestone"></span>
-          <span>Milestone</span>
-        </div>
-
-        <div>
-          <span className="legend-dot deadline"></span>
-          <span>Deadline</span>
-        </div>
-
-      </div>
-
-      {/* =====================================================
-          UPCOMING
-          ===================================================== */}
-
-      <section className="employee-upcoming-section">
-
-        <div className="employee-calendar-section-heading">
-
-          <div>
-            <span className="employee-calendar-eyebrow">
-              UPCOMING
-            </span>
-
-            <h2>
-              Upcoming Schedule
-            </h2>
-          </div>
-
-          <span className="employee-upcoming-count">
-            {upcomingEvents.length} events
-          </span>
-
-        </div>
-
-        <div className="employee-upcoming-list">
-
-          {upcomingEvents.map(
-            (event, index) => (
-              <div
-                className="employee-upcoming-item"
-                key={`${event.title}-${index}`}
-              >
-
-                <div className="employee-upcoming-date">
-
-                  <strong>
-                    {event.date.split(" ")[0]}
-                  </strong>
-
-                  <span>
-                    {event.date.split(" ")[1]}
-                  </span>
-
-                </div>
-
-                <div className="employee-upcoming-icon">
-
-                  {event.type ===
-                  "deadline" ? (
-                    <Flag />
-                  ) : event.type ===
-                    "milestone" ? (
-                    <CalendarDays />
-                  ) : (
-                    <Clock3 />
-                  )}
-
-                </div>
-
-                <div className="employee-upcoming-info">
-
-                  <strong>
-                    {event.title}
-                  </strong>
-
-                  <span>
-                    {event.project}
-                  </span>
-
-                </div>
-
-                <span
-                  className={`
-                    employee-upcoming-type
-                    ${event.type}
-                  `}
-                >
-                  {event.type ===
-                  "deadline"
-                    ? "Deadline"
-                    : event.type ===
-                      "milestone"
-                    ? "Milestone"
-                    : "Task"}
-                </span>
-
-              </div>
-            )
-          )}
-
-        </div>
-
-      </section>
-
+      ))}
     </section>
   );
 }
 
-export default EmployeeCalendar;
+function MonthGrid({ selected, today, events, onSelect }) {
+  const year = selected.getFullYear();
+  const month = selected.getMonth();
+  const first = new Date(year, month, 1);
+  const start = (first.getDay() + 6) % 7;
+  const length = new Date(year, month + 1, 0).getDate();
+  const years = new Set([2026, 2027, year, today.getFullYear()]);
+  for (let i = -5; i <= 5; i++) years.add(today.getFullYear() + i);
+
+  return (
+    <section className="ed-card ec-month" aria-label="Month view">
+      <div className="ec-controls">
+        <button aria-label="Previous month" onClick={() => onSelect(shiftMonth(selected, -1))}><ChevronLeft size={18} /></button>
+        <select aria-label="Month" value={month} onChange={e => onSelect(shiftMonth(selected, Number(e.target.value) - month))}>
+          {Array.from({ length: 12 }, (_, i) => (
+            <option key={i} value={i}>{format(new Date(year, i, 1), { month: "long" })}</option>
+          ))}
+        </select>
+        <select aria-label="Year" value={year} onChange={e => onSelect(shiftMonth(selected, (Number(e.target.value) - year) * 12))}>
+          {[...years].sort((a, b) => a - b).map(value => <option key={value}>{value}</option>)}
+        </select>
+        <button aria-label="Next month" onClick={() => onSelect(shiftMonth(selected, 1))}><ChevronRight size={18} /></button>
+      </div>
+      <div className="ec-grid" key={first.getTime()}>
+        {weekdays.map(day => <span key={day}>{day}</span>)}
+        {Array.from({ length }, (_, i) => {
+          const date = new Date(year, month, i + 1);
+          const items = events.filter(event => event.date.getDate() === i + 1);
+          return (
+            <button key={i} style={{ gridColumnStart: i === 0 ? start + 1 : undefined }}
+              aria-label={[fullDate(date), ...items.map(item => item.title)].join(", ")}
+              aria-current={date.getTime() === today.getTime() ? "date" : undefined}
+              aria-pressed={date.getTime() === selected.getTime()} onClick={() => onSelect(date)}>
+              {i + 1}
+              <span>{items.map(item => <i key={item.title} style={{ background: types[item.type].color }} />)}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="ec-legend">
+        {Object.values(types).map(({ label, color }) => <span key={label}><i style={{ background: color }} />{label}</span>)}
+      </div>
+    </section>
+  );
+}
+
+function Agenda({ selected, events, onSelect }) {
+  const daily = events.filter(event => event.date.getTime() === selected.getTime());
+  const next = events.filter(event => event.date > selected).slice(0, 4);
+  return (
+    <aside className="ed-card ec-agenda">
+      <span className="ec-label">Selected day</span>
+      <h2 aria-live="polite">{format(selected, { weekday: "long", day: "numeric", month: "short" })}</h2>
+      {!daily.length && <p>No events scheduled.</p>}
+      {daily.map(({ title, project, type }) => {
+        const { icon: Icon, color } = types[type];
+        return (
+          <a className="ed-row" key={title} href={"/employee/projects/" + project} style={{ "--tone": color }}>
+            <Icon size={17} /><div><strong>{title}</strong><span>{projectNames[project - 1]}</span></div>
+            <ArrowUpRight size={15} />
+          </a>
+        );
+      })}
+      <h3>Upcoming schedule</h3>
+      {!next.length && <p>No later events scheduled.</p>}
+      {next.map(({ date, title, type, project }) => (
+        <button className="ed-row" key={date.getTime() + title} onClick={() => onSelect(date)}>
+          <time style={{ "--tone": types[type].color }}>
+            {format(date, { month: "short" })}<b>{date.getDate()}</b>
+          </time>
+          <div><strong>{title}</strong><span>{projectNames[project - 1]}</span></div>
+          <ChevronRight size={15} />
+        </button>
+      ))}
+    </aside>
+  );
+}
+
+export default function EmployeeCalendar() {
+  const [today] = useState(() => new Date(new Date().setHours(0, 0, 0, 0)));
+  const [selected, setSelected] = useState(today);
+  const [schedule] = useState(() => previewSchedule(today));
+  const month = format(selected, { month: "long", year: "numeric" });
+  const events = schedule.filter(({ date }) =>
+    date.getFullYear() === selected.getFullYear() && date.getMonth() === selected.getMonth()
+  );
+
+  return (
+    <div className="ed-page ec-page">
+      <header className="planner-header">
+        <div className="planner-date">
+          <span>{format(selected, { weekday: "long" })}</span>
+          <strong>{selected.getDate()}</strong>
+          <span>{format(selected, { month: "long" })}</span>
+        </div>
+        <div className="planner-copy">
+          <span>Work schedule</span>
+          <h1>Calendar</h1>
+          <p>{month} · {events.length} scheduled {events.length === 1 ? "event" : "events"}</p>
+        </div>
+        <button className="ec-today" onClick={() => setSelected(today)}><CalendarCheck size={17} />Go to today</button>
+      </header>
+      <MonthStats events={events} key={month} />
+      <div className="ec-body">
+        <MonthGrid selected={selected} today={today} events={events} onSelect={setSelected} />
+        <Agenda selected={selected} events={schedule} onSelect={setSelected} />
+      </div>
+    </div>
+  );
+}

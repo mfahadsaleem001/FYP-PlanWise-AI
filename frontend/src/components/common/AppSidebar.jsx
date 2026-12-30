@@ -1,6 +1,7 @@
 import BrandMark from "./BrandMark";
 import { signOut, useWorkspace } from "../../services/workspace";
 import {
+  MessageSquare,
   LayoutDashboard,
   PlusCircle,
   FolderKanban,
@@ -226,6 +227,26 @@ function AppSidebar() {
 
 
           {/* NOTIFICATIONS */}
+
+          <a
+            href="/app/messages"
+            aria-label="Messages"
+            className={`sidebar-link ${
+              currentPath === "/app/messages"
+                ? "active"
+                : ""
+            }`}
+          >
+
+            <span className="sidebar-link-icon">
+              <MessageSquare />
+            </span>
+
+            <span>
+              Messages
+            </span>
+
+          </a>
 
           <a
             href="/app/notifications"

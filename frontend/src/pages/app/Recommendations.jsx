@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Users, Clock, Wallet } from "lucide-react";
 
 import { Staffing } from "./EstimateView";
 import { Page, Empty, Modal } from "./WorkspaceUI";
 import {
-  api,
   money,
   query,
   useSave,
@@ -16,7 +15,6 @@ import "./Recommendations.css";
    CONSTANTS
 ========================================= */
 
-const CHAT_REFRESH_MS = 5000;
 
 const TECHNOLOGIES = {
   AI: [
@@ -49,136 +47,6 @@ const DELIVERY_PHASES = [
 ];
 
 const PRIORITIES = ["Standard", "High", "Flexible"];
-
-/* =========================================
-   CHAT
-========================================= */
-
-function useMessages(path) {
-  const [messages, setMessages] = useState([]);
-  const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState("");
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let timer;
-
-    async function poll() {
-      try {
-        const list = await api(path, "GET", undefined, controller.signal);
-        setMessages((prev) => (list.length >= prev.length ? list : prev));
-        setLoaded(true);
-        setLoadError("");
-      } catch (error) {
-        if (!controller.signal.aborted) setLoadError(error.message);
-      }
-
-      if (!controller.signal.aborted) {
-        timer = setTimeout(poll, CHAT_REFRESH_MS);
-      }
-    }
-
-    poll();
-
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-    };
-  }, [path]);
-
-  return { messages, setMessages, loaded, loadError };
-}
-
-function Chat({ request, close }) {
-  const { user } = useWorkspace();
-  const path = `/project-requests/${request.id}/messages`;
-  const { messages, setMessages, loaded, loadError } = useMessages(path);
-
-  const [text, setText] = useState("");
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState("");
-  const logRef = useRef(null);
-
-  const error = sendError || loadError;
-
-  useEffect(() => {
-    const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [messages.length]);
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-
-    const body = text.trim();
-    if (!body || sending) return;
-
-    setSending(true);
-    setSendError("");
-
-    try {
-      const sent = await api(path, "POST", { message: body });
-      setMessages((prev) =>
-        prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]
-      );
-      setText("");
-    } catch (err) {
-      setSendError(err.message);
-    } finally {
-      setSending(false);
-    }
-  }
-
-  return (
-    <Modal title={request.name} close={close}>
-      <div ref={logRef} className="lw-chat" role="log">
-        {messages.length === 0 && (
-          <p>{loaded ? "No messages yet." : "Loading conversation…"}</p>
-        )}
-
-        {messages.map((m) => {
-          const isMine = m.sender_id === user.id;
-
-          return (
-            <div key={m.id} className={isMine ? "mine" : ""}>
-              <small>
-                {isMine ? "You" : m.sender_name} ·{" "}
-                {new Date(`${m.created_at}Z`).toLocaleString()}
-              </small>
-              <p>{m.message}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      <form onSubmit={handleSubmit}>
-        <textarea
-          aria-label="Message"
-          placeholder="Write a message…"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          maxLength={5000}
-          disabled={sending}
-          required
-        />
-
-        {error && <p role="alert">{error}</p>}
-
-        <footer>
-          <button type="button" onClick={close}>
-            Close
-          </button>
-          <button
-            type="submit"
-            className="primary"
-            disabled={!loaded || sending || !text.trim()}
-          >
-            {sending ? "Sending…" : "Send"}
-          </button>
-        </footer>
-      </form>
-    </Modal>
-  );
-}
 
 /* =========================================
    PAGE SECTIONS
@@ -458,12 +326,9 @@ export default function Recommendations() {
   const [editing, setEditing] = useState(
     () => query("assign") === "1" && !project?.request_id
   );
-  const [chatId, setChatId] = useState(
-    () =>
-      Number(query("request")) ||
-      (query("assign") === "1" ? project?.request_id : null)
-  );
-  const activeChat = requests.find((r) => r.id === chatId);
+  function openConversation(requestId) {
+    window.location.assign("/app/messages?request=" + requestId);
+  }
 
   function toggleMitigation(index, applied) {
     save(
@@ -538,10 +403,10 @@ export default function Recommendations() {
               request={request}
               busy={busy}
               onEdit={() => setEditing(true)}
-              onChat={setChatId}
+              onChat={openConversation}
             />
             {requests.length > 0 && (
-              <RequestList requests={requests} onChat={setChatId} />
+              <RequestList requests={requests} onChat={openConversation} />
             )}
           </aside>
         </div>
@@ -561,7 +426,7 @@ export default function Recommendations() {
         {project ? renderProject() : <Empty />}
 
         {!project && requests.length > 0 && (
-          <RequestList requests={requests} onChat={setChatId} />
+          <RequestList requests={requests} onChat={openConversation} />
         )}
 
         {editing && project && (
@@ -575,13 +440,6 @@ export default function Recommendations() {
           />
         )}
 
-        {activeChat && (
-          <Chat
-            key={chatId}
-            request={activeChat}
-            close={() => setChatId(null)}
-          />
-        )}
       </div>
     </Page>
   );

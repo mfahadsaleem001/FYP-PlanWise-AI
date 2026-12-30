@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import model_validator, BaseModel, ConfigDict, Field
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -369,11 +369,14 @@ def snapshot(db, user):
             event(f"review-{req.id}-{req.status}", f"Request {req.status}", req.name, req.reviewed_at,
                   f"/app/recommendations?request={req.id}")
     for message, name in db.execute(select(ProjectMessage, ProjectRequest.name)
-            .join(ProjectRequest, ProjectRequest.id == ProjectMessage.project_request_id)
-            .where(ProjectRequest.owner_id == user.id, ProjectMessage.sender_id != user.id)
+            .outerjoin(ProjectRequest, ProjectRequest.id == ProjectMessage.project_request_id)
+            .where(or_(ProjectRequest.owner_id == user.id, ProjectMessage.direct_owner_id == user.id),
+                   ProjectMessage.sender_id != user.id)
             .order_by(ProjectMessage.id.desc()).limit(100)):
-        event(f"chat-{message.id}", "Admin message", name, message.created_at,
-              f"/app/recommendations?request={message.project_request_id}")
+        if message.seen_at:
+            seen.add(f"chat-{message.id}")
+        url = f"/app/messages?request={message.project_request_id}" if message.project_request_id else f"/app/messages?support={user.id}"
+        event(f"chat-{message.id}", "Admin message", name or "General support", message.created_at, url)
     events.sort(key=lambda e: e["date"], reverse=True)
     details = profile.details if profile else {}
     return dict(user=dict(id=user.id, name=user.name, email=user.email, joined=user.created_at,

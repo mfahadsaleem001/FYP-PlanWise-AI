@@ -121,7 +121,7 @@ export default function ProjectDetails() {
           {request && (
             <section className="lw-panel">
               <h2>Development · {request.status}</h2>
-              <a href={`/app/recommendations?request=${request.id}`}>
+              <a href={`/app/messages?request=${request.id}`}>
                 Admin conversation →
               </a>
             </section>

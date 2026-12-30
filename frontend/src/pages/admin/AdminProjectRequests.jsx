@@ -1,3 +1,4 @@
+import { useMessageReceipts } from "../../components/common/useMessageReceipts";
 import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import React, {
   useCallback,
@@ -657,11 +658,11 @@ function AdminProjectRequests() {
      LOAD MESSAGES
   ======================================================= */
 
-  const loadMessages = useCallback(async (requestId) => {
+  const loadMessages = useCallback(async (requestId, silent = false) => {
     const version = conversation.current;
     if (requestId == null) return;
 
-    setMessagesLoading(true);
+    if (!silent) setMessagesLoading(true);
     setMessagesError("");
 
     try {
@@ -694,7 +695,7 @@ function AdminProjectRequests() {
       );
 
       if (version !== conversation.current) return;
-      setMessages(orderedMessages);
+      setMessages(previous => silent && previous.length > orderedMessages.length ? previous : orderedMessages);
     } catch (error) {
       if (version !== conversation.current) return;
       setMessagesError(
@@ -705,6 +706,19 @@ function AdminProjectRequests() {
     }
   }, []);
 
+
+  const chatKey = modalType === "chat" && selectedRequest ? "project-" + selectedRequest.id : null;
+  useMessageReceipts(chatBody, chatKey, true, messages);
+
+  useEffect(() => {
+    if (!chatKey) return;
+    const timer = setInterval(() => {
+      if (!document.hidden && !sendingMessage && !messagesLoading) {
+        void loadMessages(selectedRequest.id, true);
+      }
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [chatKey, selectedRequest, loadMessages, sendingMessage, messagesLoading]);
 
   const openModal = (type, request) => {
     conversation.current += 1;
@@ -724,7 +738,7 @@ function AdminProjectRequests() {
   useLayoutEffect(() => {
     const body = chatBody.current;
     if (body && messages.length) body.scrollTop = body.scrollHeight;
-  }, [messages, modalType]);
+  }, [messages.length, modalType]);
 
   /* =======================================================
      SEND MESSAGE
@@ -1738,6 +1752,7 @@ function AdminProjectRequests() {
                           message.id ??
                           `${createdAt ?? "message"}-${index}`
                         }
+                        data-unread-id={senderType === "owner" && !message.seen_at ? message.id : undefined}
                         className={`request-chat-message-row ${alignmentClass}`}
                       >
                         <div className="request-chat-message">
@@ -1750,6 +1765,7 @@ function AdminProjectRequests() {
                           {createdAt && (
                             <time dateTime={String(createdAt)}>
                               {formatMessageDate(createdAt)}
+                              {senderType === "admin" && (message.seen_at ? " · Seen" : " · Sent")}
                             </time>
                           )}
                         </div>

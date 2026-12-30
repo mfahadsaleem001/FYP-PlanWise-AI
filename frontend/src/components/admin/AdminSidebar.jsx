@@ -1,6 +1,7 @@
 import BrandMark from "../common/BrandMark";
 import { endAdminSession } from "../../services/adminSession";
 import {
+  MessageSquare,
   LayoutDashboard,
   Users,
   UserRoundCog,
@@ -148,6 +149,20 @@ function AdminSidebar() {
               <Activity />
             </span>
             <span>Activity Logs</span>
+          </a>
+
+          <a
+            href="/admin/messages"
+            aria-label="Messages"
+            aria-current={currentPath === "/admin/messages" ? "page" : undefined}
+            className={`sidebar-link ${
+              currentPath === "/admin/messages" ? "active" : ""
+            }`}
+          >
+            <span className="sidebar-link-icon">
+              <MessageSquare />
+            </span>
+            <span>Messages</span>
           </a>
 
           <a

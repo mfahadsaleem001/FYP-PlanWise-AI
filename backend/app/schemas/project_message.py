@@ -9,7 +9,8 @@ class ProjectMessageCreate(BaseModel):
 
 class ProjectMessageResponse(BaseModel):
     id: int
-    project_request_id: int
+    project_request_id: int | None
+    seen_at: datetime | None = None
     sender_id: int
     sender_name: str
     sender_role: str
@@ -17,3 +18,6 @@ class ProjectMessageResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class MessageReceipt(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=100)

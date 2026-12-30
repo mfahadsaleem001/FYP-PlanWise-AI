@@ -85,6 +85,7 @@ async function apiRequest(
     method = "GET",
     body,
     authenticated = true,
+    signal,
   } = {}
 ) {
   const headers = {};
@@ -111,6 +112,7 @@ async function apiRequest(
     `${API_BASE_URL}${endpoint}`,
     {
       method,
+      signal,
       headers,
       ...(body !== undefined
         ? { body: JSON.stringify(body) }
@@ -469,4 +471,10 @@ export async function sendProjectMessage(
 export async function recordDelivery(projectId, body) {
   const response = await apiRequest(`/api/projects/${projectId}/delivery`, {method:"PUT", body});
   return handleResponse(response, "Unable to save delivery. Refresh the project and retry.");
+}
+
+
+export async function adminInbox(path, method, body, signal) {
+  const response = await apiRequest("/api" + path, { method, body, signal });
+  return handleResponse(response, "Could not update this conversation.");
 }
