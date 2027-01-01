@@ -1,0 +1,21 @@
+#root img.pw-brand-mark {
+  display: inline-block;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  object-fit: contain;
+  box-sizing: border-box;
+  vertical-align: middle;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: #fffdf9;
+  box-shadow: none;
+  margin: 0;
+}
+#root .pl-brand img.pw-brand-mark { margin-right: 5px; }
+:root:not([data-theme=dark]) #root .pl-brand img.pw-brand-mark { background: transparent; padding: 1px; }
+#root .ev-cover img.pw-brand-mark { width: 30px; height: 30px; margin-right: 9px; }
+@media (max-width: 640px) {
+  #root img.pw-brand-mark { width: 34px; height: 34px; }
+}

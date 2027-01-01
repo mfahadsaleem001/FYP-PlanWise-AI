@@ -21,6 +21,8 @@ class Employee(Base):
         index=True,
     )
 
+    session_version: Mapped[int] = mapped_column(Integer, nullable=False, server_default="1")
+
     job_title: Mapped[str] = mapped_column(
         String(100),
         nullable=False,

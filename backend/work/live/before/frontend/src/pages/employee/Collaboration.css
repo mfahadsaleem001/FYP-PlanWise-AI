@@ -1,0 +1,25 @@
+.ed-page .ecoll-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 10px;
+  padding: 10px 13px;
+  color: var(--ed-wine);
+  background: color-mix(in srgb, var(--ed-wine) 9%, var(--paper));
+  font-size: 13px;
+  font-weight: 650;
+  transition: background .2s, color .2s;
+}
+.ed-page .ecoll-action:is(:hover, [aria-pressed=true], [type=submit]) {
+  background: #74213f;
+  color: white;
+}
+.ecoll-search, .et-tools select, .em-thread textarea {
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  border-radius: 10px;
+  padding: 10px 12px;
+}

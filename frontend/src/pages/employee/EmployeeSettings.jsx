@@ -1,3 +1,4 @@
+import { useEmployee, employeeApi, tokenKey, remember } from "./employeeApi";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight, Bell, Check, Clock3, Eye, EyeOff, FolderKanban, LockKeyhole,
@@ -13,7 +14,6 @@ const alerts = [
   ["projectUpdates", "Project updates", FolderKanban],
   ["messages", "New messages", MessageSquare],
 ];
-const preferenceKey = "planwise-employee-preview-alerts";
 const passwordFields = [
   ["currentPassword", "Current password"],
   ["newPassword", "New password"],
@@ -55,24 +55,17 @@ function Appearance() {
   );
 }
 
-function readPreferences() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(preferenceKey));
-    return Object.fromEntries(alerts.map(([key]) => [key, saved?.[key] !== false]));
-  } catch {
-    return Object.fromEntries(alerts.map(([key]) => [key, true]));
-  }
-}
-
 function Notifications() {
-  const [values, setValues] = useState(readPreferences);
+  const { preferences, refresh } = useEmployee();
+  const [values, setValues] = useState(preferences);
   const [notice, setNotice] = useState("");
-  function save() {
+  async function save() {
     try {
-      localStorage.setItem(preferenceKey, JSON.stringify(values));
-      setNotice("Preferences saved in this browser.");
-    } catch {
-      setNotice("Browser storage is unavailable. Preferences were not saved.");
+      await employeeApi("/preferences", "PUT", values);
+      await refresh();
+      setNotice("Preferences saved.");
+    } catch (err) {
+      setNotice(err.message);
     }
   }
 
@@ -89,37 +82,45 @@ function Notifications() {
           </button>
         ))}
       </div>
-      <p role="status">{notice || "Preview settings only. These switches do not control live alerts."}</p>
+      <p role="status">{notice || "Choose which updates appear in your notification inbox."}</p>
       <button className="es-primary" onClick={save}><Save size={16} /> Save preferences</button>
     </Panel>
   );
 }
 
-function PasswordPreview() {
+function PasswordSettings() {
   const [shown, setShown] = useState({});
   const [notice, setNotice] = useState("");
-  function validate(event) {
+  async function validate(event) {
     event.preventDefault();
     const form = event.currentTarget;
     const { currentPassword, newPassword, confirmPassword } = Object.fromEntries(new FormData(form));
     if (newPassword !== confirmPassword) return setNotice("The new passwords do not match.");
     if (currentPassword === newPassword) return setNotice("Choose a different new password.");
-    form.reset();
-    setShown({});
-    setNotice("Preview passed. Your account password has not changed.");
+    try {
+      const result = await employeeApi("/change-password", "POST", {
+        current: currentPassword, password: newPassword,
+      });
+      remember(result.access_token, Boolean(localStorage.getItem(tokenKey)));
+      form.reset();
+      setShown({});
+      setNotice("Your password was changed. Other sessions have expired.");
+    } catch (err) {
+      setNotice(err.message);
+    }
   }
 
   return (
     <Panel title="Password & security" icon={LockKeyhole} tone="gold">
-      <p>Preview only. Use sample passwords. Nothing is sent or stored.</p>
+      <p>Confirm your current password to make a change.</p>
       <form onSubmit={validate} onChange={() => setNotice("")} autoComplete="off">
         {passwordFields.map(([key, label]) => (
           <div key={key}>
             <label htmlFor={key}>{label}</label>
             <div className="es-input">
               <input id={key} name={key} type={shown[key] ? "text" : "password"}
-                minLength={key === "currentPassword" ? 1 : 4}
-                maxLength={key === "currentPassword" ? undefined : 12} required />
+                minLength={key === "currentPassword" ? 1 : 8}
+                maxLength={key === "currentPassword" ? undefined : 128} required />
               <button type="button" aria-label={(shown[key] ? "Hide " : "Show ") + label.toLowerCase()}
                 onClick={() => setShown({ ...shown, [key]: !shown[key] })}>
                 {shown[key] ? <EyeOff size={17} /> : <Eye size={17} />}
@@ -127,8 +128,8 @@ function PasswordPreview() {
             </div>
           </div>
         ))}
-        <p role="status">{notice || "Use 4–12 characters for the new sample password."}</p>
-        <button type="submit" className="es-primary"><ShieldCheck size={16} /> Check password form</button>
+        <p role="status">{notice || "Use 8–128 characters for your new password."}</p>
+        <button type="submit" className="es-primary"><ShieldCheck size={16} /> Update password</button>
       </form>
     </Panel>
   );
@@ -162,7 +163,7 @@ export default function EmployeeSettings() {
       </header>
       <div className="es-columns">
         <div><Appearance /><Notifications /></div>
-        <div><PasswordPreview /><Access /></div>
+        <div><PasswordSettings /><Access /></div>
       </div>
     </div>
   );

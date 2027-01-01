@@ -1,0 +1,114 @@
+.epr-page {
+  --soft: color-mix(in srgb, var(--ed-wine) 8%, var(--paper));
+  overflow-wrap: anywhere;
+}
+.epr-page .planner-header { grid-template-columns: clamp(134px, 16%, 164px) minmax(0, 1fr) auto; }
+.epr-status, .epr-actions, .epr-actions button, .epr-panel h2, .epr-detail dt, .epr-note, .epr-skills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.epr-page svg { flex: none; }
+.epr-status {
+  width: fit-content;
+  margin-top: 9px;
+  font-size: 12px;
+  font-weight: 650;
+  color: color-mix(in srgb, var(--ed-teal) 72%, var(--ink));
+  border-radius: 20px;
+  padding: 4px 10px;
+  background: color-mix(in srgb, var(--ed-teal) 10%, var(--paper));
+}
+.epr-actions { flex-wrap: wrap; }
+.epr-actions button {
+  padding: 11px 15px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--ed-wine);
+  font-size: 13px;
+  font-weight: 650;
+  transition: color .2s, background .2s;
+}
+.epr-actions button:hover, .epr-actions .epr-save { background: #74213f; color: white; }
+.epr-actions .epr-save:hover { background: #53132b; }
+.epr-page form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+.epr-page form .epr-actions { grid-column: 1 / -1; justify-content: flex-end; }
+.epr-panel { display: flex; flex-direction: column; gap: 16px; }
+.epr-panel h2 {
+  gap: 11px;
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--edge);
+}
+.epr-panel h2 svg {
+  color: var(--tone);
+  box-sizing: content-box;
+  padding: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 11%, transparent);
+}
+.epr-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.epr-detail {
+  padding: 10px 12px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border-radius: 11px;
+  transition: background .2s;
+}
+.epr-detail:is(:hover,:focus-within) { background: var(--soft); }
+.epr-detail:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.epr-detail dt, .epr-note { color: var(--muted); font-size: 13px; }
+.epr-detail dt svg { color: var(--tone); }
+.epr-detail dd { margin: 6px 0 0; font-weight: 600; font-size: 15px; }
+.epr-page :is(input, textarea) {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border-radius: 9px;
+  border: 1px solid var(--edge);
+  font: 400 16px/1.45 var(--font-body, sans-serif);
+  background: var(--paper);
+  color: var(--ink);
+}
+.epr-page textarea { resize: vertical; min-height: 116px; }
+.epr-panel small { align-self: end; color: var(--muted); }
+.epr-page .epr-note {
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--ed-teal) 7%, var(--paper));
+}
+.epr-panel .epr-note { margin-top: auto; }
+.epr-note svg { color: var(--ed-teal); }
+.epr-bio { white-space: pre-wrap; line-height: 1.75; font-size: 15px; }
+.epr-skills { flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.epr-skills li {
+  padding: 7px 12px;
+  background: var(--soft);
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ed-wine);
+  transition: color .2s, background .2s;
+}
+.epr-skills li:hover { background: #74213f; color: white; }
+@container (max-width: 850px) {
+  .epr-page form { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 700px) {
+  .epr-page .planner-header { grid-template-columns: 110px minmax(0, 1fr); }
+  .epr-page .planner-header .epr-actions { padding-bottom: 16px; }
+}
+@container (max-width: 460px) {
+  .epr-fields { grid-template-columns: minmax(0, 1fr); }
+  .epr-actions button { padding: 10px; }
+}
+@container (max-width: 430px) {
+  .epr-page .planner-header .epr-actions { padding-inline: 16px; }
+}

@@ -1,0 +1,124 @@
+.pw-inbox {
+  --chat-paper: var(--color-surface, #fffdf9);
+  --chat-ink: var(--color-dark, #2c1b1b);
+  --chat-muted: #68595e;
+  --chat-wine: #711d3c;
+  --chat-accent: #711d3c;
+  --chat-tint: #f8edf1;
+  --chat-log: #f7f3ee;
+  --chat-line: var(--color-border, #e4d8ca);
+  color: var(--chat-ink);
+  font: 500 15px/1.5 var(--font-body, sans-serif);
+  min-width: 0;
+  width: 100%;
+}
+:root[data-theme="dark"] .pw-inbox {
+  --chat-muted: #d3c3c6;
+  --chat-accent: #f3bccf;
+  --chat-tint: #4c2c38;
+  --chat-log: #21191a;
+}
+.pw-inbox * {box-sizing:border-box; min-width:0}
+.pw-inbox :is(h1,h2,h3,p) {margin:0; color:inherit; overflow-wrap:anywhere}
+.pw-inbox :is(h1,h2,h3) {font-family:var(--font-heading,Georgia,serif);line-height:1.25}
+.pw-inbox h1 {font-size:clamp(26px,3vw,36px)}
+.pw-inbox h2 {font-size:20px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pw-inbox small {font-size:13px; color:var(--chat-muted);overflow-wrap:anywhere}
+.pw-inbox button {display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:none;cursor:pointer;color:inherit;font:inherit;transition:background .18s,color .18s}
+.pw-inbox button:disabled {opacity:.65;cursor:default}
+.pw-inbox button:focus-visible {outline:2px solid var(--chat-accent);outline-offset:-3px}
+.pw-inbox svg {flex-shrink:0}
+.pw-inbox .inbox-heading {display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:8px}
+.pw-inbox .inbox-heading small {text-transform:uppercase;font-size:11px;color:var(--chat-accent);font-weight:700;letter-spacing:.14em}
+.pw-inbox .inbox-heading>span,.pw-inbox .inbox-icon {background:var(--chat-tint);color:var(--chat-accent);padding:8px 13px;font-size:13px;border-radius:12px}
+.pw-inbox .inbox-shell {
+  display:grid;
+  grid-template-columns:clamp(255px,28%,350px) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  height:clamp(430px,calc(100dvh - 226px),900px);
+  background:var(--chat-paper);
+  border:1px solid var(--chat-line);
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:0 8px 26px #49183209;
+  animation:inbox-enter .35s ease-out;
+}
+.pw-inbox .inbox-shell>aside {display:flex;flex-direction:column;position:static;width:auto;height:auto;background:var(--chat-paper);padding:0;border:0;border-right:1px solid var(--chat-line);color:inherit}
+.pw-inbox .inbox-shell label {display:flex;align-items:center;gap:8px;color:var(--chat-muted);border:1px solid var(--chat-line);border-radius:10px;padding:0 10px;margin:16px}
+.pw-inbox .inbox-shell label:focus-within,.pw-inbox form textarea:focus {outline:2px solid var(--chat-accent);outline-offset:1px}
+.pw-inbox .inbox-shell label input {width:100%;color:var(--chat-ink);background:transparent;border:0;outline:none;box-shadow:none;padding:12px 0;font:inherit;font-size:14px}
+.pw-inbox .inbox-list,.pw-inbox .inbox-log {overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.pw-inbox .inbox-list {padding:0 10px 10px}
+.pw-inbox .inbox-list button {width:100%;text-align:left;display:grid;grid-template-columns:1fr auto;padding:15px 12px;border-radius:11px;gap:4px 10px;margin-bottom:4px}
+.pw-inbox .inbox-list button:hover,.pw-inbox .inbox-list button[aria-current=true] {background:var(--chat-tint)}
+.pw-inbox .inbox-list button[aria-current=true] {box-shadow:inset 3px 0 var(--chat-accent)}
+.pw-inbox .inbox-list :is(strong,span) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pw-inbox .inbox-list span {grid-column:1/-1;color:var(--chat-muted);font-size:14px}
+.pw-inbox .inbox-list b {padding:2px 7px;background:var(--chat-wine);color:#fff;border-radius:14px;font-size:12px}
+.pw-inbox .inbox-list p {padding:14px}
+.pw-inbox .inbox-thread {display:flex;flex-direction:column;min-height:0;background:var(--chat-paper);margin:0;padding:0}
+.pw-inbox .inbox-thread>header,.pw-inbox .inbox-thread form {display:flex;align-items:center;gap:12px;padding:15px 20px;flex:none;position:static;background:var(--chat-paper);border:0}
+.pw-inbox .inbox-thread>header {border-bottom:1px solid var(--chat-line)}
+.pw-inbox .inbox-icon {display:grid;place-items:center;padding:12px}
+.pw-inbox .inbox-back {display:none}
+.pw-inbox .inbox-log {flex:1;background:var(--chat-log);padding:14px clamp(14px,3vw,38px)}
+.pw-inbox .inbox-empty {height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:9px;color:var(--chat-muted);padding:16px}
+.pw-inbox .inbox-date {color:var(--chat-muted);font-size:13px;text-align:center;margin:16px auto}
+.pw-inbox .inbox-log .inbox-bubble {
+  width:fit-content;
+  max-width:min(80%,640px);
+  margin:10px 0;
+  padding:12px 16px;
+  background:var(--chat-paper);
+  color:var(--chat-ink);
+  border:1px solid var(--chat-line);
+  border-radius:15px 15px 15px 4px;
+  overflow-wrap:anywhere;
+  animation:inbox-enter .2s ease-out;
+}
+.pw-inbox .inbox-log .inbox-mine {margin-left:auto;background:var(--chat-wine);color:#fff;border-color:transparent;border-radius:15px 15px 4px 15px}
+.pw-inbox .inbox-bubble p {white-space:pre-wrap;font:400 16px/1.6 var(--font-body,sans-serif);margin:4px 0 7px;text-align:start}
+.pw-inbox .inbox-bubble strong {font-size:13px;color:var(--chat-accent)}
+.pw-inbox .inbox-bubble footer,.pw-inbox .inbox-bubble footer span {display:flex;align-items:center;gap:6px;justify-content:flex-end;color:var(--chat-muted);font-size:12px;background:none;margin:0;padding:0;border:0;flex-wrap:wrap}
+.pw-inbox .inbox-mine :is(strong,footer,footer span,time) {color:#ffe6ee}
+.pw-inbox .inbox-thread form {border-top:1px solid var(--chat-line)}
+.pw-inbox .inbox-thread textarea {display:block;resize:vertical;flex:1;padding:12px 14px;min-height:48px;max-height:125px;line-height:1.45;font-size:16px;border:1px solid var(--chat-line);border-radius:12px;color:var(--chat-ink);background:var(--chat-paper)}
+.pw-inbox .inbox-thread form button {background:var(--chat-wine);color:white;font-weight:600;padding:12px 18px;border-radius:10px}
+.pw-inbox .inbox-thread form button:hover:enabled {background:#57152e}
+.pw-inbox .inbox-earlier {display:block;margin:0 auto;color:var(--chat-accent);padding:8px}
+.pw-inbox [role=alert],.pw-inbox .inbox-readonly {padding:10px 15px;color:var(--chat-accent);background:var(--chat-tint)}
+@keyframes inbox-enter {from {transform:translateY(5px);opacity:0}}
+@media (max-width:760px) {
+  .pw-inbox .inbox-shell {grid-template-columns:100%;height:calc(100dvh - 195px);min-height:350px}
+  .pw-inbox .inbox-shell[data-open=false]>:not(aside),.pw-inbox .inbox-shell[data-open=true]>aside {display:none}
+  .pw-inbox .inbox-shell>aside {border-right:none}
+  .pw-inbox .inbox-back {display:inline-flex;min-width:36px;min-height:40px}
+  .pw-inbox .inbox-thread>header,.pw-inbox .inbox-thread form {padding:10px;gap:8px}
+  .pw-inbox .inbox-thread form button {padding:14px 11px}
+  .pw-inbox .inbox-thread .inbox-icon,.pw-inbox .inbox-thread form button svg {display:none}
+  .pw-inbox .inbox-log .inbox-bubble {max-width:93%;padding:10px 13px}
+}
+@media(prefers-reduced-motion:reduce){.pw-inbox .inbox-shell,.pw-inbox .inbox-log .inbox-bubble{animation:none}}
+
+
+/* Keep workspace form styles separate from the chat composer. */
+.app-layout .uw-hero .inbox-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff6e9;
+  background: rgb(255 255 255 / 10%);
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 12px;
+  padding: 9px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.app-layout .lw + .pw-inbox { margin-top: 16px; }
+.app-layout .pw-inbox .inbox-shell { height: clamp(430px, 100dvh - 280px, 900px); }
+
+@media (max-width: 760px) {
+  .app-layout .pw-inbox .inbox-shell { height: max(350px, 100dvh - 305px); }
+}

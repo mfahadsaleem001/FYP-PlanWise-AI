@@ -1,0 +1,402 @@
+/* ============================================================
+   PLANWISE AI - ADMIN TOPBAR
+   ============================================================ */
+
+.admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+
+  height: 72px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 0 1.5rem;
+
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* ============================================================
+   LEFT SIDE
+   ============================================================ */
+
+.admin-topbar-left {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.admin-topbar-heading {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-topbar-heading > span {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-accent);
+}
+
+.admin-topbar-heading h2 {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-dark);
+}
+
+/* ============================================================
+   RIGHT SIDE
+   ============================================================ */
+
+.admin-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* ============================================================
+   SEARCH (NO FLOATING DROPDOWN OR WHITE INPUT BOX)
+   ============================================================ */
+
+.admin-search-wrapper {
+  position: relative;
+}
+
+.admin-search {
+  width: 190px;
+  height: 36px;
+
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  padding: 0 0.75rem;
+
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+
+  color: var(--color-text-muted);
+
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.admin-search:focus-within {
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+}
+
+.admin-search input {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  font-family: var(--font-body);
+  font-size: 0.7rem;
+  color: var(--color-text);
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.admin-search input:focus,
+.admin-search input:focus-visible {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+.admin-search input:-webkit-autofill,
+.admin-search input:-webkit-autofill:hover,
+.admin-search input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+.admin-search input::placeholder {
+  color: var(--color-text-muted);
+}
+
+/* ============================================================
+   NOTIFICATIONS BUTTON & POPOVER
+   ============================================================ */
+
+.admin-notifications-wrap {
+  position: relative;
+}
+
+.admin-topbar-icon-btn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+
+  cursor: pointer;
+
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-topbar-icon-btn:hover,
+.admin-topbar-icon-btn[aria-expanded="true"] {
+  background: var(--color-surface-muted);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.admin-notification-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.admin-notifications-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: 0 14px 35px rgba(44, 27, 27, 0.14);
+
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.admin-notifications-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-notifications-header strong {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--color-dark);
+}
+
+.admin-notifications-header span {
+  display: block;
+  font-size: 0.66rem;
+  color: var(--color-text-muted);
+}
+
+.admin-notifications-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-mark-read-btn,
+.admin-close-popover-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface-muted);
+  color: var(--color-dark);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.3rem 0.5rem;
+  cursor: pointer;
+}
+
+.admin-close-popover-btn {
+  padding: 0.32rem;
+}
+
+.admin-notifications-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0.35rem;
+  max-height: 290px;
+  overflow-y: auto;
+}
+
+.admin-notification-item {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.65rem 0.7rem;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.admin-notification-item:hover {
+  background: var(--color-surface-muted);
+}
+
+.admin-notification-bullet {
+  width: 7px;
+  height: 7px;
+  margin-top: 0.32rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.admin-notification-item.is-unread .admin-notification-bullet {
+  background: var(--color-primary);
+}
+
+.admin-notification-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-notification-body strong {
+  font-size: 0.76rem;
+  color: var(--color-dark);
+}
+
+.admin-notification-body small {
+  font-size: 0.69rem;
+  color: var(--color-text-muted);
+  line-height: 1.35;
+}
+
+.admin-notification-item time {
+  flex-shrink: 0;
+  font-size: 0.64rem;
+  color: var(--color-text-muted);
+}
+
+/* ============================================================
+   ADMIN USER
+   ============================================================ */
+
+.admin-topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding-left: 0.6rem;
+  border-left: 1px solid var(--color-border);
+}
+
+.admin-topbar-avatar {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.admin-topbar-user-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-topbar-user-info strong {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-dark);
+}
+
+.admin-topbar-user-info span {
+  margin-top: 0.12rem;
+  font-size: 0.58rem;
+  color: var(--color-text-muted);
+}
+
+/* ============================================================
+   DARK MODE
+   ============================================================ */
+
+:root[data-theme="dark"] .admin-notifications-popover {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] .admin-notification-dot,
+:root[data-theme="dark"] .admin-notification-item.is-unread .admin-notification-bullet {
+  background: #d1a86b;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 850px) {
+  .admin-search {
+    width: 150px;
+  }
+
+  .admin-topbar {
+    padding: 0 1rem;
+  }
+}
+
+@media (max-width: 650px) {
+  .admin-topbar-heading h2 {
+    font-size: 0.9rem;
+  }
+
+  .admin-search {
+    display: none;
+  }
+
+  .admin-topbar-user-info {
+    display: none;
+  }
+
+  .admin-notifications-popover {
+    width: min(320px, calc(100vw - 24px));
+    right: -44px;
+  }
+}
+
+.admin-notifications-empty {
+  margin: 0;
+  padding: 1.1rem 0.75rem;
+  text-align: center;
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+.admin-spin {
+  animation: adminTopbarSpin 0.85s linear infinite;
+}
+
+@keyframes adminTopbarSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -30,6 +30,7 @@ def verify_password(
 def create_access_token(
     user_id: int,
     role: str,
+    *, staff_version: int | None = None,
 ) -> str:
     expire = datetime.now(timezone.utc) + timedelta(
         minutes=settings.jwt_access_token_expire_minutes
@@ -40,6 +41,9 @@ def create_access_token(
         "role": role,
         "exp": expire,
     }
+
+    if staff_version is not None:
+        payload["staff_version"] = staff_version
 
     return jwt.encode(
         payload,

@@ -47,6 +47,10 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if user.status != "active" or user.role != payload.get("role"):
+        raise HTTPException(401, "Account is inactive or the session has changed.")
+    if user.role == "employee":
+        raise HTTPException(403, "Use the employee workspace.")
     return user
 
 def require_admin(

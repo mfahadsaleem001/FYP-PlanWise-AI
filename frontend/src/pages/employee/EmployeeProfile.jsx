@@ -1,3 +1,4 @@
+import { employeeApi, useEmployee, initials as getInitials, displayDate } from "./employeeApi";
 import { useState } from "react";
 import {
   BadgeCheck, BriefcaseBusiness, Building2, CalendarDays, CheckCircle2,
@@ -8,24 +9,6 @@ import "./EmployeeDashboard.css";
 import "./PlannerHeader.css";
 import "./EmployeeProfile.css";
 
-const preview = {
-  firstName: "Fahad",
-  lastName: "Saleem",
-  email: "fahad@planwise.ai",
-  phone: "+92 300 1234567",
-  location: "Islamabad, Pakistan",
-  department: "Engineering",
-  role: "Backend Developer",
-  employeeId: "EMP-001",
-  joinedDate: "August 12, 2026",
-  bio: "Backend developer responsible for building and maintaining reliable project APIs, backend services, and system integrations.",
-};
-
-const skills = [
-  "Python", "FastAPI", "Flask", "PostgreSQL", "REST APIs",
-  "SQLAlchemy", "Git", "Backend Development",
-];
-
 const personalFields = [
   ["firstName", "First name", UserRound, "given-name"],
   ["lastName", "Last name", UserRound, "family-name"],
@@ -34,7 +17,7 @@ const personalFields = [
 ];
 
 const workFields = [
-  ["department", "Department", Building2],
+  ["experience", "Experience", Building2],
   ["role", "Position", BriefcaseBusiness],
   ["employeeId", "Employee ID", IdCard],
   ["joinedDate", "Joined", CalendarDays],
@@ -59,24 +42,38 @@ function Detail({ label, icon: Icon, children }) {
 }
 
 export default function EmployeeProfile() {
-  const [profile, setProfile] = useState(preview);
+  const { profile: account, refresh } = useEmployee();
+  const [firstName, ...rest] = account.name.split(" ");
+  const profile = { ...account, firstName, lastName: rest.join(" "), employeeId: account.id,
+    joinedDate: displayDate(account.joined) };
+  const skills = profile.skills;
   const [draft, setDraft] = useState(null);
-  const [saved, setSaved] = useState(false);
-  const initials = (profile.firstName[0] + profile.lastName[0]).toUpperCase();
+  const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const initials = getInitials(profile.name);
 
   function change(event) {
     const { name, value } = event.target;
     setDraft(current => ({ ...current, [name]: value }));
   }
 
-  function save(event) {
+  async function save(event) {
     event.preventDefault();
-    if (!draft) return;
-    const edited = { ...profile, bio: draft.bio.trim() };
-    for (const [name] of personalFields) edited[name] = draft[name].trim();
-    setProfile(edited);
-    setDraft(null);
-    setSaved(true);
+    if (!draft || busy) return;
+    setBusy(true);
+    try {
+      await employeeApi("/profile", "PUT", {
+        name: [draft.firstName.trim(), draft.lastName.trim()].filter(Boolean).join(" "),
+        phone: draft.phone, location: draft.location, bio: draft.bio,
+      });
+      await refresh();
+      setDraft(null);
+      setNotice("Profile saved.");
+    } catch (err) {
+      setNotice(err.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -90,23 +87,23 @@ export default function EmployeeProfile() {
         <div className="planner-copy">
           <span>Employee profile</span>
           <h1>{profile.firstName} {profile.lastName}</h1>
-          <p>{profile.role} · {profile.department}</p>
+          <p>{profile.role}</p>
           <div className="epr-status"><CheckCircle2 size={14} /> Active</div>
         </div>
         <div className="epr-actions">
           {!draft ? (
-            <button className="epr-edit" onClick={() => { setDraft(profile); setSaved(false); }}>
+            <button className="epr-edit" onClick={() => { setDraft(profile); setNotice(""); }}>
               <Pencil size={16} /> Edit profile
             </button>
           ) : (
             <>
               <button type="button" onClick={() => setDraft(null)}><X size={16} /> Cancel</button>
-              <button className="epr-save" type="submit" form="employee-info"><Save size={16} /> Save changes</button>
+              <button className="epr-save" disabled={busy} type="submit" form="employee-info"><Save size={16} /> Save changes</button>
             </>
           )}
         </div>
       </header>
-      {saved && <p className="epr-note" role="status"><BadgeCheck size={18} /> Changes saved for this preview only. Leaving or refreshing resets them.</p>}
+      {notice && <p className="epr-note" role="status"><BadgeCheck size={18} /> {notice}</p>}
       <form id="employee-info" onSubmit={save} onKeyDown={event => {
         if (event.key === "Escape") setDraft(null);
       }}>
@@ -117,7 +114,7 @@ export default function EmployeeProfile() {
                 {draft ? (
                   <input name={name} aria-label={label} autoComplete={autocomplete}
                     type={name === "phone" ? "tel" : "text"}
-                    required={name === "firstName" || name === "lastName"}
+                    required={name === "firstName"}
                     pattern={name.endsWith("Name") ? ".*\\S.*" : undefined}
                     maxLength={name === "phone" ? 30 : 90}
                     value={draft[name]} onChange={change} />
@@ -146,13 +143,14 @@ export default function EmployeeProfile() {
         </Panel>
         <Panel title="Professional skills" icon={Code2} tone="gold" delay="190ms">
           <ul className="epr-skills">
+            {!skills.length && <li>No skills added</li>}
             {skills.map(skill => <li key={skill}>{skill}</li>)}
           </ul>
         </Panel>
         {draft && (
           <div className="epr-actions">
             <button type="button" onClick={() => setDraft(null)}><X size={16} /> Cancel</button>
-            <button className="epr-save" type="submit"><Save size={16} /> Save changes</button>
+            <button className="epr-save" disabled={busy} type="submit"><Save size={16} /> Save changes</button>
           </div>
         )}
       </form>

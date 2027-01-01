@@ -1,15 +1,5 @@
-import BrandMark from "../../components/common/BrandMark";
-import {
-  ArrowRight,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  Mail,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
-
+import { EmployeeAuth, PasswordField, AuthError } from "./EmployeeAuth";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   completeEmployeePasswordSetup,
@@ -24,35 +14,22 @@ function EmployeeSetup() {
     confirmPassword: "",
   });
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] =
-    useState(false);
-
   const [employee, setEmployee] = useState(null);
-  const [token, setToken] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [token] = useState(() => new URLSearchParams(
+    window.location.hash.slice(1) || window.location.search
+  ).get("token"));
+  const [error, setError] = useState(token ? "" : "The setup link is missing its security token.");
+  const [loading, setLoading] = useState(Boolean(token));
   const [submitting, setSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    const setupToken = new URLSearchParams(
-      window.location.search
-    ).get("token");
-
-    if (!setupToken) {
-      setError("The setup link is missing its security token.");
-      setLoading(false);
-      return;
-    }
-
-    setToken(setupToken);
-
+    if (!token) return;
     let cancelled = false;
 
     async function loadEmployeeDetails() {
       try {
-        const data = await getEmployeeSetupDetails(setupToken);
+        const data = await getEmployeeSetupDetails(token);
 
         if (!cancelled) {
           setEmployee(data);
@@ -76,7 +53,7 @@ function EmployeeSetup() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [token]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -127,272 +104,40 @@ function EmployeeSetup() {
 
   if (success) {
     return (
-      <main className="employee-setup-page">
-        <div className="employee-setup-success-card">
-          <div className="employee-setup-success-icon">
-            <CheckCircle2 />
-          </div>
-
-          <span className="employee-setup-success-eyebrow">
-            ACCOUNT ACTIVATED
-          </span>
-
-          <h1>You're all set.</h1>
-
-          <p>
-            Your employee account has been successfully
-            activated. You can now sign in to your
-            PlanWise AI workspace.
-          </p>
-
-          <button
-            type="button"
-            className="employee-setup-success-button"
-            onClick={() => {
-              window.location.href = "/employee/login";
-            }}
-          >
-            <span>Continue to Employee Login</span>
-            <ArrowRight />
-          </button>
+      <EmployeeAuth setup label="ACCOUNT ACTIVATED" title="You're all set."
+        description="Your password is saved. Sign in with your work email to open your workspace.">
+        <div className="employee-setup-success-card" role="status">
+          <a className="admin-login-submit" href="/employee/login"><CheckCircle2 size={18} />Continue to sign in</a>
         </div>
-      </main>
+      </EmployeeAuth>
+    );
+  }
+
+  if (loading || !employee) {
+    return (
+      <EmployeeAuth setup label="ACCOUNT SETUP" title={loading ? "Checking invitation…" : "Invitation unavailable"}
+        description={loading ? "Verifying your work email." : "Ask your administrator to resend your invitation."}>
+        <AuthError error={error} />
+      </EmployeeAuth>
     );
   }
 
   return (
-    <main className="employee-setup-page">
-      <div className="employee-setup-shell">
-        <section className="employee-setup-brand-panel">
-          <div className="employee-setup-brand">
-            <BrandMark className="employee-setup-brand-mark" />
-
-            <span className="employee-setup-brand-name">
-              PlanWise <span>AI</span>
-            </span>
-          </div>
-
-          <div className="employee-setup-brand-content">
-            <span className="employee-setup-eyebrow">
-              EMPLOYEE INVITATION
-            </span>
-
-            <h1>
-              Welcome to your
-              <span> PlanWise workspace.</span>
-            </h1>
-
-            <p>
-              Your employee account has been created by
-              PlanWise administration. Complete your
-              account setup to access your assigned work.
-            </p>
-          </div>
-
-          <div className="employee-setup-security">
-            <div className="employee-setup-security-icon">
-              <ShieldCheck />
-            </div>
-
-            <div>
-              <strong>Secure account setup</strong>
-
-              <span>
-                This invitation is intended only for the
-                employee associated with this email address.
-              </span>
-            </div>
-          </div>
-        </section>
-
-        <section className="employee-setup-form-panel">
-          <div className="employee-setup-form-wrapper">
-            <div className="employee-setup-form-header">
-              <span className="employee-setup-form-eyebrow">
-                ACCOUNT SETUP
-              </span>
-
-              <h2>Accept Invitation</h2>
-
-              <p>
-                Review your account details and create
-                your password to activate your workspace.
-              </p>
-            </div>
-
-            {loading ? (
-              <p role="status">
-                Verifying invitation and loading employee details...
-              </p>
-            ) : employee ? (
-              <>
-                {/* Employee Name and Email Only */}
-                <div className="employee-setup-account-card">
-                  <div className="employee-setup-account-icon">
-                    <UserRound />
-                  </div>
-
-                  <div className="employee-setup-account-info">
-                    <strong>{employee.name}</strong>
-
-                    <span>
-                      <Mail />
-                      {employee.email}
-                    </span>
-                  </div>
-
-                  <div className="employee-setup-account-status">
-                    <span />
-                    Invitation
-                  </div>
-                </div>
-
-                <form
-                  className="employee-setup-form"
-                  onSubmit={handleSubmit}
-                >
-                  {error && (
-                    <div
-                      className="employee-setup-error"
-                      role="alert"
-                    >
-                      <ShieldCheck />
-                      <span>{error}</span>
-                    </div>
-                  )}
-
-                  <div className="employee-setup-field">
-                    <label htmlFor="setupPassword">
-                      Create Password
-                    </label>
-
-                    <div className="employee-setup-password-wrapper">
-                      <LockKeyhole />
-
-                      <input
-                        id="setupPassword"
-                        name="password"
-                        type={showPassword ? "text" : "password"}
-                        value={formData.password}
-                        onChange={handleChange}
-                        placeholder="Create your password"
-                        minLength={8}
-                        maxLength={128}
-                        autoComplete="new-password"
-                        required
-                      />
-
-                      <button
-                        type="button"
-                        className="employee-setup-password-toggle"
-                        onClick={() =>
-                          setShowPassword((current) => !current)
-                        }
-                        aria-label={
-                          showPassword
-                            ? "Hide password"
-                            : "Show password"
-                        }
-                      >
-                        {showPassword ? <EyeOff /> : <Eye />}
-                      </button>
-                    </div>
-
-                    <span className="employee-setup-password-hint">
-                      8–128 characters
-                    </span>
-                  </div>
-
-                  <div className="employee-setup-field">
-                    <label htmlFor="setupConfirmPassword">
-                      Confirm Password
-                    </label>
-
-                    <div className="employee-setup-password-wrapper">
-                      <LockKeyhole />
-
-                      <input
-                        id="setupConfirmPassword"
-                        name="confirmPassword"
-                        type={
-                          showConfirmPassword ? "text" : "password"
-                        }
-                        value={formData.confirmPassword}
-                        onChange={handleChange}
-                        placeholder="Confirm your password"
-                        minLength={8}
-                        maxLength={128}
-                        autoComplete="new-password"
-                        required
-                      />
-
-                      <button
-                        type="button"
-                        className="employee-setup-password-toggle"
-                        onClick={() =>
-                          setShowConfirmPassword(
-                            (current) => !current
-                          )
-                        }
-                        aria-label={
-                          showConfirmPassword
-                            ? "Hide confirm password"
-                            : "Show confirm password"
-                        }
-                      >
-                        {showConfirmPassword ? <EyeOff /> : <Eye />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="employee-setup-password-rules">
-                    <div>
-                      <CheckCircle2 />
-                      <span>
-                        Password must contain 8–128 characters.
-                      </span>
-                    </div>
-
-                    <div>
-                      <CheckCircle2 />
-                      <span>
-                        Both password fields must match.
-                      </span>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="employee-setup-submit"
-                    disabled={submitting}
-                  >
-                    <span>
-                      {submitting
-                        ? "Creating Account..."
-                        : "Accept Invitation & Create Account"}
-                    </span>
-                    <ArrowRight />
-                  </button>
-                </form>
-              </>
-            ) : (
-              <div
-                className="employee-setup-error"
-                role="alert"
-              >
-                <ShieldCheck />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <div className="employee-setup-footer">
-              <span>Already activated your account?</span>
-              <a href="/employee/login">Employee Login</a>
-            </div>
-          </div>
-        </section>
-      </div>
-    </main>
+    <EmployeeAuth setup label="ACCOUNT SETUP" title="Create your password"
+      description="Choose a password between 8 and 128 characters.">
+      <form className="admin-login-form" onSubmit={handleSubmit}>
+        <div className="staff-invite">
+          <strong>{employee.name}</strong>
+          <span>{employee.email}</span>
+        </div>
+        <PasswordField name="password" label="New password" value={formData.password} onChange={handleChange} />
+        <PasswordField name="confirmPassword" label="Confirm password" value={formData.confirmPassword} onChange={handleChange} />
+        <AuthError error={error} />
+        <button className="admin-login-submit" type="submit" disabled={submitting}>
+          <span>{submitting ? "Activating…" : "Activate account"}</span><ArrowRight size={17} />
+        </button>
+      </form>
+    </EmployeeAuth>
   );
 }
 

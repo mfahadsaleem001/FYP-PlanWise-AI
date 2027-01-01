@@ -1,3 +1,4 @@
+import EmployeeMessages from "../pages/employee/EmployeeMessages";
 import Messages from "../components/common/Messages";
 import AdminLayout from "../layouts/AdminLayout";
 
@@ -17,7 +18,14 @@ import { watchAdminSession, sessionDue } from "../services/adminSession";
 import "./AdminPolish.css";
 
 function AdminInbox() {
-  return <Messages admin />;
+  const [staff, setStaff] = useState(false);
+  return <>
+    <div className="em-inbox-tabs">
+      <button className="ecoll-action" aria-pressed={!staff} onClick={() => setStaff(false)}>Users</button>
+      <button className="ecoll-action" aria-pressed={staff} onClick={() => setStaff(true)}>Employees</button>
+    </div>
+    {staff ? <EmployeeMessages admin /> : <Messages admin />}
+  </>;
 }
 
 const pages = {

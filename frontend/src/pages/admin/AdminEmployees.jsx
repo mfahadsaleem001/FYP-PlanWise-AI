@@ -1,3 +1,4 @@
+import { adminInbox } from "../../services/api";
 import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import {
   useCallback,
@@ -399,6 +400,19 @@ function Employees() {
   // VIEW EMPLOYEE
   // ============================================================
 
+  async function resendInvitation() {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await adminInbox("/admin/employees/" + selectedEmployee.id + "/resend-setup", "POST");
+      showToast("New invitation sent. The previous link has expired.", "success");
+    } catch (err) {
+      showToast(err.message, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const openEmployee = (employee) => {
     setSelectedEmployee(employee);
     setShowEmployeeModal(true);
@@ -475,13 +489,16 @@ function Employees() {
       setShowAddEmployeeModal(false);
 
       showToast(
-        "Employee created successfully.",
+        "Employee created. Setup link sent to the work email.",
         "success"
       );
 
       await fetchEmployees();
     } catch (err) {
-      console.error("Create employee failed:", err);
+      if (err.message.includes("account was created")) {
+        setShowAddEmployeeModal(false);
+        await fetchEmployees();
+      }
 
       showToast(
         getErrorMessage(
@@ -1179,6 +1196,12 @@ function Employees() {
                 Close
               </button>
 
+              {selectedEmployee.accountStatus === "Pending Setup" && (
+                <button type="button" className="admin-employee-modal-primary"
+                  disabled={saving} onClick={resendInvitation}>
+                  {saving ? "Sending…" : "Resend invite"}
+                </button>
+              )}
               <button
                 type="button"
                 className="admin-employee-modal-primary"

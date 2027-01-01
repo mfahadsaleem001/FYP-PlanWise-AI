@@ -145,3 +145,6 @@
   .em-page .em-thread form textarea { font-size: 16px; }
   .em-options button { height: 80px; }
 }
+
+.em-inbox-tabs { display:flex; gap:8px; margin-bottom:14px; }
+.em-inbox-tabs button[aria-pressed=true] { background:#781e3c; color:white; }

@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.employee_setup_token import EmployeeSetupToken
+from app.models.user import User
 
 
 SETUP_TOKEN_EXPIRE_MINUTES = 30
@@ -20,6 +21,10 @@ def create_setup_token(
     *,
     user_id: int,
 ) -> str:
+    user = db.scalar(select(User).where(User.id == user_id).with_for_update()
+                     .execution_options(populate_existing=True))
+    if user is None or user.status != "pending_setup" or user.role != "employee" or user.password_hash:
+        raise ValueError("Account is not pending setup.")
     raw_token = secrets.token_urlsafe(32)
     token_hash = hash_setup_token(raw_token)
 

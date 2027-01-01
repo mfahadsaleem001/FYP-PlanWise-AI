@@ -143,7 +143,8 @@ export async function adminLogin(email, password) {
 
 export async function getEmployeeSetupDetails(token) {
   const response = await fetch(
-    `${API_BASE_URL}/api/admin/employees/setup-details?token=${encodeURIComponent(token)}`
+    `${API_BASE_URL}/api/admin/employees/setup-details`,
+    { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) }
   );
 
   return handleResponse(

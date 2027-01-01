@@ -1,0 +1,2388 @@
+/* ============================================================
+   ADMIN PROJECTS
+============================================================ */
+
+.admin-projects {
+  width: 100%;
+  min-width: 0;
+  max-width: 1500px;
+  min-height: calc(100vh - var(--topbar-height));
+  margin: 0 auto;
+  padding: 2px 2px 25px;
+  box-sizing: border-box;
+  color: var(--color-text);
+  background: transparent;
+  animation: adminProjectsPageIn 0.35s ease both;
+}
+
+/* ============================================================
+   HEADER
+============================================================ */
+
+.admin-projects-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 22px;
+  animation: adminProjectsHeaderIn 0.42s ease both;
+}
+
+.admin-projects-header-content {
+  min-width: 0;
+}
+
+.admin-projects-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: 7px;
+  color: var(--color-accent);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.admin-projects-header h1 {
+  margin: 0;
+  color: var(--color-dark);
+  font-family: var(--font-heading);
+  font-size: clamp(25px, 2.2vw, 32px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.admin-projects-header p {
+  max-width: 620px;
+  margin: 7px 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* ============================================================
+   SUMMARY CARDS
+============================================================ */
+
+/* ============================================================
+   MAIN PANEL
+============================================================ */
+
+.admin-project-panel {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  opacity: 0;
+  animation: adminProjectPanelIn 0.48s ease 270ms forwards;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.admin-project-panel::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(177, 138, 82, 0.35),
+    transparent
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.admin-project-panel:hover {
+  border-color: rgba(113, 29, 60, 0.14);
+  box-shadow: var(--shadow-md);
+}
+
+/* ============================================================
+   TOOLBAR
+============================================================ */
+
+/* ============================================================
+   SEARCH
+============================================================ */
+
+/* ============================================================
+   FILTERS
+============================================================ */
+
+/* ============================================================
+   TABLE
+============================================================ */
+
+.admin-project-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.admin-project-table {
+  width: 100%;
+  min-width: 1180px;
+  border-collapse: collapse;
+}
+
+.admin-project-table thead {
+  background: var(--color-surface-muted);
+}
+
+.admin-project-table th {
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.065em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.admin-project-table td {
+  height: 65px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-size: 10px;
+  vertical-align: middle;
+}
+
+.admin-project-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-project-row {
+  opacity: 0;
+  animation: adminProjectRowReveal 0.42s ease forwards;
+  animation-delay: min(calc(var(--row-index, 0) * 38ms), 320ms);
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.admin-project-row:hover {
+  background: rgba(113, 29, 60, 0.025);
+  box-shadow: inset 3px 0 0 rgba(113, 29, 60, 0.5);
+}
+
+/* ============================================================
+   PROJECT CELL
+============================================================ */
+
+.project-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.project-name-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 35px;
+  width: 35px;
+  height: 35px;
+  border: 1px solid rgba(113, 29, 60, 0.14);
+  border-radius: 7px;
+  background: rgba(113, 29, 60, 0.07);
+  color: var(--color-primary);
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.admin-project-row:hover .project-name-icon {
+  transform: translateX(1px);
+  border-color: rgba(113, 29, 60, 0.24);
+  background: rgba(113, 29, 60, 0.1);
+}
+
+.project-name-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.project-name-info strong {
+  max-width: 190px;
+  overflow: hidden;
+  color: var(--color-dark);
+  font-size: 10px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-name-info span {
+  color: var(--color-text-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   OWNER
+============================================================ */
+
+.project-owner-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 125px;
+  color: var(--color-text-muted);
+}
+
+.project-owner-cell svg {
+  flex: 0 0 auto;
+  color: var(--color-primary);
+}
+
+.project-owner-cell span {
+  color: var(--color-dark);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   TYPE
+============================================================ */
+
+.project-type-text {
+  display: inline-block;
+  max-width: 155px;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   ESTIMATION
+============================================================ */
+
+.project-estimation-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 105px;
+}
+
+.project-estimation-cell strong {
+  color: var(--color-dark);
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.project-estimation-cell span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-muted);
+  font-size: 8px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   PROGRESS
+============================================================ */
+
+.project-progress-cell {
+  width: 105px;
+}
+
+.project-progress-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 5px;
+}
+
+.project-progress-header span {
+  color: var(--color-dark);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.project-progress-bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.project-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition: width 0.4s ease;
+}
+
+/* ============================================================
+   TEAM
+============================================================ */
+
+.project-team-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+}
+
+.project-team-cell svg {
+  color: var(--color-primary);
+}
+
+.project-team-cell span {
+  color: var(--color-dark);
+  font-size: 10px;
+  font-weight: 800;
+}
+
+/* ============================================================
+   RISK BADGES
+============================================================ */
+
+.project-risk-badge,
+.project-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.project-risk-badge.low {
+  border-color: rgba(63, 115, 85, 0.18);
+  background: rgba(63, 115, 85, 0.08);
+  color: var(--color-success);
+}
+
+.project-risk-badge.medium {
+  border-color: rgba(177, 138, 82, 0.2);
+  background: rgba(177, 138, 82, 0.08);
+  color: var(--color-accent);
+}
+
+.project-risk-badge.high {
+  border-color: rgba(163, 59, 59, 0.18);
+  background: rgba(163, 59, 59, 0.07);
+  color: var(--color-danger);
+}
+
+/* ============================================================
+   STATUS BADGES
+============================================================ */
+
+.project-status-badge.completed {
+  border-color: rgba(63, 115, 85, 0.18);
+  background: rgba(63, 115, 85, 0.08);
+  color: var(--color-success);
+}
+
+.project-status-badge.in-development {
+  border-color: rgba(113, 29, 60, 0.18);
+  background: rgba(113, 29, 60, 0.07);
+  color: var(--color-primary);
+}
+
+.project-status-badge.planning {
+  border-color: rgba(177, 138, 82, 0.2);
+  background: rgba(177, 138, 82, 0.08);
+  color: var(--color-accent);
+}
+
+.project-status-badge.on-hold {
+  border-color: rgba(118, 105, 105, 0.18);
+  background: rgba(118, 105, 105, 0.07);
+  color: var(--color-text-muted);
+}
+
+/* ============================================================
+   ACTIONS
+============================================================ */
+
+.project-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.project-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.project-action-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-primary);
+  background: rgba(113, 29, 60, 0.05);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ============================================================
+   EMPTY STATE
+============================================================ */
+
+.project-empty-cell {
+  height: 250px !important;
+  text-align: center;
+}
+
+.project-empty-cell svg {
+  display: block;
+  margin: 0 auto 10px;
+  color: var(--color-text-muted);
+}
+
+.project-empty-cell strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--color-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.project-empty-cell span {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
+
+/* ============================================================
+   FOOTER
+============================================================ */
+
+.projects-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 55px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.projects-footer-info {
+  color: var(--color-text-muted);
+  font-size: 9px;
+  font-weight: 650;
+}
+
+.projects-pagination {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.projects-page-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.projects-page-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--color-primary);
+  background: rgba(113, 29, 60, 0.05);
+  color: var(--color-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.projects-page-btn.active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.projects-page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   MODAL OVERLAY
+============================================================ */
+
+.project-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(44, 27, 27, 0.42);
+  backdrop-filter: blur(2px);
+  animation: projectModalOverlayIn 0.2s ease both;
+}
+
+/* ============================================================
+   MODAL
+============================================================ */
+
+.project-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, 100%);
+  max-height: calc(100vh - 150px);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 22px 60px rgba(44, 27, 27, 0.2);
+  overflow: hidden;
+  animation: projectModalIn 0.25s ease both;
+}
+
+.project-full-modal {
+  width: min(850px, 100%);
+  max-height: calc(100vh - 150px);
+}
+
+/* ============================================================
+   MODAL HEADER
+============================================================ */
+
+.project-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.project-modal-label {
+  display: inline-flex;
+  margin-bottom: 6px;
+  color: var(--color-accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  line-height: 1;
+}
+
+.project-modal-header h2 {
+  margin: 0;
+  color: var(--color-dark);
+  font-family: var(--font-heading);
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.project-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.project-modal-close:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-primary);
+  background: rgba(113, 29, 60, 0.05);
+  color: var(--color-primary);
+}
+
+/* ============================================================
+   MODAL BODY
+============================================================ */
+
+.project-modal-body {
+  max-height: calc(100vh - 160px);
+  padding: 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.project-modal-status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
+/* ============================================================
+   DESCRIPTION
+============================================================ */
+
+.project-modal-description {
+  margin-bottom: 20px;
+}
+
+.project-modal-description h3 {
+  margin: 0 0 7px;
+  color: var(--color-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.project-modal-description p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+/* ============================================================
+   DETAIL GRID
+============================================================ */
+
+.project-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+
+.project-detail-item {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-background);
+}
+
+.project-detail-item > span {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--color-text-muted);
+  font-size: 8px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.project-detail-item > strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-dark);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-detail-item > strong svg {
+  flex: 0 0 auto;
+  color: var(--color-primary);
+}
+
+/* ============================================================
+   MODAL SECTIONS
+============================================================ */
+
+.project-modal-section {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--color-border);
+}
+
+.project-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.project-section-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.project-section-heading svg {
+  flex: 0 0 auto;
+  color: var(--color-primary);
+}
+
+.project-section-heading h3 {
+  margin: 0;
+  color: var(--color-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.project-section-heading > strong {
+  color: var(--color-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.project-modal-progress {
+  margin-top: 12px;
+}
+
+/* ============================================================
+   TEAM LIST
+============================================================ */
+
+.project-team-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.project-team-member {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-background);
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.project-team-member:hover {
+  transform: translateY(-1px);
+  border-color: rgba(113, 29, 60, 0.18);
+  background: var(--color-surface);
+}
+
+.project-team-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(113, 29, 60, 0.14);
+  border-radius: 7px;
+  background: rgba(113, 29, 60, 0.07);
+  color: var(--color-primary);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.project-team-member > div:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.project-team-member strong {
+  overflow: hidden;
+  color: var(--color-dark);
+  font-size: 9px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-team-member span {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   ADMIN NOTE
+============================================================ */
+
+.project-admin-note {
+  padding: 12px;
+  border: 1px solid rgba(177, 138, 82, 0.2);
+  border-radius: 7px;
+  background: rgba(177, 138, 82, 0.06);
+}
+
+.project-admin-note p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 9px;
+  line-height: 1.6;
+}
+
+/* ============================================================
+   MODAL ACTIONS
+============================================================ */
+
+.project-primary-btn,
+.project-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 800;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.project-primary-btn {
+  border: 1px solid var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
+.project-primary-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
+  box-shadow: var(--shadow-md);
+}
+
+.project-secondary-btn {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.project-secondary-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-primary);
+  background: rgba(113, 29, 60, 0.05);
+  color: var(--color-primary);
+}
+
+/* ============================================================
+   ANIMATIONS
+============================================================ */
+
+@keyframes adminProjectsPageIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes adminProjectsHeaderIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes adminProjectCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes adminProjectPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes adminProjectRowReveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes projectModalOverlayIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes projectModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ============================================================
+   DARK MODE
+============================================================ */
+
+:root[data-theme="dark"] .project-name-icon {
+  background: rgba(154, 61, 95, 0.12);
+  border-color: rgba(154, 61, 95, 0.22);
+}
+
+:root[data-theme="dark"] .admin-project-row:hover {
+  background: rgba(154, 61, 95, 0.045);
+  box-shadow: inset 3px 0 0 rgba(154, 61, 95, 0.65);
+}
+
+:root[data-theme="dark"] .project-team-avatar {
+  background: rgba(154, 61, 95, 0.12);
+  border-color: rgba(154, 61, 95, 0.22);
+}
+
+:root[data-theme="dark"] .project-admin-note {
+  background: rgba(201, 166, 107, 0.07);
+}
+
+:root[data-theme="dark"] .project-modal-overlay {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+:root[data-theme="dark"] .admin-project-panel::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(201, 166, 107, 0.3),
+    transparent
+  );
+}
+
+/* ============================================================
+   RESPONSIVE
+============================================================ */
+
+@media (max-width: 900px) {
+  .admin-projects {
+    padding: 2px 0 20px;
+  }
+
+  .admin-projects-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 650px) {
+  .admin-projects {
+    padding: 2px 0 20px;
+  }
+
+  .admin-projects-header {
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .admin-projects-header h1 {
+    font-size: 25px;
+  }
+
+  .admin-projects-header p {
+    margin-top: 6px;
+    font-size: 12px;
+  }
+
+  .projects-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .projects-pagination {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .project-modal-overlay {
+    align-items: flex-end;
+    padding: 8px;
+  }
+
+  .project-modal {
+    width: 100%;
+    max-height: calc(100vh - 16px);
+    border-radius: 10px;
+  }
+
+  .project-detail-grid,
+  .project-team-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 430px) {
+
+  .projects-footer {
+    padding: 10px 14px;
+  }
+
+  .project-primary-btn,
+  .project-secondary-btn {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-projects,
+  .admin-projects-header,
+  .admin-project-panel,
+  .admin-project-row,
+  .project-modal,
+  .project-modal-overlay {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .project-action-btn,
+  .projects-page-btn,
+  .project-modal-close,
+  .project-primary-btn,
+  .project-secondary-btn,
+  .project-team-member {
+    transition: none !important;
+  }
+}
+
+/* =========================================
+   PROFESSIONAL PROJECT CONNECTION ERROR
+========================================= */
+
+.projects-error-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  margin: 0 0 24px;
+  padding: 24px;
+  background: #fffaf5;
+  border: 1px solid #ead9c7;
+  border-left: 4px solid #711d3c;
+  border-radius: 8px;
+  box-shadow: 0 5px 18px rgba(44, 27, 27, 0.04);
+}
+
+.projects-error-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  color: #711d3c;
+  background: #f3e5e8;
+  border-radius: 8px;
+}
+
+.projects-error-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.projects-error-eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  color: #9b7548;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.projects-error-content h3 {
+  margin: 0 0 8px;
+  color: #2c1b1b;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.projects-error-content > p {
+  margin: 0;
+  color: #746564;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.projects-error-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 17px;
+  padding: 10px 15px;
+  color: #ffffff;
+  background: #711d3c;
+  border: 1px solid #711d3c;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.projects-error-retry:hover:not(:disabled) {
+  background: #57152e;
+  border-color: #57152e;
+  transform: translateY(-1px);
+}
+
+.projects-error-retry:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.projects-error-details {
+  margin-top: 12px;
+  color: #746564;
+  font-size: 12px;
+}
+
+.projects-error-details summary {
+  width: fit-content;
+  color: #711d3c;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.projects-error-details p {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-projects-spin {
+  animation: projects-spin 1s linear infinite;
+}
+
+@keyframes projects-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .projects-error-state {
+    gap: 12px;
+    padding: 17px;
+  }
+
+  .projects-error-icon {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .projects-error-content h3 {
+    font-size: 15px;
+  }
+}
+
+/* ============================================================
+   ASSIGNED RESOURCES — PROJECT DETAILS MODAL
+============================================================ */
+
+.project-modal-section {
+  min-width: 0;
+}
+
+/* Resource section heading */
+.project-modal-section .project-section-heading {
+  margin-bottom: 14px;
+  padding-bottom: 11px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.project-modal-section .project-section-heading h3 {
+  color: var(--color-dark);
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.project-modal-section .project-section-heading svg {
+  width: 17px;
+  height: 17px;
+  color: var(--color-primary);
+}
+
+/* Empty-state message inside resource section */
+.project-modal-section > p,
+.project-modal-section > div > p {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 20px 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background);
+  color: var(--color-text-muted);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.8;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+/* Resource cards, if records exist */
+.project-modal-section .project-detail-item,
+.project-modal-section .project-team-member {
+  box-sizing: border-box;
+  min-width: 0;
+  border-color: var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background);
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.project-modal-section .project-detail-item:hover,
+.project-modal-section .project-team-member:hover {
+  border-color: rgba(113, 29, 60, 0.3);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.project-modal-section .project-detail-item > span {
+  color: var(--color-text-muted);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.project-modal-section .project-detail-item > strong {
+  color: var(--color-dark);
+  font-size: 11px;
+  font-weight: 750;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Any buttons rendered inside the resource section */
+.project-modal-section button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-family: var(--font-body);
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.project-modal-section button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.project-modal-section button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.project-modal-section button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Dark mode */
+:root[data-theme="dark"] .project-modal-section > p,
+:root[data-theme="dark"] .project-modal-section > div > p {
+  border-color: var(--color-border);
+  background: var(--color-background);
+  color: var(--color-text-muted);
+}
+
+:root[data-theme="dark"] .project-modal-section .project-detail-item:hover,
+:root[data-theme="dark"] .project-modal-section .project-team-member:hover {
+  border-color: rgba(201, 166, 107, 0.35);
+  background: var(--color-surface);
+}
+
+/* Responsive */
+@media (max-width: 650px) {
+  .project-modal-section .project-section-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .project-modal-section > p,
+  .project-modal-section > div > p {
+    padding: 16px 12px;
+    font-size: 10px;
+  }
+
+  .project-modal-section button {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+
+/* Modal footer buttons only */
+
+/* Both Close buttons: same color */
+
+/* Back to Details: same color as View Full Project inside the modal */
+
+/* Mobile spacing */
+
+
+/* Both Close buttons — same burgundy color */
+
+/* Back to Details and View Full Project — same color */
+
+/* Space between modal buttons */
+
+
+/* ===== FIX MODAL BUTTON COLORS ===== */
+
+/* Dono modals ka first button: CLOSE — Burgundy */
+
+/* Dono modals ka second button:
+   View Full Project / Back to Details — Ivory + Gold */
+
+/* Close button hover */
+
+/* View Full Project / Back to Details hover */
+
+/* Button spacing */
+
+/* ================================
+   Employee Assignment Modal
+================================ */
+
+.project-assignment-modal {
+  width: min(680px, 95vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.project-assignment-modal .project-modal-header p {
+  margin: 6px 0 0;
+  color: #76665f;
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.project-assignment-modal .project-modal-body {
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.project-assignment-modal .project-modal-body > p {
+  margin: 0 0 16px;
+  color: #65534d;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.project-assignment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0;
+}
+
+.project-assignment-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid #e7dcd2;
+  border-radius: 10px;
+  background: #fffdf9;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.project-assignment-option:hover {
+  border-color: #b18a52;
+  background: #faf4eb;
+}
+
+.project-assignment-option.selected {
+  border-color: #711d3c;
+  background: #f8edf1;
+}
+
+.project-assignment-option input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  accent-color: #711d3c;
+  cursor: pointer;
+}
+
+.project-assignment-employee-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.project-assignment-employee-info strong {
+  color: #2c1b1b;
+  font-size: 0.93rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.project-assignment-employee-info span {
+  color: #796a62;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.project-assignment-status {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #f0e7d9;
+  color: #71562f;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+/* ================================
+   Responsive Assignment Modal
+================================ */
+
+@media (max-width: 600px) {
+  .project-assignment-modal {
+    width: 96vw;
+    max-height: 92vh;
+  }
+
+  .project-assignment-modal .project-modal-body {
+    padding: 16px;
+  }
+
+  .project-assignment-option {
+    gap: 9px;
+    padding: 11px;
+  }
+
+  .project-assignment-status {
+    padding: 4px 6px;
+    font-size: 0.65rem;
+  }
+}
+
+/* ============================================================
+   EMPLOYEE ASSIGNMENT MODAL — PLANWISE AI
+   Premium • Compact • Responsive • Theme Consistent
+============================================================ */
+
+.project-assignment-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  box-shadow: 0 24px 65px rgba(44, 27, 27, 0.2);
+  overflow: hidden;
+}
+
+/* ------------------------------------------------------------
+   HEADER
+------------------------------------------------------------ */
+
+.project-assignment-modal .project-modal-header {
+  flex-shrink: 0;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.project-assignment-modal .project-modal-label {
+  display: inline-flex;
+  margin-bottom: 6px;
+  color: var(--color-accent);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.project-assignment-modal .project-modal-header h2 {
+  margin: 0;
+  color: var(--color-dark);
+  font-family: var(--font-heading);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.project-assignment-modal .assignment-project-name {
+  margin: 5px 0 0;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.project-assignment-modal .project-modal-close {
+  flex-shrink: 0;
+}
+
+/* ------------------------------------------------------------
+   SCROLLABLE CONTENT
+------------------------------------------------------------ */
+
+.project-assignment-modal .project-modal-body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  padding: 18px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.project-assignment-modal .assignment-description {
+  margin: 0 0 15px;
+  color: var(--color-text-muted);
+  font-size: 11px;
+  line-height: 1.75;
+}
+
+/* ------------------------------------------------------------
+   SELECTED EMPLOYEES COUNTER
+------------------------------------------------------------ */
+
+.project-assignment-modal .assignment-selection-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 11px 13px;
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary);
+  border-radius: 7px;
+  background: var(--color-background);
+}
+
+.project-assignment-modal .assignment-summary-content {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.project-assignment-modal .assignment-summary-label {
+  color: var(--color-dark);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.project-assignment-modal .assignment-summary-hint {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.project-assignment-modal .assignment-selection-count {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(113, 29, 60, 0.15);
+  border-radius: 7px;
+  background: rgba(113, 29, 60, 0.07);
+  color: var(--color-primary);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* ------------------------------------------------------------
+   EMPLOYEE LIST
+------------------------------------------------------------ */
+
+.project-assignment-modal .project-assignment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 330px;
+  margin: 0;
+  padding: 2px 3px 4px 1px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+
+/* Employee row */
+
+.project-assignment-modal .project-assignment-option {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  cursor: pointer;
+  transition:
+    border-color 0.18s ease,
+    background 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.project-assignment-modal .project-assignment-option:hover {
+  border-color: rgba(177, 138, 82, 0.75);
+  background: var(--color-background);
+}
+
+.project-assignment-modal .project-assignment-option.selected {
+  border-color: var(--color-primary);
+  background: rgba(113, 29, 60, 0.045);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.project-assignment-modal .project-assignment-option.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.project-assignment-modal
+  .project-assignment-option.disabled:hover {
+  border-color: var(--color-border);
+  background: var(--color-surface);
+  box-shadow: none;
+}
+
+/* Checkbox */
+
+.project-assignment-modal
+  .project-assignment-option
+  input[type="checkbox"] {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.project-assignment-modal
+  .project-assignment-option
+  input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Employee avatar */
+
+.project-assignment-modal .assignment-employee-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(113, 29, 60, 0.13);
+  border-radius: 8px;
+  background: rgba(113, 29, 60, 0.07);
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.project-assignment-modal
+  .project-assignment-option.selected
+  .assignment-employee-avatar {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+/* Employee details */
+
+.project-assignment-modal .project-assignment-employee-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.project-assignment-modal .assignment-employee-name {
+  color: var(--color-dark);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.project-assignment-modal .assignment-employee-role,
+.project-assignment-modal .assignment-employee-email {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Availability label */
+
+.project-assignment-modal .project-assignment-status {
+  display: inline-flex;
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 3px 7px;
+  border: 1px solid rgba(177, 138, 82, 0.2);
+  border-radius: 5px;
+  background: rgba(177, 138, 82, 0.08);
+  color: var(--color-accent);
+  font-size: 9px;
+  font-weight: 750;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Selected indicator — if included in JSX */
+
+.project-assignment-modal .assignment-selected-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  color: var(--color-primary);
+  font-size: 9px;
+  font-weight: 800;
+}
+
+.project-assignment-modal .assignment-selected-indicator svg {
+  flex-shrink: 0;
+}
+
+/* ------------------------------------------------------------
+   LOADING STATE
+------------------------------------------------------------ */
+
+.project-assignment-modal .assignment-loading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 20px 15px;
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background);
+  color: var(--color-primary);
+}
+
+.project-assignment-modal .assignment-loading > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.project-assignment-modal .assignment-loading strong {
+  color: var(--color-dark);
+  font-size: 11px;
+}
+
+.project-assignment-modal .assignment-loading span {
+  color: var(--color-text-muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+/* ------------------------------------------------------------
+   EMPTY STATE
+------------------------------------------------------------ */
+
+.project-assignment-modal .assignment-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 25px 15px;
+  border: 1px dashed var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background);
+  text-align: center;
+}
+
+.project-assignment-modal .assignment-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: rgba(113, 29, 60, 0.07);
+  color: var(--color-primary);
+}
+
+.project-assignment-modal .assignment-empty-state h3 {
+  margin: 0;
+  color: var(--color-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.project-assignment-modal .assignment-empty-state p {
+  max-width: 340px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+/* ------------------------------------------------------------
+   ERROR AND SUCCESS MESSAGES
+------------------------------------------------------------ */
+
+.project-assignment-modal .assignment-error,
+.project-assignment-modal .assignment-success {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 13px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  font-size: 10px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.project-assignment-modal .assignment-error {
+  border: 1px solid rgba(163, 59, 59, 0.2);
+  background: rgba(163, 59, 59, 0.06);
+  color: var(--color-danger);
+}
+
+.project-assignment-modal .assignment-success {
+  border: 1px solid rgba(63, 115, 85, 0.2);
+  background: rgba(63, 115, 85, 0.07);
+  color: var(--color-success);
+}
+
+.project-assignment-modal .assignment-error svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ------------------------------------------------------------
+   FOOTER AND BUTTONS
+------------------------------------------------------------ */
+
+.project-assignment-modal .project-primary-btn,
+.project-assignment-modal .project-secondary-btn {
+  min-height: 35px;
+  padding: 0 13px;
+  border-radius: 7px;
+  font-size: 10px;
+}
+
+.project-assignment-modal .project-primary-btn {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.project-assignment-modal .project-primary-btn:hover:not(:disabled) {
+  border-color: var(--color-primary-dark);
+  background: var(--color-primary-dark);
+  color: #ffffff;
+}
+
+.project-assignment-modal .project-secondary-btn {
+  border-color: var(--color-border);
+  background: var(--color-background);
+  color: var(--color-dark);
+}
+
+.project-assignment-modal .project-secondary-btn:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-surface-muted);
+  color: var(--color-primary);
+}
+
+.project-assignment-modal button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ------------------------------------------------------------
+   DARK MODE
+------------------------------------------------------------ */
+
+:root[data-theme="dark"]
+  .project-assignment-modal
+  .project-assignment-option {
+  background: var(--color-background);
+}
+
+:root[data-theme="dark"]
+  .project-assignment-modal
+  .project-assignment-option.selected {
+  background: rgba(154, 61, 95, 0.12);
+}
+
+:root[data-theme="dark"]
+  .project-assignment-modal
+  .assignment-selection-count {
+  border-color: var(--color-border);
+  background: var(--color-surface-muted);
+}
+
+:root[data-theme="dark"]
+  .project-assignment-modal
+  .assignment-empty-state,
+:root[data-theme="dark"]
+  .project-assignment-modal
+  .assignment-loading {
+  background: var(--color-background);
+}
+
+/* ------------------------------------------------------------
+   RESPONSIVE
+------------------------------------------------------------ */
+
+@media (max-width: 600px) {
+  .project-assignment-modal {
+    width: 100%;
+    max-height: calc(100vh - 16px);
+    border-radius: 10px;
+  }
+
+  .project-assignment-modal .project-modal-header {
+    padding: 15px 16px;
+  }
+
+  .project-assignment-modal .project-modal-header h2 {
+    font-size: 19px;
+  }
+
+  .project-assignment-modal .project-modal-body {
+    padding: 15px 16px;
+  }
+
+  .project-assignment-modal .project-assignment-list {
+    max-height: 42vh;
+  }
+
+  .project-assignment-modal .project-assignment-option {
+    gap: 9px;
+    padding: 10px;
+  }
+
+  .project-assignment-modal .assignment-employee-avatar {
+    flex-basis: 33px;
+    width: 33px;
+    height: 33px;
+  }
+
+  .project-assignment-modal .assignment-selected-indicator span {
+    display: none;
+  }
+}
+
+@media (max-width: 400px) {
+
+  .project-assignment-modal .assignment-summary-hint {
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-assignment-modal .project-assignment-option {
+    transition: none;
+  }
+}
+
+/* Match the shared dashboard palette and layout. */
+
+.admin-projects {
+  --color-surface: var(--pw-card);
+  --color-surface-muted: var(--pw-soft);
+  --color-text: var(--pw-text);
+  --color-text-muted: var(--pw-muted);
+  --color-dark: var(--pw-text);
+  --color-border: var(--pw-line);
+  min-height: 0;
+  padding: 2px 2px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-projects-header {
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+
+.admin-projects-header h1 { margin: 4px 0 0; line-height: 1.22; letter-spacing: -.035em; }
+
+.admin-projects-header p { font-size: 14px; margin: 6px 0 0; line-height: 1.5; }
+
+.admin-projects-eyebrow, .admin-projects .project-modal-label { color: var(--pw-accent); }
+
+.admin-projects .admin-projects-summary { padding: 0; }
+
+.admin-projects-summary .admin-stat-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+
+@container dashboard (max-width: 800px) {
+  .admin-projects-summary .admin-stat-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+@container dashboard (max-width: 300px) {
+  .admin-projects-summary .admin-stat-grid { grid-template-columns: 1fr; }
+}
+
+/* Directory controls respond to panel width, including when the sidebar is open. */
+
+.admin-project-panel { container: project-directory / inline-size; }
+
+.admin-projects .admin-project-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(550px, 660px);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--pw-card);
+  border-bottom: 1px solid var(--pw-line);
+}
+
+.admin-project-panel-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.admin-project-panel-title span {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  color: var(--pw-text);
+}
+
+.admin-project-panel-title small {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--pw-accent);
+  background: var(--pw-tint);
+  border-radius: 20px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
+
+.admin-projects .admin-project-toolbar-right {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 142px 172px;
+  gap: 9px;
+  min-width: 0;
+  align-items: center;
+}
+
+.admin-project-toolbar-right :is(.project-search-box,select.admin-project-filter) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 38px;
+  min-height: 38px;
+  margin: 0;
+  padding: 0 10px;
+  background-color: var(--pw-soft);
+  color: var(--pw-text);
+  border: 1px solid var(--pw-line);
+  border-radius: 9px;
+  font: 500 12px/1.4 var(--font-body, sans-serif);
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.admin-project-toolbar-right select.admin-project-filter {
+  cursor: pointer;
+  padding-right: 6px;
+  text-overflow: ellipsis;
+}
+
+.project-search-box { display: flex; align-items: center; gap: 8px; }
+
+.project-search-box svg { flex: none; color: var(--pw-muted); }
+
+.admin-projects .project-search-box input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--pw-text);
+  border: none;
+  box-shadow: none;
+  outline: none;
+  font: inherit;
+}
+
+.project-search-box input::placeholder { color: var(--pw-muted); opacity: 1; }
+
+.admin-project-toolbar-right :is(.project-search-box,select.admin-project-filter):hover { border-color: var(--pw-muted); }
+
+.admin-project-toolbar-right :is(.project-search-box,select.admin-project-filter):focus-within {
+  border-color: var(--pw-accent);
+  box-shadow: 0 0 0 3px var(--pw-tint);
+  outline: none;
+}
+
+@container project-directory (max-width: 885px) {
+  .admin-projects .admin-project-toolbar { grid-template-columns: minmax(0,1fr); gap: 10px; padding: 12px; }
+}
+
+@container project-directory (max-width: 600px) {
+  .admin-projects .admin-project-toolbar-right { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .project-search-box { grid-column: 1 / -1; }
+}
+
+@container project-directory (max-width: 310px) {
+  .admin-projects .admin-project-toolbar-right { grid-template-columns: minmax(0,1fr); }
+}
+
+.admin-projects .admin-projects-header { display:flex; justify-content:space-between; }
+
+.admin-project-refresh, .admin-projects .project-modal-actions button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  padding: 0 15px;
+  min-height: 40px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+.admin-project-refresh { color:white; background:var(--pw-brand); }
+
+.admin-project-refresh:hover:not(:disabled) { background:#902a51; transform:translateY(-1px); }
+
+.admin-projects button:disabled { cursor:not-allowed; opacity:.6; }
+
+.admin-projects button:focus-visible { outline:2px solid var(--pw-accent); outline-offset:2px; }
+
+.admin-project-panel { border-radius:var(--pw-radius); box-shadow:var(--pw-shadow); }
+
+.admin-project-table th { white-space:nowrap; padding:10px 12px; }
+
+.admin-project-table td { padding:8px 12px; height:56px; font-size:12px; }
+
+.admin-projects .project-action-btn { width:34px; height:34px; border-radius:9px; }
+
+.admin-projects .project-action-btn:hover:not(:disabled) { background:var(--pw-brand); border-color:var(--pw-brand); color:white; }
+
+.admin-projects .projects-footer { padding:10px 14px; gap:10px; flex-wrap:wrap; }
+
+.admin-projects .projects-pagination { max-width:100%; flex-wrap:wrap; }
+
+.admin-projects .project-modal {
+  border-radius:var(--pw-radius);
+  max-height:calc(100dvh - 32px);
+  box-shadow:0 20px 65px #21101f38;
+  overscroll-behavior:contain;
+}
+
+.admin-projects .project-modal-header {
+  align-items:center;
+  padding:15px clamp(12px,4vw,20px);
+  background:linear-gradient(110deg,var(--pw-tint),var(--pw-card) 85%);
+}
+
+.admin-projects .project-modal-header h2 { font-size:20px; line-height:1.25; overflow-wrap:anywhere; }
+
+.admin-projects .project-modal-close { flex:none; width:35px; height:35px; border-radius:10px; }
+
+.admin-projects .project-modal-actions {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:12px clamp(10px,3vw,20px);
+  background:var(--pw-card);
+  border-top:1px solid var(--pw-line);
+  flex-shrink:0;
+}
+
+.admin-projects .project-modal-actions button { width:auto; padding:0 clamp(8px,3vw,16px); }
+
+.admin-projects .project-modal-actions .project-secondary-btn {
+  background:var(--pw-card); color:var(--pw-text); border-color:var(--pw-line);
+}
+
+.admin-projects .project-modal-actions .project-secondary-btn:hover:not(:disabled) {
+  background:var(--pw-soft); color:var(--pw-text); border-color:var(--pw-muted);
+}
+
+.admin-projects .project-modal-actions .project-primary-btn {
+  color:var(--pw-accent); background:var(--pw-tint); border-color:color-mix(in srgb,var(--pw-accent) 25%,transparent);
+}
+
+.admin-projects .project-modal-actions .project-primary-btn:hover:not(:disabled) {
+  color:white; background:var(--pw-brand); border-color:var(--pw-brand); box-shadow:0 4px 12px #711d3c26;
+}
+
+@keyframes pwProjectRise { from { opacity:0; translate:0 9px; } }
+
+@media (prefers-reduced-motion:no-preference) {
+  .admin-projects :is(.project-modal-section,.project-assignment-option) { animation:pwProjectRise .38s ease .08s backwards; }
+  .admin-projects .project-action-btn svg { transition:transform .2s ease; }
+  .admin-projects .project-action-btn:hover svg { transform:scale(1.12); }
+}
+
+@media (max-width:480px) {
+  .admin-projects .project-modal-actions button { font-size:12px; gap:4px; }
+  .admin-projects .project-modal-actions { flex-wrap:wrap; }
+}
+
+.pw-delivery label {display:grid;gap:6px;min-width:0;font-size:13px;font-weight:600}
+.pw-delivery input {width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid #98818b80;background:transparent;color:inherit;border-radius:8px}
+.pw-delivery p {font-size:13px;line-height:1.55;margin:8px 0}
+.pw-delivery button {margin-top:12px}

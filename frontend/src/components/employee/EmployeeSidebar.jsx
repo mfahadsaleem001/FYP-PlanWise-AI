@@ -1,3 +1,4 @@
+import { useEmployee, initials, logout } from "../../pages/employee/employeeApi";
 import BrandMark from "../common/BrandMark";
 
 import {
@@ -15,6 +16,7 @@ import {
 import "./EmployeeSidebar.css";
 
 function EmployeeSidebar() {
+  const { profile } = useEmployee();
   const currentPath = window.location.pathname;
 
   return (
@@ -188,17 +190,17 @@ function EmployeeSidebar() {
       <div className="employee-sidebar-bottom">
         <div className="employee-sidebar-user">
           <div className="employee-sidebar-user-avatar">
-            F
+            {initials(profile.name)}
           </div>
 
           <div className="employee-sidebar-user-info">
-            <strong>Fahad</strong>
+            <strong>{profile.name}</strong>
             <span>Employee Workspace</span>
           </div>
         </div>
 
         <a
-          href="/employee/login"
+          href="/employee/login" onClick={e => { e.preventDefault(); logout(); }}
           className="employee-sidebar-logout"
         >
           <span className="employee-sidebar-logout-icon">

@@ -1,34 +1,20 @@
+import { useEmployee, displayDate } from "./employeeApi";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight, CheckCircle2, Clock3, FolderKanban,
-  ListTodo, MessageSquare, ShoppingBag, Building2, GraduationCap,
+  ListTodo, MessageSquare, 
 } from "lucide-react";
 import PlannerHeader from "./PlannerHeader";
 import "./EmployeeDashboard.css";
 
-// Frontend preview. All totals and charts use the same sample workload.
-const projects = [
-  { id: 1, name: "AI Learning Platform", progress: 68, icon: GraduationCap, task: "Implement authentication API", due: 1 },
-  { id: 2, name: "E-Commerce Marketplace", progress: 52, icon: ShoppingBag, task: "Integrate the database", due: 3 },
-  { id: 3, name: "Company Management Portal", progress: 18, icon: Building2, task: "Review API documentation", due: 5 },
-];
-
-const completions = [1, 2, 0, 1, 2, 1, 1, 1, 3, 2, 4, 1, 2, 3];
 const total = values => values.reduce((sum, value) => sum + value, 0);
-const workload = [
-  { label: "Completed", count: total(completions), color: "var(--ed-wine)" },
-  { label: "In progress", count: 5, color: "var(--ed-teal)" },
-  { label: "Pending", count: 3, color: "var(--ed-gold)" },
-];
-const assigned = total(workload.map(item => item.count));
-
 function dateLabel(offset, options = { month: "short", day: "numeric" }) {
   const day = new Date();
   day.setDate(day.getDate() + offset);
   return day.toLocaleDateString("en-US", options);
 }
 
-function Summary() {
+function Summary({ projects, workload, assigned }) {
   const [progress, setProgress] = useState(0);
   useEffect(() => {
     const start = performance.now();
@@ -44,7 +30,7 @@ function Summary() {
   }, []);
 
   const cards = [
-    ["Active projects", projects.length, FolderKanban, "var(--ed-wine)"],
+    ["Assigned projects", projects.length, FolderKanban, "var(--ed-wine)"],
     ["Assigned tasks", assigned, ListTodo, "var(--ed-indigo)"],
     ["In progress", workload[1].count, Clock3, "var(--ed-gold)"],
     ["Completed", workload[0].count, CheckCircle2, "var(--ed-teal)"],
@@ -61,11 +47,11 @@ function Summary() {
   );
 }
 
-function CompletionChart() {
+function CompletionChart({ completions }) {
   const [days, setDays] = useState(7);
   const [active, setActive] = useState(null);
   const values = completions.slice(-days);
-  const peak = Math.max(4, ...values);
+  const peak = Math.ceil(Math.max(4, ...values) / 4) * 4;
   const x = i => 100 * i / (days - 1);
   const y = value => 100 - value * 100 / peak;
   const line = values.map((value, i) => {
@@ -77,7 +63,7 @@ function CompletionChart() {
   return (
     <section className="ed-card ed-trend">
       <div className="ed-heading">
-        <h2>Tasks completed</h2>
+        <h2>Completed tasks by last update</h2>
         <div className="ed-toggle" role="group" aria-label="Chart period">
           {[7, 14].map(period => (
             <button key={period} aria-pressed={days === period} onClick={() => {
@@ -90,7 +76,7 @@ function CompletionChart() {
       <p>{active == null ? `${total(values)} tasks in the last ${days} days` :
         `${dateLabel(active + 1 - days)} · ${values[active]} completed`}</p>
       <div className="ed-plot" key={days} onMouseLeave={() => setActive(null)}>
-        {Array.from({ length: peak + 1 }, (_, n) => (
+        {Array.from({ length: 5 }, (_, i) => i * peak / 4).map(n => (
           <span key={n} style={{ top: y(n) + "%" }}><small>{n}</small></span>
         ))}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -120,7 +106,8 @@ function CompletionChart() {
   );
 }
 
-function Workload() {
+function Workload({ workload, assigned }) {
+  if (!assigned) return <section className="ed-card"><h2>Task breakdown</h2><p>No tasks assigned yet.</p></section>;
   return (
     <section className="ed-card ed-work">
       <h2>Task breakdown</h2>
@@ -129,7 +116,7 @@ function Workload() {
           {workload.map(({ label, count, color }, i) => {
             const previous = total(workload.slice(0, i).map(item => item.count));
             return <circle key={label} cx="60" cy="60" r="51" pathLength="100" stroke={color}
-              strokeDasharray={`${100 * count / assigned - 1} 100`} strokeDashoffset={-100 * previous / assigned} />;
+              strokeDasharray={`${Math.max(0, 100 * count / assigned - 1)} 100`} strokeDashoffset={-100 * previous / assigned} />;
           })}
         </svg>
         <strong>{Math.round(100 * workload[0].count / assigned)}%</strong>
@@ -144,7 +131,7 @@ function Workload() {
   );
 }
 
-function ProjectList({ tasks = false }) {
+function ProjectList({ items, tasks = false }) {
   return (
     <section className="ed-card">
       <div className="ed-heading">
@@ -153,16 +140,14 @@ function ProjectList({ tasks = false }) {
           {tasks ? "Calendar" : "View all"} <ArrowUpRight size={15} />
         </a>
       </div>
-      {projects.map(({ id, name, icon: Icon, progress, task, due }, i) => (
-        <a key={id} href={"/employee/projects/" + id} className="ed-row"
-          style={{ "--tone": workload[i].color, "--delay": 80 * i + "ms" }}>
-          <Icon size={18} />
-          <div>
-            <strong>{tasks ? task : name}</strong>
-            {tasks ? <span>{name}</span> :
-              <div className="ed-track"><i style={{ width: progress + "%" }} /></div>}
+      {!items.length && <p>{tasks ? "No open tasks." : "No projects assigned yet."}</p>}
+      {items.slice(0, 4).map(item => (
+        <a key={item.id} href={"/employee/projects/" + (tasks ? item.project.id : item.id)} className="ed-row">
+          {tasks ? <Clock3 size={18} /> : <FolderKanban size={18} />}
+          <div><strong>{tasks ? item.title : item.name}</strong>
+            <span>{tasks ? item.project.name : item.status}</span>
           </div>
-          <b>{tasks ? dateLabel(due) : progress + "%"}</b>
+          <b>{tasks ? displayDate(item.deadline) : item.progress == null ? "No tasks" : item.progress + "% done"}</b>
         </a>
       ))}
     </section>
@@ -170,26 +155,45 @@ function ProjectList({ tasks = false }) {
 }
 
 export default function EmployeeDashboard() {
-  const next = projects.reduce((first, item) => item.due < first.due ? item : first);
+  const { projects, notifications } = useEmployee();
+  const tasks = projects.flatMap(p => p.tasks.map(t => ({ ...t, project: p })));
+  const pending = tasks.filter(t => !t.done && t.status !== "Cancelled").sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const next = pending[0];
+  const done = tasks.filter(t => t.done);
+  const started = pending.filter(t => t.status === "In Progress");
+  const workload = [
+    { label: "Completed", count: done.length, color: "var(--ed-wine)" },
+    { label: "In progress", count: started.length, color: "var(--ed-gold)" },
+    { label: "Pending", count: pending.length - started.length, color: "var(--ed-indigo)" },
+  ];
+  const assigned = total(workload.map(item => item.count));
+  const completions = Array.from({ length: 14 }, (_, i) => {
+    const date = new Date();
+    date.setDate(date.getDate() + i - 13);
+    return done.filter(task => new Date(task.updated).toDateString() === date.toDateString()).length;
+  });
   return (
     <div className="ed-page">
       <PlannerHeader title="Work dashboard" label="Employee workspace">
-        Next deadline · {next.task} {next.due === 1 ? "due tomorrow" : "due " + dateLabel(next.due)}
+        {next ? `Next task · ${next.title} · ${displayDate(next.deadline)}` : "No upcoming task deadlines."}
       </PlannerHeader>
-      <Summary />
-      <div className="ed-charts"><CompletionChart /><Workload /></div>
-      <div className="ed-lists"><ProjectList /><ProjectList tasks /></div>
+      <Summary projects={projects} workload={workload} assigned={assigned} />
+      <div className="ed-charts"><CompletionChart completions={completions} /><Workload workload={workload} assigned={assigned} /></div>
+      <div className="ed-lists"><ProjectList items={projects} /><ProjectList tasks items={pending} /></div>
       <section className="ed-card">
         <div className="ed-heading">
           <h2>Recent activity</h2>
           <a href="/employee/messages">Messages <ArrowUpRight size={15} /></a>
         </div>
-        <a className="ed-row" href="/employee/messages">
-          <MessageSquare size={18} /><div><strong>New message from your team</strong><span>AI Learning Platform</span></div><b>Today</b>
-        </a>
-        <a className="ed-row" href="/employee/projects/2">
-          <CheckCircle2 size={18} /><div><strong>Database schema review completed</strong><span>E-Commerce Marketplace</span></div><b>Yesterday</b>
-        </a>
+          {!notifications.length && <p>No recent updates.</p>}
+          {notifications.slice(0, 4).map(item => (
+            <a className="ed-row" key={item.id} href={item.channel
+              ? `/employee/messages?project=${item.projectId}&channel=${item.channel}`
+              : "/employee/projects/" + item.projectId}>
+              <MessageSquare size={18} /><div><strong>{item.title}</strong><span>{item.project}</span></div>
+              <b>{displayDate(item.created)}</b>
+            </a>
+          ))}
       </section>
     </div>
   );

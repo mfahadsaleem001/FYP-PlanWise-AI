@@ -2,13 +2,13 @@ import logging
 from datetime import datetime
 from html import escape
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.dependencies import require_admin
-from app.core.security import hash_password
+from app.api.routes.employee_access import complete_link, revoke_links
 from app.database.connection import get_db
 from app.models.employee import Employee
 from app.models.user import User
@@ -108,7 +108,7 @@ def send_employee_setup_email(
 ) -> None:
     setup_url = (
         f"{settings.frontend_url.rstrip('/')}"
-        f"/employee/setup?token={raw_token}"
+        f"/employee/setup#token={raw_token}"
     )
 
     safe_name = escape(user.name or "Employee")
@@ -740,12 +740,17 @@ def get_employees(
     return responses
 
 
-@router.get(
+@router.post("/setup-password", response_model=EmployeePasswordSetupResponse)
+def setup_password(data: EmployeePasswordSetupRequest, db: Session = Depends(get_db)):
+    return complete_link(db, data, recovery=False)
+
+
+@router.post(
     "/setup-details",
     response_model=EmployeeSetupDetailsResponse,
 )
 def get_employee_setup_details(
-    token: str = Query(min_length=20, max_length=200),
+    token: str = Body(embed=True, min_length=20, max_length=200),
     db: Session = Depends(get_db),
 ):
     setup_token = get_valid_setup_token(
@@ -957,6 +962,9 @@ def update_existing_employee(
                     detail="A user with this email already exists",
                 )
 
+            db.refresh(user, with_for_update=True)
+            revoke_links(db, user.id)
+            employee.session_version += 1
             user.email = normalized_email
 
     if employee_data.name is not None:
@@ -1017,6 +1025,9 @@ def delete_existing_employee(
     user = get_user_by_id(db=db, user_id=employee.user_id)
     employee_label = user.email if user else f"employee #{employee.id}"
 
+    if user:
+        user.status = "disabled"
+        revoke_links(db, user.id)
     delete_employee(
         db=db,
         employee=employee,

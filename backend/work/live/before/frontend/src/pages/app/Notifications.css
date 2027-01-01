@@ -1,0 +1,600 @@
+/* ============================================================
+   PLANWISE AI - NOTIFICATIONS PAGE
+   ============================================================ */
+
+.notifications-page {
+  --pw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --burgundy-accent: #7a1c34;
+  --burgundy-soft: rgba(122, 28, 52, 0.08);
+  --surface: var(--color-surface, #ffffff);
+  --surface-muted: var(--color-surface-muted, #f6f3f4);
+  --border: var(--color-border, #e5dcdf);
+  --text: var(--color-dark, #1d1518);
+  --muted: var(--color-text-muted, #695c61);
+
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0;
+  color: var(--color-text, var(--text));
+  background: transparent;
+  transition:
+    background-color var(--transition, 0.2s ease),
+    color var(--transition, 0.2s ease);
+}
+
+.notifications-page.theme-dark,
+:root[data-theme="dark"] .notifications-page {
+  --burgundy-accent: #c44a6b;
+  --burgundy-soft: rgba(196, 74, 107, 0.14);
+}
+
+/* ============================================================
+   ANIMATIONS & ICON LOCK
+   ============================================================ */
+
+@keyframes pwReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.notif-anim-enter,
+.notif-anim-card {
+  animation: pwReveal 0.48s var(--pw-ease) both;
+}
+
+.notif-anim-enter {
+  animation-delay: var(--section-delay, 0ms);
+}
+
+.notif-anim-card {
+  animation-delay: var(--card-delay, 0ms);
+}
+
+.notifications-page svg,
+.notifications-page *:hover svg,
+.notifications-page *:focus-visible svg,
+.notifications-page *:active svg {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notif-anim-enter,
+  .notif-anim-card,
+  .notification-modal {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   HEADER & ACTION BUTTON
+   ============================================================ */
+
+.notifications-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.page-eyebrow {
+  display: block;
+  margin-bottom: 0.4rem;
+  color: var(--color-accent, var(--burgundy-accent));
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.notifications-header h1 {
+  margin: 0;
+  color: var(--text);
+  font-family: var(--font-heading, inherit);
+  font-size: 2.1rem;
+  line-height: 1.15;
+}
+
+.notifications-header p {
+  max-width: 640px;
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+
+.mark-all-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.05rem;
+  color: #ffffff;
+  background: var(--burgundy-accent);
+  border: 1px solid var(--burgundy-accent);
+  border-radius: var(--radius-md, 8px);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--pw-ease),
+    border-color 0.2s var(--pw-ease),
+    transform 0.2s var(--pw-ease);
+}
+
+.mark-all-btn:hover:not(:disabled),
+.mark-all-btn:focus-visible:not(:disabled) {
+  background: var(--color-primary-dark, #591224);
+  border-color: var(--color-primary-dark, #591224);
+  transform: translateY(-1px);
+}
+
+.mark-all-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   SUMMARY CARDS
+   ============================================================ */
+
+.notifications-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.notification-summary-card,
+.notifications-info {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 14px);
+  box-shadow: var(--shadow-sm, 0 4px 16px rgba(20, 12, 16, 0.04));
+  transition:
+    transform 0.25s var(--pw-ease),
+    border-color 0.25s var(--pw-ease),
+    box-shadow 0.25s var(--pw-ease);
+}
+
+.notification-summary-card::before,
+.notifications-info::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--burgundy-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.28s var(--pw-ease);
+}
+
+.notification-summary-card:hover,
+.notifications-info:hover {
+  transform: translateY(-2px);
+  border-color: var(--burgundy-accent);
+  box-shadow: var(--shadow-md, 0 10px 26px rgba(20, 12, 16, 0.08));
+}
+
+.notification-summary-card:hover::before,
+.notifications-info:hover::before {
+  transform: scaleX(1);
+}
+
+.notification-summary-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.05rem 1.2rem;
+}
+
+.notification-summary-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--burgundy-accent);
+  background: var(--burgundy-soft);
+  border-radius: var(--radius-md, 8px);
+}
+
+.notification-summary-icon.unread-icon {
+  color: var(--color-warning, #a8752a);
+  background: rgba(168, 117, 42, 0.14);
+}
+
+.notification-summary-card span {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.notification-summary-card strong {
+  display: block;
+  color: var(--text);
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+/* ============================================================
+   MAIN PANEL & SEGMENTED FILTER BAR (ALL / UNREAD / READ)
+   ============================================================ */
+
+.lw-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(20, 12, 16, 0.04);
+}
+
+.lw .lw-tools,
+.lw-panel .lw-tools,
+.notifications-page .lw-tools {
+  display: inline-grid !important;
+  grid-auto-flow: column !important;
+  grid-auto-columns: max-content !important;
+  align-items: center !important;
+  justify-content: start !important;
+  gap: 4px !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  padding: 4px !important;
+  margin: 0 0 6px 0 !important;
+  background: var(--surface-muted) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 10px !important;
+}
+
+.lw .lw-tools > button,
+.lw-panel .lw-tools > button,
+.notifications-page .lw-tools > button {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 16px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s var(--pw-ease),
+    color 0.16s var(--pw-ease),
+    box-shadow 0.16s var(--pw-ease);
+}
+
+.lw .lw-tools > button:hover:not([aria-pressed="true"]):not(.is-active),
+.lw-panel .lw-tools > button:hover:not([aria-pressed="true"]):not(.is-active),
+.notifications-page .lw-tools > button:hover:not([aria-pressed="true"]):not(.is-active) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.lw .lw-tools > button[aria-pressed="true"],
+.lw .lw-tools > button.is-active,
+.lw-panel .lw-tools > button[aria-pressed="true"],
+.lw-panel .lw-tools > button.is-active,
+.notifications-page .lw-tools > button[aria-pressed="true"],
+.notifications-page .lw-tools > button.is-active {
+  background: var(--burgundy-accent);
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(122, 28, 52, 0.25);
+}
+
+.lw .lw-tools > button:focus-visible,
+.lw-panel .lw-tools > button:focus-visible,
+.notifications-page .lw-tools > button:focus-visible {
+  outline: 2px solid var(--burgundy-accent);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   NOTIFICATION ROWS
+   ============================================================ */
+
+.lw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lw-panel > footer,
+.lw-panel > ul > li,
+.lw-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid transparent;
+  border-radius: 10px;
+  transition:
+    border-color 0.18s var(--pw-ease),
+    background-color 0.18s var(--pw-ease),
+    box-shadow 0.18s var(--pw-ease);
+}
+
+.lw-panel > footer:hover,
+.lw-panel > ul > li:hover,
+.lw-list > li:hover {
+  border-color: rgba(122, 28, 52, 0.35);
+  box-shadow: 0 4px 14px rgba(20, 12, 16, 0.05);
+}
+
+.lw-panel > footer.is-unread,
+.lw-panel > ul > li.is-unread,
+.lw-list > li.is-unread {
+  border-left-color: var(--burgundy-accent);
+  background: linear-gradient(90deg, var(--burgundy-soft) 0%, var(--surface) 18%);
+}
+
+.lw-panel > footer > div,
+.lw-panel > ul > li > div,
+.lw-list > li > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.lw-panel > footer strong,
+.lw-panel > ul > li strong,
+.lw-list > li strong {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lw-panel > footer small,
+.lw-panel > ul > li small,
+.lw-list > li small {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.lw-panel > footer > button,
+.lw-panel > ul > li > button,
+.lw-list > li > button {
+  flex-shrink: 0;
+  appearance: none;
+  padding: 7px 15px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.18s var(--pw-ease),
+    border-color 0.18s var(--pw-ease),
+    color 0.18s var(--pw-ease);
+}
+
+.lw-panel > footer > button:hover:not(:disabled),
+.lw-panel > ul > li > button:hover:not(:disabled),
+.lw-list > li > button:hover:not(:disabled) {
+  background: var(--burgundy-accent);
+  border-color: var(--burgundy-accent);
+  color: #ffffff;
+}
+
+.lw-panel > footer > button:disabled,
+.lw-panel > ul > li > button:disabled,
+.lw-list > li > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   INFO NOTE & MODAL
+   ============================================================ */
+
+.notifications-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 1.05rem 1.2rem;
+  background: var(--surface-muted);
+}
+
+.notifications-info-icon {
+  color: var(--burgundy-accent);
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.notifications-info strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--text);
+  font-size: 0.74rem;
+}
+
+.notifications-info p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  line-height: 1.6;
+}
+
+.notification-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(24, 14, 18, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+.notification-modal {
+  width: 100%;
+  max-width: 540px;
+  padding: 1.35rem 1.45rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--burgundy-accent);
+  border-radius: var(--radius-lg, 14px);
+  box-shadow: 0 20px 45px rgba(20, 10, 14, 0.24);
+  animation: modalFadeIn 0.2s var(--pw-ease) both;
+}
+
+.notification-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.notification-modal-close {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.notification-modal-close:hover {
+  color: #ffffff;
+  background: var(--burgundy-accent);
+  border-color: var(--burgundy-accent);
+}
+
+.notification-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.notification-modal-close-btn {
+  padding: 0.5rem 1.05rem;
+  color: #ffffff;
+  background: var(--burgundy-accent);
+  border: 1px solid var(--burgundy-accent);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notification-modal-close-btn:hover {
+  background: var(--color-primary-dark, #591224);
+  border-color: var(--color-primary-dark, #591224);
+}
+
+/* ============================================================
+   RESPONSIVE & DARK POLISH
+   ============================================================ */
+
+@media (max-width: 900px) {
+  .notifications-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .notifications-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .notifications-header h1 {
+    font-size: 1.65rem;
+  }
+
+  .lw-panel {
+    padding: 14px;
+  }
+
+  .lw .lw-tools,
+  .lw-panel .lw-tools,
+  .notifications-page .lw-tools {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    grid-auto-flow: row !important;
+    width: 100% !important;
+  }
+
+  .lw .lw-tools > button,
+  .lw-panel .lw-tools > button,
+  .notifications-page .lw-tools > button {
+    width: 100%;
+  }
+
+  .lw-panel > footer,
+  .lw-panel > ul > li,
+  .lw-list > li {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .lw-panel > footer > button,
+  .lw-panel > ul > li > button,
+  .lw-list > li > button {
+    width: 100%;
+  }
+}
+
+:root[data-theme="dark"] .lw-tools > button:hover:not([aria-pressed="true"]):not(.is-active),
+.notifications-page.theme-dark .lw-tools > button:hover:not([aria-pressed="true"]):not(.is-active) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}

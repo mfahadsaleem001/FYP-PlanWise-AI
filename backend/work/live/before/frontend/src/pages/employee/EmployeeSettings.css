@@ -1,0 +1,112 @@
+.es-page .planner-date { gap: 9px; }
+.es-columns, .es-columns > div, .es-panel, .es-panel form, .es-themes {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.es-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.es-panel { --wash: color-mix(in srgb, var(--tone) 10%, var(--paper)); }
+.es-panel h2, .es-panel .es-primary, .es-choice, .es-input, .es-input button,
+.es-themes button > span:last-child, .es-panel dl div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.es-panel h2 { padding-bottom: 13px; border-bottom: 1px solid var(--edge); }
+.es-panel h2 svg { flex: none; padding: 10px; box-sizing: content-box; border-radius: 12px; color: var(--tone); background: var(--wash); }
+.es-panel p { font-size: 13px; color: var(--muted); }
+.es-panel button { color: var(--ink); background: transparent; transition: background .2s, border-color .2s; }
+.es-panel button.es-primary {
+  border-radius: 10px;
+  background: #74213f;
+  color: white;
+  justify-self: end;
+  justify-content: center;
+  font-weight: 650;
+  padding: 11px 16px;
+}
+.es-panel .es-primary:hover { background: #50112a; }
+.es-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.es-themes button {
+  border-radius: 12px;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  text-transform: capitalize;
+}
+.es-themes button:is(:hover,[aria-pressed=true]) { border-color: var(--tone); background: var(--wash); }
+.es-themes button > span:last-child { margin: 10px 2px 2px; font-size: 13px; font-weight: 650; gap: 6px; }
+.es-themes button svg:nth-child(2) { margin-left: auto; color: var(--tone); }
+.es-preview {
+  display: grid;
+  grid-template-columns: 22% 1fr;
+  grid-template-rows: 25% 1fr;
+  gap: 6px;
+  height: 78px;
+  background: #f1e8dd;
+  padding: 7px;
+  border-radius: 8px;
+}
+.es-preview i { background: white; border-radius: 4px; }
+.es-preview i:first-child { grid-row: span 2; background: #782140; }
+.es-preview i:nth-child(2) { background: #daa865; }
+[data-mode=dark] .es-preview { background: #201d29; }
+[data-mode=dark] .es-preview i:last-child { background: #423e4d; }
+.es-panel .es-choice, .es-panel dl div { width: 100%; padding: 13px 8px; border-radius: 10px; }
+.es-panel .es-choice:hover, .es-panel dl div:hover { background: var(--wash); }
+.es-choice svg { color: var(--tone); }
+.es-choice span {
+  flex: none;
+  width: 42px;
+  height: 24px;
+  border-radius: 22px;
+  margin-left: auto;
+  padding: 3px;
+  background: var(--muted);
+  transition: background .22s;
+}
+.es-choice span::after {
+  content: "";
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: white;
+  border-radius: 50%;
+  transition: transform .22s;
+}
+.es-choice[aria-checked=true] span { background: #74213f; }
+.es-choice[aria-checked=true] span::after { transform: translateX(18px); }
+.es-panel form { gap: 12px; }
+.es-panel label { display: block; margin-bottom: 5px; font-weight: 600; }
+.es-input { border: 1px solid var(--edge); border-radius: 10px; }
+.es-input:focus-within { border-color: var(--ed-wine); box-shadow: 0 0 0 3px var(--wash); }
+.es-input input {
+  flex: 1;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+}
+.es-input button { padding: 12px; color: var(--muted); border-radius: 9px; }
+.es-input button:hover { color: var(--ed-wine); background: var(--wash); }
+.es-panel dl { margin: 0; }
+.es-panel dl div { justify-content: space-between; flex-wrap: wrap; }
+.es-panel dt { color: var(--muted); }
+.es-panel dd { margin: 0; font-weight: 600; }
+.es-columns > div:nth-child(2) { --delay: 80ms; }
+.es-panel:nth-child(2) { --delay: 140ms; }
+@container (max-width: 850px) {
+  .es-columns { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 430px) {
+  .es-themes { gap: 6px; }
+  .es-themes button { padding: 4px; }
+  .es-themes button > span:last-child { font-size: 12px; justify-content: center; }
+  .es-themes button svg:first-child { display: none; }
+  .es-preview { height: 58px; gap: 3px; padding: 4px; }
+  .es-panel button.es-primary { width: 100%; }
+  .es-page .planner-date svg { width: 27px; }
+}

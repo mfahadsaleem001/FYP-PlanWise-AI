@@ -1,14 +1,14 @@
+import { useEmployee } from "./employeeApi";
 import { useState } from "react";
 import { ArrowUpRight, BriefcaseBusiness, FolderKanban, MessageSquare, Users, UsersRound } from "lucide-react";
 import { CollaborationHeader, CollaborationStats, ProjectSearch } from "./Collaboration";
-import { projects } from "./collaborationPreview";
 import "./EmployeeTeam.css";
 
-const members = projects.flatMap(project => project.members);
-const people = new Set(members.map(member => member.name));
-const roles = [...new Set(members.map(member => member.role))];
-
 export default function EmployeeTeam() {
+  const { projects } = useEmployee();
+  const members = projects.flatMap(project => project.members);
+  const people = new Set(members.map(member => member.id));
+  const roles = [...new Set(members.map(member => member.role))];
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
   const [projectId, setProjectId] = useState(() => {
@@ -30,14 +30,14 @@ export default function EmployeeTeam() {
   return (
     <div className="ed-page et-directory">
       <CollaborationHeader icon={Users} count={people.size} unit="People" title="My Team"
-        action={<a href={`/employee/messages?project=${projectId || groups[0]?.id || 1}&channel=team`}>
+        action={<a href={`/employee/messages?project=${projectId || groups[0]?.id || ""}&channel=team`}>
           Team messages <MessageSquare size={16} />
         </a>}>
         Find teammates by project, name or role.
       </CollaborationHeader>
       <CollaborationStats items={[
         ["Project teams", projects.length, FolderKanban, "wine"],
-        ["Teammates", people.size - 1, UsersRound, "indigo"],
+        ["Teammates", members.length ? people.size - 1 : 0, UsersRound, "indigo"],
         ["Roles", roles.length, BriefcaseBusiness, "gold"],
         ["My teams", projects.filter(p => p.members.some(m => m.current)).length, Users, "teal"],
       ]} />
@@ -53,7 +53,7 @@ export default function EmployeeTeam() {
           {roles.map(item => <option key={item}>{item}</option>)}
         </select>
       </div>
-      {!groups.length && <div className="ed-card ed-heading">No matching teammates.
+      {!groups.length && <div className="ed-card ed-heading">{projects.length ? "No matching teammates." : "No teams assigned yet."}
         <button className="ecoll-action" onClick={() => { setRole(""); setSearch(""); setProjectId(""); }}>Clear filters</button>
       </div>}
       {groups.map(project => (
@@ -72,7 +72,7 @@ export default function EmployeeTeam() {
           </div>
           <div className="et-members">
             {project.matches.map(member => (
-              <div key={member.name} className="et-person">
+              <div key={member.id} className="et-person">
                 <b>{member.initials}</b>
                 <div>
                   <strong>{member.name}{member.current && <em>You</em>}</strong>

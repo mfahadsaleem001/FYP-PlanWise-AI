@@ -1,0 +1,96 @@
+/* Use light foregrounds on dark surfaces and keep solid action buttons dark. */
+:root[data-theme="dark"] {
+  --link-ink: #ffafc7;
+  --text-muted: var(--color-text-muted);
+  --text-primary: var(--color-text-primary);
+}
+
+:root[data-theme="dark"] :is(.admin-layout, .employee-layout) {
+  --text-muted: #d5cbd5;
+  --text-primary: #fff7f8;
+}
+
+:root[data-theme="dark"] :is(
+  .employee-project-priority, .employee-project-member-avatar,
+  .employee-project-milestone-status.in-progress, .employee-project-view-all,
+  .employee-project-task-priority.high, .employee-project-task-status.in-progress,
+  .admin-user-avatar, .request-owner-avatar, .admin-models-chart-total strong,
+  .settings-eyebrow, .pj-figure strong, .pj-item > button
+) {
+  color: var(--link-ink);
+}
+
+:root[data-theme="dark"] .app-layout .lw :is(footer, .lw-panel) > a:not(.primary),
+:root[data-theme="dark"] .app-layout .pj-item > button:not(:hover) {
+  color: var(--uw-wine);
+}
+:root[data-theme="dark"] .app-layout .uw-hero .pd-back {
+  color: #711d3c;
+  background: #fff5f8;
+}
+:root[data-theme="dark"] .app-layout .pj-badge.pj-draft { color: #ffd393; }
+:root[data-theme="dark"] .app-layout .lw .lw-panel > .lw-tools:has(button[aria-pressed]) > button[aria-pressed="true"] {
+  --uw-wine: #85234a;
+  color: #fff;
+}
+
+:root[data-theme="dark"] .app-layout .rec-page {
+  --surface: var(--uw-paper);
+  --soft: var(--uw-soft);
+  --accent: var(--uw-wine);
+  --text: var(--uw-ink);
+  --muted: var(--uw-muted);
+  --border: var(--uw-line);
+}
+:root[data-theme="dark"] .rec-page :is(.rp-metrics > div, select, textarea, button:not(.primary)) {
+  background: var(--surface);
+  color: var(--text);
+}
+:root[data-theme="dark"] .rec-page button.primary { background: #85234a; color: white; }
+:root[data-theme="dark"] .app-layout :is(.risk-card, .risk-detail) { --tone: #92e2b5; }
+:root[data-theme="dark"] .app-layout .risk-medium { --tone: #ffd08b; }
+:root[data-theme="dark"] .app-layout .risk-high { --tone: #ff9eb6; }
+:root[data-theme="dark"] .app-layout :is(.risk-section, .risk-detail) {
+  color: var(--uw-ink);
+  background: var(--uw-paper);
+  border-color: var(--uw-line);
+}
+:root[data-theme="dark"] .app-layout :is(.risk-card p, .risk-score small, .risk-score span) {
+  color: var(--uw-muted);
+}
+
+:root[data-theme="dark"] .admin-layout :is(
+  .admin-activity-dot, .request-type-text, .request-team-cell span,
+  .request-estimation-cell span, .request-date-text, .request-toolbar-title span,
+  .request-project-cell span, .request-owner-cell span, .project-requests-footer span,
+  .request-pagination, .admin-model-health-top span, .admin-models-section-heading p,
+  .admin-models-chart-heading p, .admin-models-bar-row > span, .admin-models-chart-total span,
+  .admin-models-empty, .admin-models-trend-empty span, .admin-model-latency,
+  .admin-models-error-row, .admin-models-trend-chart > div, .admin-model-name > div > span,
+  .metric-muted-note, .audit-hint-text
+) { color: #d9ced8; }
+
+:root[data-theme="dark"] .admin-layout .project-requests-footer strong { color: #fff6f8; }
+:root[data-theme="dark"] .admin-layout .request-status-badge.success { color: #90e2b4; }
+:root[data-theme="dark"] .admin-layout .admin-model-status.monitoring {
+  background: #483621;
+  color: #ffdb9c;
+}
+
+:root[data-theme="dark"] :is(
+  .employee-login-brand-panel, .employee-forgot-brand-panel,
+  .employee-reset-brand-panel, .employee-setup-brand-panel
+) { background: #211618; }
+
+:root[data-theme="dark"] :is(
+  .employee-login-forgot, .employee-login-invitation a, .employee-setup-footer a,
+  .admin-forgot-password, .auth-header h1 span, .form-label-row .forgot-password, .auth-switch a
+) { color: var(--link-ink); }
+:root[data-theme="dark"] :is(.admin-login-card-label, .auth-label) { color: #edc58d; }
+:root[data-theme="dark"] .employee-setup-error span { color: #ffa6a6; }
+:root[data-theme="dark"] .rec-page .rp-steps li::before { background: #85234a; color: white; }
+
+:root[data-theme="dark"] :is(.employee-forgot-brand-panel, .employee-reset-brand-panel)
+:is(.employee-forgot-brand-name, .employee-reset-brand-name, strong) { color: #fff8f3; }
+:root[data-theme="dark"] .admin-layout .request-empty-state span { color: #d9ced8; }
+

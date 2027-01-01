@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 
 import "./App.css";
+import "./darkContrast.css";
 import ToastProvider from "./components/common/ToastProvider";
 
 const admin = window.location.pathname.startsWith("/admin");

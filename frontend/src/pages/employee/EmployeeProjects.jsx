@@ -1,3 +1,4 @@
+import { useEmployee, displayDate } from "./employeeApi";
 import { useEffect, useState } from "react";
 import {
   ArrowRight, ChartNoAxesColumn, Clock3, Filter, Flag, FolderKanban,
@@ -8,45 +9,10 @@ import "./EmployeeDashboard.css";
 import "./PlannerHeader.css";
 import "./EmployeeProjects.css";
 
-// Preview data. Project teams overlap, so their sizes cannot be added.
-const sampleTeamSize = 5;
-const projects = [
-  {
-    id: 1,
-    name: "AI Learning Platform",
-    type: "AI / Machine Learning",
-    role: "Backend Developer",
-    status: "In Progress",
-    progress: 68,
-    deadline: "Oct 18, 2026",
-    priority: "High",
-    teamSize: 5,
-  },
-  {
-    id: 2,
-    name: "E-Commerce Marketplace",
-    type: "E-Commerce",
-    role: "Backend Developer",
-    status: "In Progress",
-    progress: 52,
-    deadline: "Nov 04, 2026",
-    priority: "Medium",
-    teamSize: 4,
-  },
-  {
-    id: 3,
-    name: "Company Management Portal",
-    type: "Web Application",
-    role: "Backend Developer",
-    status: "Planning",
-    progress: 18,
-    deadline: "Dec 12, 2026",
-    priority: "High",
-    teamSize: 5,
-  },
-];
-
 function ProjectSummary() {
+  const { projects } = useEmployee();
+  const people = new Set(projects.flatMap(p => p.members.map(member => member.id)));
+  const measured = projects.filter(p => p.progress != null);
   const [fraction, setFraction] = useState(0);
   useEffect(() => {
     const start = performance.now();
@@ -62,12 +28,12 @@ function ProjectSummary() {
   }, []);
 
   const count = status => projects.filter(project => project.status === status).length;
-  const average = projects.reduce((sum, project) => sum + project.progress, 0) / (projects.length || 1);
+  const average = measured.reduce((sum, project) => sum + project.progress, 0) / (measured.length || 1);
   const cards = [
     ["In progress", count("In Progress"), Clock3, "wine"],
     ["Planning", count("Planning"), ListTodo, "indigo"],
-    ["Team members", sampleTeamSize, Users, "gold"],
-    ["Avg. progress", average, ChartNoAxesColumn, "teal", "%"],
+    ["Team members", people.size, Users, "gold"],
+    ["Avg. task progress", average, ChartNoAxesColumn, "teal", "%"],
   ];
 
   return (
@@ -86,7 +52,7 @@ function ProjectSummary() {
 function ProjectCard({ project, index }) {
   const { id, name, type, status, priority, role, teamSize, deadline, progress } = project;
   const details = [
-    ["Your role", role], ["Priority", priority], ["Team size", `${teamSize} members`], ["Deadline", deadline],
+    ["Your role", role], ["Top open priority", priority], ["Team size", `${teamSize} members`], ["Last task due", displayDate(deadline)],
   ];
   return (
     <article className="ed-card employee-project-card" style={{ "--delay": index * 55 + "ms" }}>
@@ -102,8 +68,8 @@ function ProjectCard({ project, index }) {
       </dl>
       <div className="ep-footer">
         <div>
-          <div className="ep-progress">Project progress <strong>{progress}%</strong></div>
-          <div className="ed-track"><i style={{ width: progress + "%" }} /></div>
+          <div className="ep-progress">Task progress <strong>{progress == null ? "No tasks" : progress + "%"}</strong></div>
+          <div className="ed-track"><i style={{ width: (progress || 0) + "%" }} /></div>
         </div>
         <a href={`/employee/projects/${id}`} aria-label={`View details for ${name}`}>
           View details <ArrowRight size={16} />
@@ -114,6 +80,7 @@ function ProjectCard({ project, index }) {
 }
 
 export default function EmployeeProjects() {
+  const { projects } = useEmployee();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [type, setType] = useState("");
@@ -168,7 +135,7 @@ export default function EmployeeProjects() {
           <div className="ep-filters">
             <select id="employee-project-status" aria-label="Project status" value={status} onChange={event => setStatus(event.target.value)}>
               <option value="">All statuses</option>
-              {["In Progress", "Planning", "Completed"].map(item => <option key={item}>{item}</option>)}
+              {[...new Set(projects.map(p => p.status))].map(item => <option key={item}>{item}</option>)}
             </select>
             <select aria-label="Project type" value={type} onChange={event => setType(event.target.value)}>
               <option value="">All types</option>
@@ -180,7 +147,7 @@ export default function EmployeeProjects() {
         {visible.map((project, index) => <ProjectCard key={project.id} project={project} index={index} />)}
         {!visible.length && (
           <div className="ed-card ep-empty">
-            <p>No projects match these filters.</p>
+            <p>{projects.length ? "No projects match these filters." : "No projects assigned yet."}</p>
             <button onClick={reset}>Clear search and filters</button>
           </div>
         )}

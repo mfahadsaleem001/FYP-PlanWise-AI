@@ -1,3 +1,4 @@
+import { useEmployee } from "./employeeApi";
 import { useEffect, useState } from "react";
 import {
   ArrowUpRight, CalendarDays, CalendarCheck, ChevronLeft, ChevronRight,
@@ -8,11 +9,10 @@ import "./PlannerHeader.css";
 import "./EmployeeCalendar.css";
 
 const types = {
-  task: { label: "Tasks", icon: ListTodo, color: "var(--ed-indigo)" },
-  milestone: { label: "Milestones", icon: Milestone, color: "var(--ed-teal)" },
+  task: { label: "Done", icon: ListTodo, color: "var(--ed-indigo)" },
+  milestone: { label: "Plan ends", icon: Milestone, color: "var(--ed-teal)" },
   deadline: { label: "Deadlines", icon: Flag, color: "var(--ed-gold)" },
 };
-const projectNames = ["AI Learning Platform", "E-Commerce Marketplace", "Company Management Portal"];
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const format = (date, options) => date.toLocaleDateString("en-US", options);
 const fullDate = date => format(date, { dateStyle: "full" });
@@ -22,32 +22,6 @@ function shiftMonth(date, offset) {
   const month = date.getMonth() + offset;
   const lastDay = new Date(year, month + 1, 0).getDate();
   return new Date(year, month, Math.min(date.getDate(), lastDay));
-}
-
-// Local preview only. Keep the original schedule and mirror the dashboard tasks.
-function previewSchedule(today) {
-  const relative = days => new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
-  const september = day => new Date(2026, 8, day);
-  const events = [
-    [september(4), "API Integration", "task", 1],
-    [september(8), "Database Integration", "task", 2],
-    [september(11), "Sprint Review", "milestone", 1],
-    [september(15), "Testing Preparation", "task", 3],
-    [september(18), "Project Deadline", "deadline", 1],
-    [september(22), "API Milestone", "milestone", 1],
-    [september(25), "QA Review", "task", 2],
-    [september(30), "Testing Milestone", "milestone", 3],
-    [new Date(2026, 9, 18), "Project deadline", "deadline", 1],
-    [new Date(2026, 10, 4), "Project deadline", "deadline", 2],
-    [new Date(2026, 11, 12), "Project deadline", "deadline", 3],
-    [relative(0), "Review sprint progress", "milestone", 1],
-    [relative(1), "Implement authentication API", "task", 1],
-    [relative(3), "Integrate the database", "task", 2],
-    [relative(5), "Review API documentation", "task", 3],
-    [relative(7), "Submit test report", "deadline", 2],
-  ];
-  return events.map(([date, title, type, project]) => ({ date, title, type, project }))
-    .sort((a, b) => a.date - b.date);
 }
 
 function MonthStats({ events }) {
@@ -89,7 +63,7 @@ function MonthGrid({ selected, today, events, onSelect }) {
   const first = new Date(year, month, 1);
   const start = (first.getDay() + 6) % 7;
   const length = new Date(year, month + 1, 0).getDate();
-  const years = new Set([2026, 2027, year, today.getFullYear()]);
+  const years = new Set([year - 1, year, year + 1, today.getFullYear()]);
   for (let i = -5; i <= 5; i++) years.add(today.getFullYear() + i);
 
   return (
@@ -117,7 +91,7 @@ function MonthGrid({ selected, today, events, onSelect }) {
               aria-current={date.getTime() === today.getTime() ? "date" : undefined}
               aria-pressed={date.getTime() === selected.getTime()} onClick={() => onSelect(date)}>
               {i + 1}
-              <span>{items.map(item => <i key={item.title} style={{ background: types[item.type].color }} />)}</span>
+              <span>{items.map(item => <i key={item.key} style={{ background: types[item.type].color }} />)}</span>
             </button>
           );
         })}
@@ -130,6 +104,7 @@ function MonthGrid({ selected, today, events, onSelect }) {
 }
 
 function Agenda({ selected, events, onSelect }) {
+  const { projects } = useEmployee();
   const daily = events.filter(event => event.date.getTime() === selected.getTime());
   const next = events.filter(event => event.date > selected).slice(0, 4);
   return (
@@ -137,23 +112,23 @@ function Agenda({ selected, events, onSelect }) {
       <span className="ec-label">Selected day</span>
       <h2 aria-live="polite">{format(selected, { weekday: "long", day: "numeric", month: "short" })}</h2>
       {!daily.length && <p>No events scheduled.</p>}
-      {daily.map(({ title, project, type }) => {
+      {daily.map(({ title, project, type, key }) => {
         const { icon: Icon, color } = types[type];
         return (
-          <a className="ed-row" key={title} href={"/employee/projects/" + project} style={{ "--tone": color }}>
-            <Icon size={17} /><div><strong>{title}</strong><span>{projectNames[project - 1]}</span></div>
+          <a className="ed-row" key={key} href={"/employee/projects/" + project} style={{ "--tone": color }}>
+            <Icon size={17} /><div><strong>{title}</strong><span>{projects.find(p => p.id === project)?.name}</span></div>
             <ArrowUpRight size={15} />
           </a>
         );
       })}
       <h3>Upcoming schedule</h3>
       {!next.length && <p>No later events scheduled.</p>}
-      {next.map(({ date, title, type, project }) => (
-        <button className="ed-row" key={date.getTime() + title} onClick={() => onSelect(date)}>
+      {next.map(({ date, title, type, project, key }) => (
+        <button className="ed-row" key={key} onClick={() => onSelect(date)}>
           <time style={{ "--tone": types[type].color }}>
             {format(date, { month: "short" })}<b>{date.getDate()}</b>
           </time>
-          <div><strong>{title}</strong><span>{projectNames[project - 1]}</span></div>
+          <div><strong>{title}</strong><span>{projects.find(p => p.id === project)?.name}</span></div>
           <ChevronRight size={15} />
         </button>
       ))}
@@ -164,7 +139,18 @@ function Agenda({ selected, events, onSelect }) {
 export default function EmployeeCalendar() {
   const [today] = useState(() => new Date(new Date().setHours(0, 0, 0, 0)));
   const [selected, setSelected] = useState(today);
-  const [schedule] = useState(() => previewSchedule(today));
+  const { projects } = useEmployee();
+  const schedule = projects.flatMap(project => [
+    ...project.tasks.map(task => ({
+      title: task.title, type: task.done ? "task" : "deadline", project: project.id,
+      date: new Date(task.deadline + "T12:00:00"), key: "task-" + task.id,
+    })),
+    ...project.plans.map(plan => ({
+      title: "Weekly plan ends", type: "milestone", project: project.id,
+      date: new Date(plan.end + "T12:00:00"), key: "plan-" + plan.id,
+    })),
+  ]).map(item => ({ ...item, date: new Date(item.date.setHours(0, 0, 0, 0)) }))
+    .sort((a, b) => a.date - b.date);
   const month = format(selected, { month: "long", year: "numeric" });
   const events = schedule.filter(({ date }) =>
     date.getFullYear() === selected.getFullYear() && date.getMonth() === selected.getMonth()

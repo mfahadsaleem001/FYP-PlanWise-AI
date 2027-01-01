@@ -78,6 +78,8 @@ def _cleanup_expired_records(now: datetime) -> None:
 
 
 def _validate_role_match(user: User, requested_role: str | None) -> None:
+    if user.role == "employee":
+        raise HTTPException(403, "Use Forgot Password on the employee sign-in page.")
     if requested_role and requested_role.strip().lower() == "admin" and user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -175,6 +177,9 @@ def login(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
         )
+
+    if user.role == "employee" or user.status != "active" or not user.password_hash:
+        raise HTTPException(401, "Use the correct sign-in page for your active account.")
 
     if not verify_password(
         login_data.password,

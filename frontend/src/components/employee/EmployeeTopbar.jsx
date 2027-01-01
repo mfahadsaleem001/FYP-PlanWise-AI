@@ -1,8 +1,10 @@
+import { useEmployee, initials } from "../../pages/employee/employeeApi";
 import { Bell } from "lucide-react";
 
 import "./EmployeeTopbar.css";
 
 function EmployeeTopbar() {
+  const { profile, notifications } = useEmployee();
   return (
     <header className="employee-topbar">
       <div className="employee-topbar-title">
@@ -17,17 +19,17 @@ function EmployeeTopbar() {
           title="Notifications"
         >
           <Bell />
-          <span className="employee-notification-dot"></span>
+          {notifications.some(item => item.unread) && <span className="employee-notification-dot" />}
         </a>
 
         <div className="employee-topbar-user">
           <div className="employee-topbar-avatar">
-            F
+            {initials(profile.name)}
           </div>
 
           <div className="employee-topbar-user-info">
-            <strong>Fahad</strong>
-            <span>Backend Developer</span>
+            <strong>{profile.name}</strong>
+            <span>{profile.role}</span>
           </div>
         </div>
       </div>
