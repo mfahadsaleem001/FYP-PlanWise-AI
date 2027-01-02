@@ -3,7 +3,9 @@ from datetime import datetime
 from html import escape
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
+from app.models.project_employee_assignment import ProjectEmployeeAssignment
+from app.models.task_assignment import TaskAssignment
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -26,7 +28,6 @@ from app.services.activity_log_service import create_activity_log
 from app.services.email_service import send_email
 from app.services.employee_service import (
     create_employee,
-    delete_employee,
     get_all_employees,
     get_employee_by_id,
     get_employee_by_user_id,
@@ -727,7 +728,7 @@ def get_employees(
             user_id=employee.user_id,
         )
 
-        if user is None:
+        if user is None or user.status == "disabled":
             continue
 
         responses.append(
@@ -945,6 +946,10 @@ def update_existing_employee(
             detail="Employee user account not found",
         )
 
+    db.refresh(user, with_for_update=True)
+    if user.status == "disabled":
+        raise HTTPException(409, "This employee is inactive.")
+
     if employee_data.email is not None:
         normalized_email = str(employee_data.email).lower()
 
@@ -962,7 +967,6 @@ def update_existing_employee(
                     detail="A user with this email already exists",
                 )
 
-            db.refresh(user, with_for_update=True)
             revoke_links(db, user.id)
             employee.session_version += 1
             user.email = normalized_email
@@ -1011,34 +1015,26 @@ def delete_existing_employee(
     current_admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    employee = get_employee_by_id(
-        db=db,
-        employee_id=employee_id,
-    )
+    # Lock the account before its profile, as in password recovery.
+    user = db.scalar(select(User).join(Employee, Employee.user_id == User.id).where(
+        Employee.id == employee_id, User.role == "employee"
+    ).with_for_update(of=User))
+    if user is None:
+        raise HTTPException(404, "Employee not found")
+    if user.status == "disabled":
+        return None
 
-    if employee is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Employee not found",
-        )
-
-    user = get_user_by_id(db=db, user_id=employee.user_id)
-    employee_label = user.email if user else f"employee #{employee.id}"
-
-    if user:
-        user.status = "disabled"
-        revoke_links(db, user.id)
-    delete_employee(
-        db=db,
-        employee=employee,
-    )
-
+    employee = db.get(Employee, employee_id, with_for_update=True)
+    user.status = "disabled"
+    employee.session_version += 1
+    revoke_links(db, user.id)
+    # Drop staffing links only. Keep the project, tasks, messages and identity.
+    for assignment in (TaskAssignment, ProjectEmployeeAssignment):
+        db.execute(delete(assignment).where(assignment.employee_id == employee_id))
+    label = user.email
+    db.commit()
     _record_employee_activity(
-        db=db,
-        user_id=current_admin.id,
-        action="employee_deleted",
-        entity_id=employee_id,
-        description=f"Deleted employee {employee_label}.",
+        db=db, user_id=current_admin.id, action="employee_deactivated",
+        entity_id=employee_id, description=f"Deactivated employee {label}.",
     )
-
     return None

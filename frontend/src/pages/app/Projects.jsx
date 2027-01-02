@@ -1,3 +1,4 @@
+import { timeline } from "../../services/workspace";
 import { useState } from "react";
 import { FolderKanban, Users, Clock } from "lucide-react";
 
@@ -6,9 +7,9 @@ import { useWorkspace, money, date } from "../../services/workspace";
 import "./Projects.css";
 
 function duration(result) {
-  if (!result) return "—";
+  if (!result) return "No estimate";
   if (result.estimated_days === null) return "No capacity";
-  return `${result.estimated_days} / ${result.available_days ?? "—"} d`;
+  return timeline(result);
 }
 
 function StatusBadge({ status }) {

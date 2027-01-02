@@ -1,3 +1,4 @@
+import { hours } from "../../services/workspace";
 import { useWorkspace } from "../../services/workspace";
 import { useEffect, useState } from "react";
 
@@ -89,7 +90,7 @@ function Trends({ rows }) {
   const format = (row) =>
     risk
       ? row.riskScore + "/100"
-      : row.hours + " h";
+      : hours(row.hours) + " h";
 
   const avg = Math.round(
     rows.reduce((n, row) => n + row.riskScore, 0) /

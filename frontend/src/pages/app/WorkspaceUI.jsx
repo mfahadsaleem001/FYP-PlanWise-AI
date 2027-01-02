@@ -1,3 +1,4 @@
+import { displayBreakdown } from "../../services/workspace";
 import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { money } from "../../services/workspace";
@@ -93,10 +94,11 @@ export function Empty({ children }) {
 }
 
 export function Costs({ result }) {
-  const breakdown = result?.cost?.breakdown || {};
+  const breakdown = displayBreakdown(result?.cost);
 
   return (
     <div className="lw-list">
+      <small>Allocation reflects task effort and work type. These amounts are provisional.</small>
       {Object.entries(breakdown).map(([key, amount]) => (
         <div key={key}>
           <span>

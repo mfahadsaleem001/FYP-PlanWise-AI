@@ -150,6 +150,8 @@ def forgot(data: EmailInput, background: BackgroundTasks, db: Session = Depends(
 @router.post("/change-password")
 def change(data: ChangePassword, employee: Employee = Depends(active_employee), db: Session = Depends(get_db)):
     user = db.get(User, employee.user_id, with_for_update=True, populate_existing=True)
+    if user.status != "active" or user.role != "employee":
+        raise HTTPException(401, "Employee access has been revoked.")
     if not user.password_hash or not verify_password(data.current, user.password_hash):
         raise HTTPException(400, "Current password is incorrect.")
     db.refresh(employee, with_for_update=True)

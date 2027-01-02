@@ -1,3 +1,4 @@
+import { timeline, hours } from "../../services/workspace";
 import { useState } from "react";
 import { Users, Clock, Wallet } from "lucide-react";
 
@@ -15,29 +16,6 @@ import "./Recommendations.css";
    CONSTANTS
 ========================================= */
 
-
-const TECHNOLOGIES = {
-  AI: [
-    "Python for data processing",
-    "A versioned model registry",
-    "PostgreSQL for reconciliation history",
-  ],
-  Web: [
-    "React for the interface",
-    "FastAPI for service endpoints",
-    "PostgreSQL for transactions",
-  ],
-  Mobile: [
-    "Flutter for mobile screens",
-    "REST for synchronization",
-    "SQLite for offline data",
-  ],
-  "E-commerce": [
-    "A hosted payment gateway",
-    "Transactional SQL storage",
-    "An idempotent order API",
-  ],
-};
 
 const DELIVERY_PHASES = [
   "Confirm scope and acceptance criteria",
@@ -106,7 +84,7 @@ function DevelopmentRequest({ project, request, busy, onEdit, onChat }) {
             Status <span className="rp-badge">{request.status}</span>
           </p>
           <p>
-            {inputs.priority} priority · {inputs.note}
+            {inputs.priority} priority{inputs.note && " · " + inputs.note}
           </p>
 
           <div className="lw-tools">
@@ -140,13 +118,14 @@ function DevelopmentRequest({ project, request, busy, onEdit, onChat }) {
 function Planning({ project }) {
   const result = project.result;
   const team = project.team ?? [];
-  const technologies = TECHNOLOGIES[result.cost_category] ?? [];
+  const technologies = result.technologies || [];
 
   return (
     <div className="rp-stack">
       <section className="rp-card">
         <Staffing result={result} />
 
+        {team.length > 0 && <>
         <h3>Skill coverage</h3>
         <div className="rp-list">
           {result.required_roles.map((role) => (
@@ -162,25 +141,18 @@ function Planning({ project }) {
         </div>
 
         <h3>Resource assignments</h3>
-        {team.length > 0 ? (
-          team.map((member, index) => (
-            <p key={index}>
-              {member.name} · {member.role} · {member.weekly_hours} h/week
-              available
-            </p>
-          ))
-        ) : (
-          <p>
-            Unassigned. Ask the admin to confirm staffing before committing to
-            the schedule.
+        {team.map(member => (
+          <p key={member.id ?? member.name}>
+            {member.name} · {member.role} · {hours(member.weekly_hours)} h/week available
           </p>
-        )}
+        ))}
+        </>}
       </section>
 
       <div className="rp-grid">
         <section className="rp-card">
           <h2>Technology recommendations</h2>
-          <p>Suggested starting points for {project.type}</p>
+          <p>{" "}{result.technologies_provided ? "Your technology choices" : "Suggested starting points"} · {project.type}</p>
           <ul>
             {technologies.map((item) => (
               <li key={item}>{item}</li>
@@ -344,12 +316,12 @@ export default function Recommendations() {
     const metrics = [
       ["Recommended team", result.recommended_team, Users],
       [
-        "Estimated / available days",
-        `${result.estimated_days ?? "Blocked"} / ${result.available_days ?? "—"}`,
+        result.available_days == null ? "Estimated duration" : "Estimated / available days",
+        timeline(result),
         Clock,
       ],
       [
-        result.tentative ? "Tentative quote" : "Estimated cost",
+        "Tentative cost",
         money(result.cost.total_cost_pkr),
         Wallet,
       ],

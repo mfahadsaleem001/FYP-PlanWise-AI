@@ -35,7 +35,8 @@ def active_classifiers():
     for mid, path in [(3, root/"models/task_scope_minilm_logreg.joblib"),
                       (4, root/"app/artifacts/risk_full_pipeline.joblib")]:
         try:
-            scores[mid] = classifier_metrics(path, path.stat().st_mtime_ns)
+            scores[mid] = dict(classifier_metrics(path, path.stat().st_mtime_ns),
+                               evaluation_basis="generated_rule_labels" if mid == 4 else "held_out_scope")
         except (OSError, KeyError, ValueError, TypeError, EOFError):
             continue
     return scores
@@ -137,7 +138,7 @@ def get_model_monitoring_summary(
                 COUNT(*) FILTER (WHERE had_error IS FALSE) AS successful_predictions,
                 COUNT(DISTINCT NULLIF(project_id, 0)) AS total_projects,
                 COUNT(DISTINCT NULLIF(user_id, 0)) AS total_users,
-                ROUND(AVG(confidence_pct)::numeric, 1) AS avg_confidence,
+                ROUND((AVG(confidence_pct) FILTER (WHERE model_id = 4 AND had_error IS FALSE))::numeric, 1) AS avg_confidence,
                 ROUND(AVG(latency_ms)::numeric, 0) AS avg_latency_ms,
                 ROUND(
                     (100.0 * SUM(CASE WHEN had_error THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0))::numeric,
@@ -232,7 +233,7 @@ def get_model_monitoring_summary(
                 return r
             if mid == 4 and ("risk" in mname or "risk" in mtype):
                 return r
-            if mid == 5 and ("cost" in mname or "cost_estimator" in mtype or "hgb" in mname):
+            if mid == 5 and ("cost" in mname or "cost_estimator" in mtype ):
                 return r
         return None
 

@@ -29,7 +29,23 @@ export async function api(path="",method="GET",data,signal) {
   }
   return value;
 }
-export const money=n=>n==null?"—":"PKR "+Number(n).toLocaleString("en-PK",{minimumFractionDigits:2,maximumFractionDigits:2});
+export const money = n => n == null ? "Not quoted" : "PKR " + Number(n).toLocaleString("en-PK", { maximumFractionDigits: 0 });
+export const hours = n => Number(n).toLocaleString("en-US", { maximumFractionDigits: 1 });
+export const timeline = r => {
+  if (r.estimated_days == null) return "Schedule blocked";
+  if (r.available_days == null) return r.estimated_days + " working days";
+  return r.estimated_days + " / " + r.available_days + " days";
+};
+
+// Round only at display time, preserving an exact sum even for odd rupees.
+export function displayBreakdown(cost) {
+  const rows = Object.entries(cost?.breakdown || {});
+  const values = Object.fromEntries(rows.map(([key, value]) => [key, Math.floor(value)]));
+  const left = Math.round(cost?.total_cost_pkr || 0) - Object.values(values).reduce((sum, n) => sum + n, 0);
+  rows.sort((a,b) => (b[1] - values[b[0]]) - (a[1] - values[a[0]]));
+  for (const [key] of rows.slice(0, Math.max(0, left))) values[key]++;
+  return values;
+}
 export const date=s=>s?new Date(/[Z+]|-\d\d:\d\d$/.test(s)?s:s+"Z").toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}):"—";
 export const query=k=>new URLSearchParams(location.search).get(k);
 

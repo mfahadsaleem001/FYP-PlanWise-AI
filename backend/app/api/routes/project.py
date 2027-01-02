@@ -219,7 +219,7 @@ def get_all_admin_projects(
                 "recommended_team": saved.get("recommended_team"),
                 "estimated_hours": saved.get("estimated_hours"),
                 "available_days": saved.get("available_days"),
-                "estimated_cost": f"PKR {saved['cost']['total_cost_pkr']:,.2f}" if saved else None,
+                "estimated_cost": f"PKR {saved['cost']['total_cost_pkr']:,.0f}" if saved else None,
                 "estimated_duration": f"{saved['days']} working days" if saved.get("days") else None,
                 "complexity": saved.get("scope"),
                 "owner_email": owner.email,
@@ -296,10 +296,17 @@ def assign_project_employees(
 
     # Verify that every requested employee exists
     if employee_ids:
-        employees_statement = select(Employee.id).where(
-            Employee.id.in_(employee_ids)
+        # Serialize assignment with deactivation, including stale admin tabs.
+        employees_statement = (
+            select(Employee.id, User.status)
+            .join(User, User.id == Employee.user_id)
+            .where(Employee.id.in_(employee_ids), User.role == "employee")
+            .order_by(User.id).with_for_update(of=User)
         )
-        existing_employee_ids = set(db.scalars(employees_statement).all())
+        rows = db.execute(employees_statement).all()
+        if any(row.status != "active" for row in rows):
+            raise HTTPException(409, "Only active employees can be assigned. Refresh the team list.")
+        existing_employee_ids = {row.id for row in rows}
 
         missing_employee_ids = set(employee_ids) - existing_employee_ids
 

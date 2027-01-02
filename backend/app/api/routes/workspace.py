@@ -17,6 +17,7 @@ from app.core.config import settings
 from app.core.security import hash_password, verify_password
 import re
 from app.cost_model import predict_project_cost
+from app.services.project_profile import project_category, clean_description
 from app.services.estimate_planning import schedule
 from app.database.connection import get_db
 from app.models.activity_log import ActivityLog
@@ -48,6 +49,10 @@ class Input(BaseModel):
 
 
 class EstimateInput(Input):
+    technology: str = Field(default="", max_length=300)
+    technologies: list[str] = Field(default_factory=list, max_length=25)
+    category: str = Field(default="", max_length=100)
+    domain: str = Field(default="", max_length=120)
     work_items: list[str] = Field(default_factory=list, max_length=50)
 
     @model_validator(mode="after")
@@ -172,6 +177,7 @@ def update_settings(payload: Preferences, user: User = Depends(member), db: Sess
 
 
 def estimate_values(payload):
+    payload.description = clean_description(payload.description)
     start = perf_counter()
     if payload.features is None and not payload.work_items and payload.tasks is None:
         # Extract distinct requirement clauses. Keep a bounded input for batch inference.
@@ -200,16 +206,14 @@ def estimate_values(payload):
     tier = {"Low": "Small", "High": "Large"}.get(scope, scope)
     if tier not in ("Small", "Medium", "Large"):
         tier = "Small" if hours <= 5 else "Medium" if hours <= 12 else "Large"
-    category = payload.project_type.lower()
-    cost_type = ("Mobile" if re.search(r"\b(mobile|ios|android)\b", category) else "AI" if re.search(r"\b(ai|ml|machine learning)\b", category)
-                 else "E-commerce" if "commerce" in category else "Web")
+    cost_type = project_category(payload.project_type)
     if payload.team is None:
         payload.team = len(roles_for(cost_type, tier, " ".join([payload.project_type, payload.description, *payload.work_items])))
     effort_ms = (perf_counter() - start) * 1000
     start = perf_counter()
     plan = schedule(hours, payload.features, payload.team, payload.deadline, tasks=payload.tasks,
                     utilization_pct=payload.utilization_pct, reserve_pct=payload.reserve_pct, task_estimates=effort.get("task_estimates"))
-    cost = predict_project_cost(plan["estimated_hours"], tier, cost_type, payload.team)
+    cost = predict_project_cost(plan["estimated_hours"], tier, cost_type, payload.team, payload.description, effort.get("task_estimates"))
     cost_ms = (perf_counter() - start) * 1000
     start = perf_counter()
     result = project_result(payload.model_dump(), dict(raw_hours=hours, hours=hours,
@@ -221,7 +225,7 @@ def estimate_values(payload):
         (4, risk_ms, f"Risk {risk['risk_level']} ({risk['risk_score']}/100)"),
         (3, effort_ms, f"Scope {tier}")]
     if cost.get("model_weight"):
-        timings.append((5, cost_ms, f"PKR {cost['total_cost_pkr']}"))
+        timings.append((5, cost_ms, f"PKR {cost['total_cost_pkr']:,.0f}"))
     return result, timings
 
 
@@ -242,8 +246,10 @@ def create_estimate(payload: EstimateInput, user: User = Depends(member), db: Se
     db.flush()
     pid = project.id
     db.add(Estimate(project_id=pid, submission=key, inputs=payload.model_dump(exclude={"submission"}), result=result))
+    confidence = result["risk"].get("confidence")
     for model, ms, summary in timings:
         db.add(ModelInferenceLog(model_id=model, user_id=user.id, project_id=pid, prediction_summary=summary,
+                                 confidence_pct=float(str(confidence).rstrip("%")) if model == 4 and confidence is not None else None,
                                  model_version="unversioned", latency_ms=min(999999, round(ms, 2))))
     record(db, user, "project_estimated", f"Estimated {project.name} (#{pid}).")
     try:
@@ -267,7 +273,7 @@ def request_development(project_id: int, payload: Development | None = None, use
     if payload and payload.withdraw:
         raise HTTPException(422, "Invalid new request.")
     estimate.inputs = {**estimate.inputs, **(payload or Development()).model_dump()}
-    request = ProjectRequest(owner_id=user.id, name=project.name, description=project.description,
+    request = ProjectRequest(owner_id=user.id, name=project.name, description=clean_description(project.description),
                              project_type=project.project_type)
     db.add(request)
     db.flush()
@@ -346,7 +352,7 @@ def snapshot(db, user):
     for project, estimate in db.execute(select(Project, Estimate).outerjoin(Estimate, Estimate.project_id == Project.id)
             .where(Project.owner_id == user.id).order_by(Project.created_at.desc(), Project.id.desc())):
         pid = project.id
-        item = dict(id=pid, name=project.name, description=project.description, type=project.project_type,
+        item = dict(id=pid, name=project.name, description=clean_description(project.description), type=project.project_type,
                     status=project.status, created=project.created_at, team=[{k:v for k,v in m.items() if k != "skills"} for m in teams.get(pid, [])],
                     result=None, request_id=None, completed=[])
         if estimate:

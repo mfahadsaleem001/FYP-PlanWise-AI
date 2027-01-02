@@ -1635,3 +1635,20 @@
 @container employee-directory (max-width: 310px) {
   .admin-employees .admin-employees-toolbar-right { grid-template-columns: minmax(0,1fr); }
 }
+.pw-deactivate {
+  position: fixed; inset: 0; margin: auto; box-sizing: border-box;
+  width: min(440px, 94vw); max-height: 92dvh; overflow: auto;
+  padding: 24px; border: 1px solid #a8877f48; border-radius: 18px;
+  background: #fffaf5; color: #342128; box-shadow: 0 22px 75px #210e1938;
+}
+.pw-deactivate::backdrop { background: #210c1a84; backdrop-filter: blur(3px); }
+.pw-deactivate > svg { color: #8b2648; }
+.pw-deactivate h2 { color: inherit; font: bold 24px Georgia, serif; margin: 12px 0; }
+.pw-deactivate p { font-size: 15px; line-height: 1.55; margin: 10px 0; color: inherit; overflow-wrap: anywhere; }
+.pw-deactivate > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.pw-deactivate button { padding: 11px 16px; border: 1px solid #aa858480; background: transparent; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; color: inherit; cursor: pointer; }
+.pw-deactivate button:last-child { background: #781d40; color: white; }
+.pw-deactivate button:hover { box-shadow: 0 0 0 3px #ae78854d; }
+.pw-deactivate button:disabled { opacity: .65; cursor: wait; }
+:root[data-theme="dark"] .pw-deactivate { color: #fff5ec; background: #302229; }
+:root[data-theme="dark"] .pw-deactivate > svg { color: #ffaeca; }

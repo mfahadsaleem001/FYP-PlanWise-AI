@@ -1,3 +1,4 @@
+import { hours } from "../../services/workspace";
 import { money } from "../../services/workspace";
 
 import {
@@ -18,9 +19,7 @@ export function Quote({ project }) {
     <div className="ev-quote">
       <div>
         <strong>
-          {r.tentative
-            ? "Tentative quote"
-            : "Staffed estimate"}
+          Tentative quote
         </strong>
 
         <small>
@@ -39,17 +38,18 @@ export function Quote({ project }) {
       </div>
 
       <small>
-        {r.cost_category} pricing · {r.pricing_hours} project
+        Limited verified delivery data. Confirm pricing before committing.{" "}
+        {r.cost_category} pricing · {hours(r.pricing_hours)} project
         hours · {money(r.cost.cost_per_hour)}/h effective rate.
 
         {r.cost.model_weight > 0
           ? " Model and rate blend."
           : (
               <>
-                Rate-based only.{" "}
+                {" "}Rate-based only.{" "}
                 {r.cost.training_range_hours
                   ? "Outside pricing data range (" +
-                    r.cost.training_range_hours.join("–") +
+                    r.cost.training_range_hours.map(hours).join("–") +
                     " h)."
                   : "No verified model coverage in use."}
               </>
@@ -123,18 +123,14 @@ export function Staffing({ result: r }) {
 
 export function ScheduleInfo({ result: r }) {
   const items = [
-    [Clock, "Project effort", r.estimated_hours + " h"],
-    [Users, "Person-days", r.person_days],
+    [Clock, "Project effort", hours(r.estimated_hours) + " h"],
+    [Users, "Person-days", Number(r.person_days).toFixed(1)],
     [
       CalendarDays,
       "Estimated working days",
       r.estimated_days ?? "No capacity",
     ],
-    [
-      CalendarDays,
-      "Available working days",
-      r.available_days ?? "Not set",
-    ],
+    ...(r.available_days == null ? [] : [[CalendarDays, "Available working days", r.available_days]]),
   ];
 
   return (
@@ -161,13 +157,13 @@ export function ScheduleInfo({ result: r }) {
               style={{ overflowWrap: "anywhere" }}
             >
               {index + 1}. {task.task} ·{" "}
-              <strong>{task.hours} h</strong>
+              <strong>{hours(task.hours)} h</strong>
             </p>
           ))}
         </details>
       ) : (
         <p>
-          Raw model output · {r.raw_hours} h per task ×{" "}
+          Raw model output · {hours(r.raw_hours)} h per task ×{" "}
           {r.task_count} tasks. One person-day is 8 hours.
         </p>
       )}
@@ -175,7 +171,7 @@ export function ScheduleInfo({ result: r }) {
       <p>
         {r.utilization_pct}% productive time ·{" "}
         {r.reserve_pct}% schedule reserve ·{" "}
-        {r.planning_hours} h including reserve.{" "}
+        {hours(r.planning_hours)} h including reserve.{" "}
 
         {r.utilization_pct === 100 && r.reserve_pct === 0
           ? "Best case with full parallelism. "
@@ -187,7 +183,7 @@ export function ScheduleInfo({ result: r }) {
 
       <p>
         {r.assigned_team ? "Assigned" : "Planned"} capacity ·{" "}
-        {r.capacity_hours_per_day} h per working day
+        {hours(r.capacity_hours_per_day)} h per working day
 
         {r.assigned_team > 0 &&
           " (weekly availability ÷ 5 × productive share)"}
@@ -260,13 +256,13 @@ export function Team({ project }) {
       {project.team.length ? (
         project.team.map((m, i) => (
           <p key={i}>
-            {m.name} · {m.role} · {m.weekly_hours} h/week
+            {m.name} · {m.role} · {hours(m.weekly_hours)} h/week
             available
           </p>
         ))
       ) : (
         <p>
-          Unassigned · Administrator approval is required.
+          Request a team to confirm the delivery schedule.
         </p>
       )}
 

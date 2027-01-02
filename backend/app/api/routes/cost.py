@@ -18,6 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, require_admin
+from app.services.project_profile import project_category
 from app.cost_model import predict_project_cost, train_cost_model
 from app.database.connection import get_db
 from app.models.model_inference_log import ModelInferenceLog
@@ -30,7 +31,8 @@ router = APIRouter(prefix="/api", tags=["Cost Estimation"])
 class CostEstimateRequest(BaseModel):
     effort_hours: float = Field(..., gt=0)
     complexity: Literal["Small", "Medium", "Large"]
-    project_type: Literal["Web", "Mobile", "E-commerce", "AI"] = "Web"
+    project_type: str = Field(default="Other", min_length=1, max_length=80)
+    description: str = Field(default="", max_length=10000)
     team_size: int = Field(default=2, ge=1)
     project_id: Optional[int] = Field(default=None, ge=1)
 
@@ -156,10 +158,7 @@ def _parse_cost_csv_dataframe(raw_bytes: bytes) -> pd.DataFrame:
         if complexity not in {"Small", "Medium", "Large"}:
             complexity = "Medium"
 
-        project_type = (normalized.get("project_type") or "Web").strip()
-        if project_type not in {"Web", "Mobile", "E-commerce", "AI"}:
-            project_type = "Web"
-
+        project_type = project_category(normalized.get("project_type"))
         rows.append(
             {
                 "effort_hours": effort_num,
@@ -324,12 +323,13 @@ def estimate_cost_endpoint(
             effort_hours=payload.effort_hours,
             complexity=payload.complexity,
             project_type=payload.project_type,
+            description=payload.description,
             team_size=payload.team_size,
         )
         return {
             "effort_hours": payload.effort_hours,
             "complexity": payload.complexity,
-            "project_type": payload.project_type,
+            "project_type": project_category(payload.project_type),
             **cost_result,
         }
     except Exception:

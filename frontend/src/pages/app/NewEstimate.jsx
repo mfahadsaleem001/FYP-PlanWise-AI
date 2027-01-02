@@ -64,13 +64,13 @@ export default function NewEstimate() {
   // Sent with each attempt so the server can recognise a repeat submission
   const [submission] = useState(() => crypto.randomUUID());
   const [draft] = useState(() => readDraft(draftKey, settings.auto_save));
-  const [category, setCategory] = useState(draft.category || "");
+  const [category, setCategory] = useState(draft.project_type || draft.category || "");
   const [description, setDescription] = useState(draft.description || "");
 
   function handleChange(event) {
     if (!settings.auto_save) return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
-    writeDraft(draftKey, { ...values, category: values.project_type });
+    writeDraft(draftKey, values);
   }
 
   function handleSubmit(event) {
@@ -151,6 +151,16 @@ export default function NewEstimate() {
               {description.length.toLocaleString()} /{" "}
               {MAX_DESCRIPTION.toLocaleString()}
             </small>
+            <details>
+              <summary>Technology and project context (optional)</summary>
+              <label>Technology stack
+                <input name="technology" maxLength={300} defaultValue={draft.technology} placeholder="e.g. C++, MySQL" />
+              </label>
+              <div className="ne-pair">
+                <label>Category<input name="category" maxLength={100} defaultValue={draft.category === draft.project_type ? "" : draft.category} placeholder="e.g. Feature enhancement" /></label>
+                <label>Domain<input name="domain" maxLength={120} defaultValue={draft.domain} placeholder="e.g. Human resources" /></label>
+              </div>
+            </details>
           </fieldset>
 
           {notice}

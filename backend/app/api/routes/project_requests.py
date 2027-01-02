@@ -70,7 +70,7 @@ def _serialize_request_with_risk(
     saved = object_session(request_obj).scalar(select(Estimate).where(Estimate.request_id == request_obj.id))
     if saved:
         result = project_result(saved.inputs, saved.result, assigned_teams(object_session(request_obj), [saved.project_id]).get(saved.project_id, []))
-        base.update(estimated_cost=f"PKR {result['cost']['total_cost_pkr']:,.2f}",
+        base.update(estimated_cost=f"PKR {result['cost']['total_cost_pkr']:,.0f}",
                     estimated_duration=f"{result['days']} working days" if result["days"] else "No capacity",
                     complexity=result["scope"], team_size=saved.inputs["team"])
         priority = saved.inputs.get("priority", "Standard")

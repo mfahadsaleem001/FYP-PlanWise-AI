@@ -1,3 +1,4 @@
+import { hours } from "../../services/workspace";
 import { scheduleAdminLoad } from "../../services/scheduleAdminLoad";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -95,7 +96,7 @@ function getCost(project) {
   if (typeof value === "string") return value;
 
   return new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 0,
   }).format(value);
 }
 
@@ -197,7 +198,7 @@ function DeliveryForm({project,onSaved}) {
   }
   return <form className="project-modal-section pw-delivery" onSubmit={submit}>
     <h3>Delivery results</h3>
-    <p>Estimate · {project.estimated_hours} h · {project.duration} · {project.cost}</p>
+    <p>Estimate · {hours(project.estimated_hours)} h · {project.duration} · {project.cost}</p>
     <p>Record verified totals only. Saving marks this project complete and shares the totals with its owner.</p>
     <div className="project-detail-grid">
       <label>Actual hours<input required type="number" step="0.01" min="0.01" name="hours" defaultValue={actual?.hours}/></label>
@@ -410,8 +411,9 @@ function AdminProjects() {
         );
       }
 
-      setEmployees(employeeList);
-      return employeeList;
+      const active = employeeList.filter(item => item.account_status === "active" && item.user_status === "active");
+      setEmployees(active);
+      return active;
     } catch (err) {
       setAssignmentError(
         err?.message || "Unable to load employees."
@@ -1225,7 +1227,7 @@ function AdminProjects() {
                 </div>
 
                 <div className="project-detail-item">
-                  <span>Estimated Cost</span>
+                  <span>Tentative cost</span>
                   <strong>
                     <DollarSign size={15} />
                     {selectedProject.cost}
@@ -1416,7 +1418,7 @@ function AdminProjects() {
 
                 <div className="project-detail-grid">
                   <div className="project-detail-item">
-                    <span>Estimated Cost</span>
+                    <span>Tentative cost</span>
                     <strong>{selectedProject.cost}</strong>
                   </div>
 

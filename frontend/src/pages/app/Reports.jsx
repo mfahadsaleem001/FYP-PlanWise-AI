@@ -1,3 +1,4 @@
+import { displayBreakdown, hours, timeline } from "../../services/workspace";
 import { useMemo, useState } from "react";
 import {
   Eye,
@@ -57,7 +58,7 @@ function escapeHtml(text) {
 function download(project, format) {
   const result = project?.result || {};
   const risk = result.risk || {};
-  const breakdown = result.cost?.breakdown || {};
+  const breakdown = displayBreakdown(result.cost);
   const requirements = requirementBullets(project.description || "");
 
   const content = [
@@ -70,9 +71,12 @@ function download(project, format) {
     "",
     "PROJECT OVERVIEW",
     "----------------",
-    `Estimated Cost: ${money(getTotalCost(result))}`,
-    `Estimated Duration: ${safeValue(result.estimated_days)} days`,
-    `Available Duration: ${safeValue(result.available_days)} days`,
+    `Tentative cost: ${money(getTotalCost(result))}`,
+    `Estimated duration: ${result.estimated_days == null ? "Schedule blocked" : result.estimated_days + " days"}`,
+    ...(result.available_days == null ? [] : [`Available duration: ${result.available_days} days`]),
+    `Pricing: ${result.cost_category} (limited verified data)`,
+    `Effort: ${hours(result.estimated_hours)} hours · ${Number(result.person_days).toFixed(1)} person-days`,
+    `Technologies: ${result.technologies.join(", ")}`,
     `Team Members: ${project.team?.length || 0}`,
     `Status: ${safeValue(project.status)}`,
     "",
@@ -284,12 +288,12 @@ export default function Reports() {
 
             <section className="ev-report-kpi-row">
               <div className="ev-report-kpi">
-                <span>Estimated cost</span>
+                <span>Tentative cost · {result.cost_category}</span>
                 <strong>{money(getTotalCost(result))}</strong>
               </div>
               <div className="ev-report-kpi">
                 <span>Project duration</span>
-                <strong>{safeValue(result.estimated_days)} days</strong>
+                <strong>{timeline(result)}</strong>
               </div>
               <div className="ev-report-kpi">
                 <span>Team members</span>
@@ -308,7 +312,7 @@ export default function Reports() {
                 </div>
                 <div>
                   <h3>Cost breakdown</h3>
-                  <p>Detailed breakdown of estimated project costs</p>
+                  <p>Based on task effort and work type. Verified cost data is limited.</p>
                 </div>
               </div>
 

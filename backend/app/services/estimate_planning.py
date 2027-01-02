@@ -8,7 +8,8 @@ from sqlalchemy import select
 from app.models.employee import Employee
 from app.models.project_employee_assignment import ProjectEmployeeAssignment as Assignment
 from app.models.user import User
-from app.cost_model import predict_project_cost
+from app.services.project_profile import project_category, suggestions, clean_description
+from app.cost_model import predict_project_cost, allocate_cost
 from app.risk_model import calculate_weighted_risk, predict_risk
 
 
@@ -76,10 +77,10 @@ def roles_for(category, scope, context=""):
     text = context.casefold()
     roles = {}
     mobile = category == "Mobile" or re.search(r"\b(android|ios|mobile app)\b", text)
-    desktop = "desktop" in text
+    desktop = category == "Desktop" or "desktop" in text
     api_only = re.search(r"\b(api only|backend api|backend only|headless)\b", text)
     ui = re.search(r"\b(front[ -]?end|web ui|dashboard(?! apis?\b)|web portal|user interface)\b", text)
-    if ui or (not mobile and not desktop and not api_only and category in ("Web", "E-commerce")):
+    if ui or (not mobile and not desktop and not api_only and category in ("Web", "E-commerce", "SaaS")):
         roles["Frontend developer"] = r"front[ -]?end|full[ -]?stack|react|angular|vue"
     if mobile:
         roles["Mobile developer"] = r"mobile|android|ios\b|flutter|react native"
@@ -160,7 +161,7 @@ def schedule(raw_hours, features, team, deadline, members=(), roles=None, *, tas
 def project_result(inputs, saved, members=(), *, infer=False):
     # Legacy estimates stored task hours in "hours". Never multiply a project total twice.
     raw = saved.get("raw_hours", saved["hours"])
-    category, scope = saved["cost_category"], saved["scope"]
+    category, scope = project_category(inputs["project_type"]), saved["scope"]
     context = " ".join([inputs["project_type"],inputs["description"], *inputs.get("work_items", [])])
     roles = roles_for(category, scope, context)
     plan = schedule(raw, inputs["features"], inputs["team"], inputs["deadline"], members, roles,
@@ -171,10 +172,19 @@ def project_result(inputs, saved, members=(), *, infer=False):
     plan.update(minimum_team=minimum, team_plan=slots, recommended_team=sum(row["count"] for row in slots))
     price_hours = plan["estimated_hours"]
     cost = saved.get("cost", {})
-    if cost.get("pricing_hours") != price_hours:
-        if cost and "original_quote_pkr" not in saved:
-            saved = {**saved, "original_quote_pkr": cost.get("total_cost_pkr")}
-        cost = predict_project_cost(price_hours, scope, category, inputs["team"])
+    tasks = saved.get("effort", {}).get("task_estimates")
+    old_category = cost.get("pricing_category") or saved.get("cost_category")
+    if cost.get("pricing_hours") != price_hours or old_category != category:
+        prior = cost.get("total_cost_pkr")
+        cost = predict_project_cost(price_hours, scope, category, inputs["team"],
+                                    inputs["description"], tasks)
+        if prior is not None and prior != cost["total_cost_pkr"]:
+            saved = {"original_quote_pkr": prior, **saved}
+    elif cost.get("allocation_method") != "task_policy_v1":
+        # Refresh the workstream split without repricing a matching historical quote.
+        cost = {**cost, "pricing_category": category, "tentative": True,
+                "allocation_method": "task_policy_v1",
+                "breakdown": allocate_cost(cost["total_cost_pkr"], category, inputs["description"], tasks)}
     payload = dict(complexity={"Small":"Low", "Medium":"Medium", "Large":"High"}[scope],
                    features_count=inputs["features"], tech_type=inputs["project_type"],
                    deadline_days=inputs["deadline"], estimated_days=plan["estimated_days"],
@@ -204,16 +214,12 @@ def project_result(inputs, saved, members=(), *, infer=False):
     score = risk["risk_score"] = min(100, risk["risk_score"] + penalty)
     risk["risk_level"] = "High" if score > 65 else "Medium" if score > 30 else "Low"
     risk["assignment_policy"] = "Confirm coverage for " + ", ".join(roles) + "."
-    stack = {
-        "AI": ["Ingestion and schema validation", "Reproducible feature pipeline", "Model evaluation and drift monitoring", "Audited serving API"],
-        "Mobile": ["Mobile client", "Offline sync queue", "Authenticated API", "Transactional storage"],
-        "E-commerce": ["Storefront", "Order API", "Payment reconciliation", "Inventory database"],
-        "Web": ["Accessible web client", "Authenticated service API", "Transactional database", "Monitoring and alerts"],
-    }
+    if not members:
+        plan["missing_roles"] = []
     return {**saved, **plan, "hours":plan["estimated_hours"], "days":plan["estimated_days"],
             "cost":cost, "pricing_hours":price_hours, "risk":risk, "review_risks":risk["reasons"],
             "recommendations":risk["mitigations"], "required_roles":list(roles),
-            "architecture":stack[category], "planning_version":3}
+            "cost_category":category, **suggestions(inputs), "planning_version":4}
 
 
 def completed_indices(estimate, current):

@@ -17,17 +17,16 @@ from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-def allocate_cost(total):
-    """Distribute integer paisa by largest remainder to reconcile the quote."""
-    weights = POLICY["allocation_pct"]
-    if sum(weights.values()) != 100 or any(type(w) is not int or w < 0 for w in weights.values()):
-        raise ValueError("Pricing allocations must total 100 percent")
-    cents = int((Decimal(str(total)) * 100).to_integral_value(rounding=ROUND_HALF_UP))
-    parts = {k: cents * w // 100 for k, w in weights.items()}
-    order = sorted(weights, key=lambda k: cents * weights[k] % 100, reverse=True)
-    for key in order[:cents - sum(parts.values())]:
+from app.services.project_profile import project_category, allocation_weights
+def allocate_cost(total, category="Other", description="", tasks=None):
+    """Allocate in paisa, using actual task hours when available."""
+    weights = allocation_weights(category, description, tasks, POLICY["allocation_pct"])
+    cents = int((Decimal(str(total))*100).to_integral_value(rounding=ROUND_HALF_UP))
+    quotas = {k: cents * w / sum(weights.values()) for k,w in weights.items()}
+    parts = {k: int(q) for k,q in quotas.items()}
+    for key in sorted(quotas, key=lambda k: quotas[k]-parts[k], reverse=True)[:cents-sum(parts.values())]:
         parts[key] += 1
-    return {k: v / 100 for k, v in parts.items()}
+    return {k: n / 100 for k,n in parts.items()}
 
 
 @lru_cache(maxsize=1)
@@ -100,7 +99,7 @@ def train_cost_model(df: pd.DataFrame | None = None) -> dict:
     features = train_df[["effort_hours", "complexity", "project_type"]].copy()
     features["effort_hours"] = pd.to_numeric(features["effort_hours"], errors="coerce").fillna(0.0)
     features["complexity"] = features["complexity"].fillna("Medium").astype(str)
-    features["project_type"] = features["project_type"].fillna("Web").astype(str)
+    features["project_type"] = features["project_type"].fillna("Other").map(project_category)
 
     y_raw = pd.to_numeric(train_df["actual_cost"], errors="coerce").to_numpy()
     if (not np.isfinite(features["effort_hours"]).all() or (features["effort_hours"] <= 0).any()
@@ -156,9 +155,12 @@ def train_cost_model(df: pd.DataFrame | None = None) -> dict:
 def predict_project_cost(
     effort_hours: float,
     complexity: Literal["Small", "Medium", "Large"],
-    project_type: Literal["Web", "Mobile", "E-commerce", "AI"] = "Web",
+    project_type: str = "Other",
     team_size: int = 2,
+    description: str = "",
+    task_estimates=None,
 ) -> dict:
+    project_type = project_category(project_type)
     if not np.isfinite(effort_hours) or effort_hours <= 0 or team_size < 1:
         raise ValueError("Invalid pricing inputs")
     weight = float(os.getenv("PLANWISE_COST_MODEL_WEIGHT", str(POLICY["model_weight"])))
@@ -208,5 +210,8 @@ def predict_project_cost(
         "pricing_basis": "model_and_rates" if weight else "rates_only",
         "rate_pkr": avg_rate,
         "scope_multiplier": multiplier,
-        "breakdown": allocate_cost(total_cost),
+        "breakdown": allocate_cost(total_cost, project_type, description, task_estimates),
+        "allocation_method": "task_policy_v1",
+        "pricing_category": project_type,
+        "tentative": True,
     }

@@ -212,14 +212,14 @@ const BASE_MODEL_REGISTRY = [
     dataset: "risk_training_records (4,000 rows)",
     artifact: "risk_full_pipeline.joblib",
     description:
-      "4-class risk pipeline trained on real historical records with unclamped class probabilities, reasons, and assignment policy.",
+      "Risk classifications use formula-generated labels. The score supports planning and is not a calibrated incident probability.",
   },
   {
     id: 5,
     name: "Cost Estimation Model",
     version: "cost_estimator_hgb",
     type: "Regression + PKR Breakdown",
-    target: "Total Cost (PKR), Rate/hr & 60/20/15/5 Breakdown",
+    target: "Total Cost (PKR), Rate/hr & task-based allocation",
     scopeBucket: "Small (1.0x) · Medium (1.4x) · Large (1.9x)",
     algorithm: "HistGradientBoostingRegressor",
     status: "Monitoring",
@@ -375,7 +375,7 @@ function applyRun(model, run) {
     ...model,
     status: lowScore(run) ? "Needs Review" : "Monitoring",
     algorithm: run.model_type || model.algorithm,
-    accuracy,
+    accuracy: model.id === 4 && accuracy !== "N/A" ? accuracy + " rule agreement" : accuracy,
     macroF1: formatMacroF1(run.macro_f1),
     dataset: run.dataset_source ? run.dataset_source + (run.dataset_rows ? " (" + Number(run.dataset_rows).toLocaleString() + " rows)" : "") : model.dataset,
     artifact: run.artifact_path || model.artifact,
@@ -409,10 +409,10 @@ function TrainingAudit({ runs, synced }) {
             const label = busy ? "Retraining" : failed ? "Failed" : low ? "Low R²" : isComplete(run) ? "Completed" : run.status || "Unknown";
             const Icon = busy ? RefreshCw : failed || low ? AlertTriangle : isComplete(run) ? CheckCircle2 : Clock3;
             const metrics = isComplete(run) ? [
-              run.accuracy_pct != null && ["Accuracy", Number(run.accuracy_pct).toFixed(2) + "%"],
+              run.accuracy_pct != null && [runModelId(run) === 4 ? "Rule agreement" : "Accuracy", Number(run.accuracy_pct).toFixed(2) + "%"],
               run.macro_f1 != null && ["Macro F1", formatMacroF1(run.macro_f1) + "%"],
               run.r2 != null && ["R²", Number(run.r2).toFixed(3)],
-              run.mae_hours != null && ["MAE", Number(run.mae_hours).toFixed(2) + " h"],
+              run.mae_hours != null && ["MAE", runModelId(run)===5 ? "PKR "+Math.round(run.mae_hours).toLocaleString() : Number(run.mae_hours).toFixed(1)+" h"],
             ].filter(Boolean) : [];
             const model = BASE_MODEL_REGISTRY.find(m => m.id === runModelId(run));
             const date = new Date(run.trained_at);
@@ -500,7 +500,7 @@ function AdminModels() {
   const [trainingRuns, setTrainingRuns] = useState([]);
   const [dbSynced, setDbSynced] = useState(false);
   const [checks,setChecks]=useState(null);
-  const passing = models.filter(m=>checks?.[m.id]===true && m.status!=="Retraining" && m.status!=="Needs Review" && (m.runtimeLogsOk));
+  const passing = models.filter(m=>checks?.[m.id] === true);
   const runtimeReady=dbSynced && checks!=null;
   const effortScores=[holdout[1],holdout[2]].filter(v=>v && Number.isFinite(v.mae));
 
@@ -632,10 +632,10 @@ function AdminModels() {
         if ([3,4].includes(model.id) && !isTraining(run)) {
           const active=data.active_classifiers?.[model.id];
           const entry=run?applyRun(updated,run):updated;
-          return {...entry, accuracy:active?active.accuracy_pct.toFixed(2)+"%":"N/A",
+          return {...entry, accuracy:active?active.accuracy_pct.toFixed(2)+"%"+(model.id===4?" rule agreement":""):"N/A",
             dataset:active?.dataset_source?active.dataset_source+(active.dataset_rows?" ("+active.dataset_rows+" rows)":""):entry.dataset,
             macroF1:formatMacroF1(active?.macro_f1),status:!active || isFailed(run) || Number(rate)>15 ? "Needs Review"
-              : active.accuracy_pct>=75 && active.macro_f1!=null &&
+              : model.id !== 4 && active.accuracy_pct>=75 && active.macro_f1!=null &&
                 Number(active.macro_f1)>=(Number(active.macro_f1)<=1?0.75:75) &&
                 count>0 && count===live?.successful_predictions &&
                 ["N/A","Stable"].includes(updated.drift) ? "Healthy" : "Monitoring"};
@@ -644,7 +644,7 @@ function AdminModels() {
         const entry=run?applyRun(updated,run):updated;
         const validation=data.regression_validation?.[model.id];
         const eligible=validation?.n>=(model.id===5?30:1) && validation.within25>=0.75 && validation.r2>0 && validation.invalid===0;
-        if (entry.status==="Needs Review" || Number(rate)>15 || live?.status==="Needs Review")
+        if (validation?.r2 < 0 || entry.status==="Needs Review" || Number(rate)>15 || live?.status==="Needs Review")
           return {...entry,status:"Needs Review"};
         if (eligible && count>0 && count===live?.successful_predictions && ["N/A","Stable"].includes(updated.drift))
           return {...entry,status:"Healthy"};
@@ -806,7 +806,7 @@ function AdminModels() {
   ).length;
   const reviewModels = models.filter((m) => m.status === "Needs Review").length;
 
-  const activeScores=Object.values(classifiers).map(m=>m.accuracy_pct).filter(Number.isFinite);
+  const activeScores = [classifiers[3]?.accuracy_pct].filter(Number.isFinite);
   const averageAccuracyPct = dbSynced && activeScores.length
     ? activeScores.reduce((a,b)=>a+b,0)/activeScores.length : null;
 
@@ -847,6 +847,13 @@ function AdminModels() {
   function statusReason(model) {
     if (!dbSynced) return "Waiting for monitoring data.";
     if (model.status==="Retraining") return "Training is in progress.";
+    if (!model.runtimeLogsOk && model.runtimeLogsOk !== undefined) return "Recorded inference errors. Review the activity log.";
+    if (model.status==="Needs Review" && holdout[model.id]?.r2 < 0) {
+      const v = holdout[model.id];
+      return "Negative R²: squared error exceeded the test-mean reference. " +
+        (100*v.within25).toFixed(1) + "% within ±25% of logged hours across " + v.n +
+        " tasks. Required: 75%, positive R² and no invalid predictions.";
+    }
     if (model.status==="Healthy") return "Validation and inference checks passed.";
     if (model.status==="Needs Review") return "Review the training history and inference errors.";
     if (model.id===5) {
@@ -855,7 +862,8 @@ function AdminModels() {
       if (v.within25<0.75 || !(v.r2>0) || v.invalid) return (100*v.within25).toFixed(1)+"% within 25% of final cost. Minimum 75%, positive R² and valid predictions required.";
       return "Cost validation passed. Checking inference logs and drift alerts.";
     }
-    if ([3,4].includes(model.id)) {
+    if (model.id===4) return "Generated risk labels only. Rule agreement and macro F1 do not establish outcome accuracy. Validate against observed risks.";
+    if (model.id===3) {
       const score=classifiers[model.id];
       if (!score || score.macro_f1==null) return "Waiting for accuracy and macro F1 scores.";
       const f1=Number(score.macro_f1);
@@ -1167,7 +1175,7 @@ function AdminModels() {
               <span className="admin-stat-label">RUNTIME HEALTH</span>
             </div>
             <div className="admin-stat-value" data-runtime={runtimeReady?"ready":"waiting"}>{runtimeReady?passing.length+" / "+models.length:"—"}</div>
-            <div className="admin-stat-footer">Prediction checks passed</div>
+            <div className="admin-stat-footer">Live prediction probes passed</div>
           </div>
           <div className="admin-stat-card admin-anim-card accent-teal" style={{ "--delay": "45ms" }}>
             <div className="admin-stat-card-top">
@@ -1191,7 +1199,7 @@ function AdminModels() {
               <span className="admin-stat-label">NEEDS REVIEW</span>
             </div>
             <div className="admin-stat-value">{reviewModels}</div>
-            <div className="admin-stat-footer">Attention required</div>
+            <div className="admin-stat-footer">{models.filter(m => m.status === "Needs Review").map(m => m.name).join(", ") || "No open reviews"}</div>
           </div>
         </div>
       </section>
@@ -1201,7 +1209,7 @@ function AdminModels() {
           <div>
             <span className="admin-models-section-label">SYSTEM HEALTH</span>
             <h2>Model performance overview</h2>
-            <p>Accuracy applies to classification. Effort and cost use R² and prediction errors.</p>
+            <p>Risk scores use planning rules. Risk model scores measure agreement with generated labels, not real-world outcomes.</p>
           </div>
 
           <div className="admin-models-health-status">
@@ -1215,7 +1223,7 @@ function AdminModels() {
         <div className="admin-models-health-grid pw-scores">
           <div className="admin-model-health-card">
             <div className="admin-model-health-top">
-              <span>Mean classifier accuracy</span>
+              <span>Scope accuracy</span>
               <Gauge size={18} />
             </div>
             <strong>
@@ -1235,12 +1243,12 @@ function AdminModels() {
               />
             </div>
             <small>
-              {activeScores.length} of {models.length} models · classification only
+              Held-out scope labels only
             </small>
           </div>
           <div className="admin-model-health-card pw-reg-card">
             <div className="admin-model-health-top"><span>Regression · effort MAE</span><BarChart3 size={18}/></div>
-            <strong>{effortScores.length===2?(effortScores.reduce((sum,v)=>sum+v.mae,0)/2).toFixed(2)+" h":"—"}</strong>
+            <strong>{effortScores.length===2?(effortScores.reduce((sum,v)=>sum+v.mae,0)/2).toFixed(1)+" h":"—"}</strong>
             <div className="admin-model-progress" title="Share of effort predictions within 25% of actual hours">
               <span style={{width:(effortScores.length===2?50*(effortScores[0].within25+effortScores[1].within25):0)+"%"}}/>
             </div>
@@ -1260,7 +1268,7 @@ function AdminModels() {
             <div className="admin-model-progress">
               <span style={{ width: `${Math.min(averageConfidence, 100)}%` }} />
             </div>
-            <small>From live inference logs</small>
+            <small>Mean prediction confidence, not test accuracy</small>
           </div>
 
           <div className="admin-model-health-card">
@@ -1298,7 +1306,7 @@ function AdminModels() {
                 style={{ width: `${Math.min(averageErrorRate * 10, 100)}%` }}
               />
             </div>
-            <small>From live inference logs</small>
+            <small>Mean prediction confidence, not test accuracy</small>
           </div>
         </div>
 </section>
@@ -1388,7 +1396,7 @@ function AdminModels() {
                           <strong>
                             {value == null
                               ? "N/A"
-                              : `${Number(value).toFixed(2)} h`}
+                              : `${Number(value).toFixed(1)} h`}
                           </strong>
                         </div>
                       );
@@ -1404,7 +1412,7 @@ function AdminModels() {
                 {isEffortTiedWithBaseline && (
                   <p className="admin-models-hint-text">
                     Model MAE matches the median baseline (
-                    {effortMae.toFixed(2)} h) on current single-project data.
+                    {effortMae.toFixed(1)} h) on current single-project data.
                   </p>
                 )}
               </>
@@ -1788,14 +1796,15 @@ function AdminModels() {
             <h3>{m.name}</h3>
             <strong className={"admin-model-status "+getStatusClass(m.status)}>{getStatusIcon(m.status,13)}{m.status}</strong>
             <p>{statusReason(m)}</p>
-            {holdout[m.id]&&<small>MAE {m.id===5?"PKR ":""}{holdout[m.id].mae?.toFixed(2)??"—"}{m.id===5?"":" h"} · R² {holdout[m.id].r2?.toFixed(3)??"—"}</small>}
+            {runtimeReady && checks[m.id] !== true && <strong>Live inference probe failed. Check the model service log.</strong>}
+            {holdout[m.id]&&<small>MAE {m.id===5?"PKR ":""}{holdout[m.id].mae?.toFixed(m.id===5?0:1)??"Awaiting data"}{m.id===5?"":" h"} · R² {holdout[m.id].r2?.toFixed(3)??"—"}</small>}
           </article>)}
           <article className="pw-delivery-validation">
             <h3>Verified deliveries</h3>
             <strong>{delivery?.projects??"—"} comparable projects</strong>
-            {delivery?.projects>0?<p>Mean absolute error · {delivery.effort_mae} h · {delivery.days_mae} days · PKR {delivery.cost_mae.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})}</p>:
+            {delivery?.projects>0?<p>Mean absolute error · {delivery.effort_mae.toFixed(1)} h · {delivery.days_mae} days · PKR {delivery.cost_mae.toLocaleString("en-US",{maximumFractionDigits:0})}</p>:
               <p>Record final hours, working days and costs on accepted projects to compare with quotes.</p>}
-            <small>{delivery?.risk_pairs?delivery.historical_risk_accuracy_pct.toFixed(2)+"% risk accuracy across "+delivery.risk_pairs+" pairs":"Awaiting verified risk comparisons"}</small>
+            <small>{delivery?.risk_pairs?delivery.historical_risk_accuracy_pct.toFixed(2)+"% agreement with manually recorded outcomes across "+delivery.risk_pairs+" pairs":"Awaiting verified risk comparisons"}</small>
           </article>
         </div>
         {external&&<div className="pw-bench">
@@ -1804,7 +1813,7 @@ function AdminModels() {
           <div>{external.models.map(m=><article key={m.name}>
             <strong>{m.name}</strong><b>{m.within25}%</b>
             <progress value={m.within25} max="100" aria-label={m.name}/>
-            <small>R² {m.r2} · MAE {m.mae.toLocaleString()} · {m.n} projects</small>
+            <small>R² {m.r2} · MAE {m.mae.toLocaleString("en-US",{maximumFractionDigits:1})} · {m.n} projects</small>
           </article>)}</div>
           <p>SEERA · {external.organizations} organizations across five folds. Dutch ICT · test projects from {external.holdout_start} onwards.</p>
         </div>}

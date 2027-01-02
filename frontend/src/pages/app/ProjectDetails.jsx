@@ -1,3 +1,4 @@
+import { hours } from "../../services/workspace";
 import { Page, Empty, Costs } from "./WorkspaceUI";
 import { Quote, ScheduleInfo, Team, Review, Staffing } from "./EstimateView";
 import { useWorkspace, date, money } from "../../services/workspace";
@@ -55,7 +56,7 @@ function CompletedDelivery({ delivery }) {
     <section className="lw-panel">
       <h2>Completed delivery</h2>
       <p>
-        {delivery.hours} actual hours · {delivery.working_days} working days
+        {hours(delivery.hours)} actual hours · {delivery.working_days} working days
       </p>
       <strong className="pd-amount">{money(delivery.cost_pkr)} final cost</strong>
       <p>Recorded by admin · {date(delivery.recorded_at)}</p>

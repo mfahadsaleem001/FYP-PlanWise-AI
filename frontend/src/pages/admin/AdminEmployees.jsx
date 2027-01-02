@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -287,6 +288,8 @@ function Employees() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [target, setTarget] = useState(null);
+  const confirmDialog = useRef(null);
   const [deletingId, setDeletingId] = useState(null);
 
   const [error, setError] = useState("");
@@ -621,18 +624,15 @@ function Employees() {
   // DELETE EMPLOYEE
   // ============================================================
 
-  const handleDeleteEmployee = async (employee) => {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${employee.name}? This action cannot be undone.`
-    );
-
-    if (!confirmed || deletingId !== null) return;
-
+  const deactivateEmployee = async () => {
+    if (!target || deletingId !== null) return;
+    const employee = target;
     setDeletingId(employee.id);
     setError("");
 
     try {
       await deleteEmployee(employee.id);
+        confirmDialog.current.close();
 
       setEmployees((previous) =>
         previous.filter(
@@ -644,16 +644,16 @@ function Employees() {
       setSelectedEmployee(null);
 
       showToast(
-        "Employee deleted successfully.",
+        "Employee deactivated. Access revoked.",
         "success"
       );
     } catch (err) {
-      console.error("Delete employee failed:", err);
+      console.error("Deactivation failed:", err);
 
       showToast(
         getErrorMessage(
           err,
-          "Unable to delete employee."
+          "Unable to deactivate employee."
         ),
         "error"
       );
@@ -1008,13 +1008,12 @@ function Employees() {
                           <button
                             type="button"
                             className="admin-table-action"
-                            title="Delete employee"
+                            title="Deactivate employee"
+                            aria-label={`Deactivate ${employee.name}`}
                             disabled={
                               deletingId === employee.id
                             }
-                            onClick={() =>
-                              handleDeleteEmployee(employee)
-                            }
+                            onClick={() => { setTarget(employee); confirmDialog.current.showModal(); }}
                           >
                             {deletingId === employee.id ? (
                               <Loader2
@@ -1043,6 +1042,21 @@ function Employees() {
           </span>
         </div>
       </section>
+
+      <dialog ref={confirmDialog} className="pw-deactivate" aria-labelledby="deactivate-title"
+        aria-describedby="deactivate-impact" onClose={() => setTarget(null)}
+        onCancel={event => { if (deletingId !== null) event.preventDefault(); }}>
+        <UserX size={28} aria-hidden="true" />
+        <h2 id="deactivate-title">Deactivate employee?</h2>
+        <p>Are you sure you want to deactivate <strong>{target?.name}</strong> ({target?.email})?</p>
+        <p id="deactivate-impact">This will revoke employee portal access, end active sessions and remove current project and task assignments. This employee cannot be assigned new projects.</p>
+        <div>
+          <button type="button" disabled={deletingId !== null} onClick={() => confirmDialog.current.close()}>Cancel</button>
+          <button type="button" disabled={deletingId !== null} onClick={deactivateEmployee}>
+            {deletingId !== null ? "Deactivating…" : "Deactivate employee"}
+          </button>
+        </div>
+      </dialog>
 
       {/* VIEW EMPLOYEE MODAL */}
 
